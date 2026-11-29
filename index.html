@@ -1869,7 +1869,7 @@ async function syncFeed() {
 }
 
 function startLocal() {
-  closeMonths(); logsOn = false; olderCare = null;
+  closeMonths(); closeOlder(); logsOn = false;
   fam = null; familyKey = "";
   db = LocalDB;
   const seed = !lsGet(LS.seeded); lsSet(LS.seeded, "1");
@@ -1881,7 +1881,7 @@ function startLocal() {
 
 function startFamily(code, isNew) {
   const fs = firebase.firestore();
-  closeMonths(); logsOn = false; famData = {}; legacyRaw = {}; olderCare = null; moveDone = false; straggleSeen.clear();
+  closeMonths(); closeOlder(); logsOn = false; famData = {}; legacyRaw = {}; moveDone = false; straggleSeen.clear();
   fam = fs.doc(`families/${code}`);
   db = { collection: n => fs.collection(`families/${code}/${n}`) };
   attach(isNew);
@@ -2186,16 +2186,14 @@ const monthOfDay = dk => `${dk.slice(1, 5)}-${dk.slice(5, 7)}`;
 const monthOfDate = d => ymd(d).slice(0, 7);
 const monthShift = (m, n) => monthOfDate(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1));
 const LOGS_MAX = 4;                  // months listened to at once (this month and last month always)
-const MOVE_GRACE = 36e5;             // phone clocks differ: ids stamped up to an hour before the move may be newer
 const MOVE_KEEP = 30 * 864e5;        // the old family-doc copy stays this long after the move
 let logsOn = false, famData = {}, legacyRaw = {};
 const logMonths = new Map();         // "YYYY-MM" -> { raw, ready, used, unsub }
-let olderCare = null;                // all months, fetched once for "이전 기록 더 보기"
+let olderCare = null, olderUnsub = null;   // every month, live while "이전 기록 더 보기" is open on the 건강 tab
 const FV = () => firebase.firestore.FieldValue;
 const logsCol = () => fam.collection("logs");
 const logRef = m => logsCol().doc(m);
 const recPath = (day, id) => new firebase.firestore.FieldPath("care", day, id);
-const idTime = id => { const t = parseInt(String(id).slice(1, 9), 36); return Number.isFinite(t) ? t : Infinity; };
 const stable = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);
 const careDays = raw => Object.entries(raw && typeof raw === "object" ? raw : {}).filter(([d, day]) => /^d\d{8}$/.test(d) && day && typeof day === "object");
 function byMonth(raw) { const out = {}; for (const [d, day] of careDays(raw)) (out[monthOfDay(d)] ||= {})[d] = day; return out; }
@@ -2240,12 +2238,27 @@ async function allLogs(source) {
   snap.docs.forEach(d => { for (const [dk, day] of careDays(d.data()?.care)) out[dk] = { ...(out[dk] || {}), ...day }; });
   return out;
 }
-// After the move, a record deleted here may still sit in the old copy. Tidy it there too when the rules allow it,
-// so it is not picked up again as a record an old app version wrote.
-function legacyForget(day, id) {
-  if (legacyRaw[day]?.[id] && idTime(id) >= (+famData.logsMovedAt || 0) - MOVE_GRACE)
-    fam.update({ [`care.${day}.${id}`]: FV().delete() }).catch(() => {});
+// After the move, a record deleted here may still sit in the old copy. Note its id in careGone so it is not
+// picked up again as a record an old app version wrote (and tidy the old copy too where the rules still allow it).
+const goneIds = () => famData.careGone && typeof famData.careGone === "object" ? famData.careGone : {};
+// Returns a batch that removes the record from logs and, when the old copy still has it, marks it gone in the same write.
+function logsDeleteBatch(day, id) {
+  const b = firebase.firestore().batch();
+  b.update(logRef(monthOfDay(day)), { [`care.${day}.${id}`]: FV().delete() });
+  if (legacyRaw[day]?.[id]) {
+    b.update(fam, { [`careGone.${id}`]: Date.now() });
+    fam.update({ [`care.${day}.${id}`]: FV().delete() }).catch(() => {});   // allowed only by the step-1 rules
+  }
+  return b;
 }
+// Before the move: the old place is the main copy, logs the spare. A save counts as done if either one took it.
+async function bothPlaces(legacy, logs) {
+  const r = await Promise.allSettled([legacy(), (async () => logs())()]);
+  if (r[0].status === "rejected" && r[1].status === "rejected") throw r[0].reason;
+}
+// Before the move, every record is written to its logs month as well (where the rules allow it). Then a phone that
+// was offline during the move still has its records in logs, even if its old-style save is refused later.
+
 const SAVE_FAIL = "기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", DEL_FAIL = "기록을 지우지 못했어요. 인터넷 연결을 확인해 주세요.";
 function careLocal(fn) { fn(care); if (olderCare) fn(olderCare); renderGrow(); renderToday(); }
 async function careSave(day, id, e) {
@@ -2253,15 +2266,15 @@ async function careSave(day, id, e) {
   try {
     if (!fam) lsSet("yw.care", JSON.stringify(care));
     else if (logsOn) await logRef(monthOfDay(day)).set({ care: { [day]: { [id]: e } } }, { mergeFields: [recPath(day, id)] });
-    else await fam.update({ [`care.${day}.${id}`]: e });
+    else await bothPlaces(() => fam.update({ [`care.${day}.${id}`]: e }), () => logRef(monthOfDay(day)).set({ care: { [day]: { [id]: e } } }, { mergeFields: [recPath(day, id)] }));
   } catch { alertBanner(SAVE_FAIL); }
 }
 async function careDelete(day, id) {
   careLocal(c => { if (c[day]) delete c[day][id]; });
   try {
     if (!fam) lsSet("yw.care", JSON.stringify(care));
-    else if (logsOn) { const p = logRef(monthOfDay(day)).update({ [`care.${day}.${id}`]: FV().delete() }); legacyForget(day, id); await p; }
-    else await fam.update({ [`care.${day}.${id}`]: FV().delete() });
+    else if (logsOn) await logsDeleteBatch(day, id).commit();
+    else await bothPlaces(() => fam.update({ [`care.${day}.${id}`]: FV().delete() }), () => logRef(monthOfDay(day)).set({ care: { [day]: { [id]: FV().delete() } } }, { merge: true }));
   } catch { alertBanner(DEL_FAIL); }
 }
 // An edit that moves a record to another day (maybe another month): add the new spot and remove the old one together.
@@ -2271,11 +2284,13 @@ async function careMove(from, day, id, e) {
   try {
     if (!fam) lsSet("yw.care", JSON.stringify(care));
     else if (logsOn) {
-      const b = firebase.firestore().batch();
+      const b = logsDeleteBatch(from, id);
       b.set(logRef(monthOfDay(day)), { care: { [day]: { [id]: e } } }, { mergeFields: [recPath(day, id)] });
-      b.update(logRef(monthOfDay(from)), { [`care.${from}.${id}`]: FV().delete() });
-      const p = b.commit(); legacyForget(from, id); await p;
-    } else await fam.update({ [`care.${day}.${id}`]: e, [`care.${from}.${id}`]: FV().delete() });
+      await b.commit();
+    } else {
+      await bothPlaces(() => fam.update({ [`care.${day}.${id}`]: e, [`care.${from}.${id}`]: FV().delete() }),
+        () => { const b = firebase.firestore().batch(); b.set(logRef(monthOfDay(day)), { care: { [day]: { [id]: e } } }, { mergeFields: [recPath(day, id)] }); b.set(logRef(monthOfDay(from)), { care: { [from]: { [id]: FV().delete() } } }, { merge: true }); return b.commit(); });
+    }
   } catch { alertBanner(SAVE_FAIL); }
 }
 
@@ -2338,9 +2353,9 @@ let straggling = false;
 const straggleSeen = new Set();
 async function straggle() {
   if (!fam || !logsOn || straggling) return;
-  const movedAt = +famData.logsMovedAt || 0, cands = [];
+  const gone = goneIds(), cands = [];
   for (const [d, day] of careDays(legacyRaw)) for (const [id, e] of Object.entries(day)) {
-    if (idTime(id) < movedAt - MOVE_GRACE || straggleSeen.has(id)) continue;
+    if (gone[id] || straggleSeen.has(id)) continue;
     const x = logMonths.get(monthOfDay(d));
     if (x && !x.ready) return;                       // wait for that month, then look again
     if (x && Object.values(x.raw).some(dd => dd && dd[id])) continue;
@@ -2364,10 +2379,10 @@ async function dropLegacy() {
   dropping = true;
   const me = fam;
   try {
-    const legacy = (await me.get({ source: "server" })).data()?.care;
+    const fd = (await me.get({ source: "server" })).data() || {}, legacy = fd.care, gone = fd.careGone || {};
     if (!legacy) return;
-    const late = [];   // records that may have been written after the move
-    for (const [d, day] of careDays(legacy)) for (const [id, e] of Object.entries(day)) if (idTime(id) >= movedAt - MOVE_GRACE) late.push([d, id, e]);
+    const late = [];   // every old-copy record the family did not delete must be in logs
+    for (const [d, day] of careDays(legacy)) for (const [id, e] of Object.entries(day)) if (!gone[id]) late.push([d, id, e]);
     let have = idsOf(await allLogs("server"));
     const add = {};
     for (const [d, id, e] of late) if (!have.has(id)) ((add[monthOfDay(d)] ||= {})[d] ||= {})[id] = e;
@@ -2376,7 +2391,7 @@ async function dropLegacy() {
       have = idsOf(await allLogs("server"));
     }
     if (late.some(([, id]) => !have.has(id))) return;
-    await me.update({ care: FV().delete() });
+    await me.update({ care: FV().delete(), careGone: FV().delete() });
   } catch {} finally { dropping = false; }
 }
 // Backups hold every month from the server, plus anything still only in the old copy.
@@ -2384,11 +2399,11 @@ async function careForBackup() {
   if (!fam) return care;
   let logs = {};
   try { logs = await allLogs("server"); } catch (e) { if (logsOn) throw e; }
-  const out = {}, have = idsOf(logs), movedAt = +famData.logsMovedAt || 0;
+  const out = {}, have = idsOf(logs), gone = goneIds();
   for (const [d, day] of careDays(logs)) out[d] = { ...day };
   for (const [d, day] of careDays(legacyRaw)) for (const [id, e] of Object.entries(day)) {
     if (have.has(id)) continue;
-    if (logsOn && idTime(id) < movedAt - MOVE_GRACE) continue;   // moved and checked, then deleted by the family
+    if (gone[id]) continue;   // deleted by the family after the move
     (out[d] ||= {})[id] = e;
   }
   return out;
@@ -2570,6 +2585,7 @@ function renderCare(ageDays, born) {
 }
 
 function renderGrow() {
+  if (olderUnsub && (curView() !== "grow" || growSub() !== "health")) closeOlder();
   if (curView() !== "grow") return;
   const t = today0(), ageDays = Math.round((t - birth()) / 864e5), born = ageDays >= 0, nowM = ageDays / 30.4375;
   $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
@@ -2761,11 +2777,18 @@ const HEALTH_SRCS = [
   ["미국소아과학회(AAP) · 열과 아기", "https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/Fever-and-Your-Baby.aspx"],
 ];
 let olderBusy = false;
+// Stop listening to every month once the 건강 tab is left.
+function closeOlder() { try { olderUnsub?.(); } catch {} olderUnsub = null; olderCare = null; }
 async function loadOlderCare() {
   if (olderBusy || !fam) return;
   olderBusy = true; renderGrow();
-  try { olderCare = await allLogs(); } catch { alertBanner("이전 기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }
-  olderBusy = false; renderGrow();
+  const me = fam;
+  olderUnsub = logsCol().onSnapshot(snap => {
+    if (fam !== me) return;
+    const out = {};
+    snap.docs.forEach(d => { for (const [dk, day] of careDays(d.data()?.care)) out[dk] = { ...(out[dk] || {}), ...day }; });
+    olderCare = out; olderBusy = false; renderGrow();
+  }, () => { olderBusy = false; closeOlder(); alertBanner("이전 기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); renderGrow(); });
 }
 // Open months as they are now, older months from the one-time fetch.
 function historyCare() {

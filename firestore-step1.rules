@@ -6,7 +6,7 @@ service cloud.firestore {
     // 1단계 규칙: 새 기록 자리(logs)를 열어 두고, 예전 앱이 쓰는 가족 문서 care 도 아직 막지 않아요.
     // 두 휴대폰 모두 새 앱으로 옮긴 뒤에는 firestore.rules (2단계)를 게시해요.
     function famFields() {
-      return ['createdAt', 'geminiKey', 'autoFeed', 'birthDate', 'growth', 'care', 'events', 'vax', 'logsV', 'logsMovedAt'];
+      return ['createdAt', 'geminiKey', 'autoFeed', 'birthDate', 'growth', 'care', 'events', 'vax', 'logsV', 'logsMovedAt', 'careGone'];
     }
     function famShapeOk(d) {
       return (!('createdAt' in d) || d.createdAt is number)
@@ -18,7 +18,8 @@ service cloud.firestore {
         && (!('events' in d) || (d.events is map && d.events.size() <= 1000))
         && (!('vax' in d) || (d.vax is map && d.vax.size() <= 200))
         && (!('logsV' in d) || d.logsV is number)
-        && (!('logsMovedAt' in d) || d.logsMovedAt is number);
+        && (!('logsMovedAt' in d) || d.logsMovedAt is number)
+        && (!('careGone' in d) || (d.careGone is map && d.careGone.size() <= 5000));
     }
     match /families/{code} {
       allow get: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}');

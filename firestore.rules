@@ -4,7 +4,7 @@ service cloud.firestore {
     // 가족 코드(추측하기 어려운 무작위 문자열)를 아는 사람만 그 가족의 데이터를 읽고 쓸 수 있어요.
     // 앱이 쓰는 필드만, 정해진 모양으로만 쓸 수 있게 막아요.
     function famFields() {
-      return ['createdAt', 'geminiKey', 'autoFeed', 'birthDate', 'growth', 'care', 'events', 'vax', 'logsV', 'logsMovedAt'];
+      return ['createdAt', 'geminiKey', 'autoFeed', 'birthDate', 'growth', 'care', 'events', 'vax', 'logsV', 'logsMovedAt', 'careGone'];
     }
     function famShapeOk(d) {
       return (!('createdAt' in d) || d.createdAt is number)
@@ -16,7 +16,8 @@ service cloud.firestore {
         && (!('events' in d) || (d.events is map && d.events.size() <= 1000))
         && (!('vax' in d) || (d.vax is map && d.vax.size() <= 200))
         && (!('logsV' in d) || d.logsV is number)
-        && (!('logsMovedAt' in d) || d.logsMovedAt is number);
+        && (!('logsMovedAt' in d) || d.logsMovedAt is number)
+        && (!('careGone' in d) || (d.careGone is map && d.careGone.size() <= 5000));
     }
     match /families/{code} {
       allow get: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}');
