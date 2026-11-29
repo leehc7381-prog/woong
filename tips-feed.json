@@ -1,8 +1,96 @@
 {
  "version": 1,
- "updatedAt": "2026-11-27",
+ "updatedAt": "2026-11-30",
  "note": "Claude가 공식 자료를 보고 모은 꿀팁. rev를 올리면 앱이 내용을 갱신해요.",
  "tips": [
+  {
+   "id": "newborn-feeds-diapers",
+   "category": "feed",
+   "subcategory": "모유수유",
+   "when": "생후 첫 1~2주",
+   "stages": [
+    "prenatal",
+    "newborn"
+   ],
+   "title": "첫 주 수유·기저귀 횟수, 이 정도면 잘 먹는 거예요",
+   "summary": "신생아는 보통 2~3시간마다 먹어요. 생후 3~5일이 지나면 모유든 분유든 하루에 소변 기저귀가 8개쯤 나와요. 수유와 기저귀 횟수를 같이 적어 두면 잘 먹고 있는지 알 수 있어요.",
+   "points": [
+    "처음 2일은 한 번에 약 15mL, 그 뒤로는 30~60mL 정도 먹어요",
+    "분유 먹는 아기는 첫 하루이틀에 소변 기저귀 5개 이상, 모유 아기는 젖이 돌 때까지 조금 적을 수 있어요",
+    "첫 변은 검고 끈적한 태변 → 며칠 뒤 모유는 겨자색 알갱이 변, 분유는 황갈색 변",
+    "배고파할 때마다 먹이는 게 기본이에요 (하루 14~17시간 자요)"
+   ],
+   "steps": [
+    "앱 발달 탭에 수유·소변·대변을 그때그때 기록",
+    "생후 5일쯤 하루 소변 기저귀 수 확인"
+   ],
+   "checklist": [],
+   "cautions": [
+    "생후 5일이 지나도 소변 기저귀가 확 적거나, 먹으려고 깨지 않으면 소아과에 연락해요."
+   ],
+   "tags": [
+    "수유",
+    "기저귀",
+    "대소변",
+    "태변",
+    "신생아"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 신생아 첫 주",
+     "url": "https://www.healthychildren.org/English/ages-stages/prenatal/delivery-beyond/Pages/Bringing-Baby-Home.aspx",
+     "date": "2023-08-14"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-11-30"
+  },
+  {
+   "id": "newborn-call-doctor",
+   "category": "health",
+   "subcategory": "아플 때",
+   "when": "퇴원 후 첫 주",
+   "stages": [
+    "prenatal",
+    "newborn"
+   ],
+   "title": "신생아 이럴 땐 바로 소아과: 노란 피부, 숨 가쁨, 안 깨요",
+   "summary": "퇴원하고 첫 주 안에 소아과 첫 진료를 잡아 두고, 아래 증상이 보이면 기다리지 말고 바로 연락해요.",
+   "points": [
+    "피부나 눈 흰자가 노래짐 (황달)",
+    "숨이 유난히 빠르거나, 콧구멍 벌렁임, 끙끙대는 숨, 숨 쉴 때 갈비뼈가 쑥 들어감",
+    "피부가 계속 파래 보임",
+    "배가 딱딱하고 24시간 넘게 변이 없음",
+    "먹을 때 자주 기침하거나 켁켁거림",
+    "수유 시간에 안 깨거나 먹으려 하지 않음",
+    "아파 보이게 심하게 울음"
+   ],
+   "steps": [
+    "출산 병원에서 퇴원 전 황달 수치 확인",
+    "퇴원 후 1주 안 소아과 첫 방문 예약 (1차 영유아검진은 14~35일)"
+   ],
+   "checklist": [
+    "퇴원 후 1주 안 소아과 예약"
+   ],
+   "cautions": [
+    "3개월 전 38도 이상 열은 바로 응급실이에요."
+   ],
+   "tags": [
+    "황달",
+    "신생아",
+    "소아과",
+    "응급"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 신생아 첫 주",
+     "url": "https://www.healthychildren.org/English/ages-stages/prenatal/delivery-beyond/Pages/Bringing-Baby-Home.aspx",
+     "date": "2023-08-14"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-11-30"
+  },
   {
    "id": "gwangju-seogu-support",
    "category": "docs",
@@ -204,7 +292,9 @@
     "소득과 상관없이 받아요",
     "매달 25일에 들어와요",
     "아동수당과 같이 받을 수 있어요 (0세면 합쳐서 월 110만 원 안팎)",
-    "어린이집에 다니면 보육료 바우처로 바뀌고 차액만 현금으로 받아요 (0세 기준 차액 월 41만 6천 원)"
+    "어린이집에 다니면 보육료 바우처로 바뀌고 차액만 현금으로 받아요 (0세 기준 차액 월 41만 6천 원)",
+    "2027년 1월 21일부터는 신청 없이 자동으로 주는 방식으로 바뀌지만, 그 전에 태어난 영웅이는 지금처럼 60일 안에 신청해야 해요",
+    "2027년 7월 개편(아이맞이지원금·아동기본수당)은 2027년 7월 이후 출생아 대상이라 2026년생은 해당이 없어요 (정부 계획 기준)"
    ],
    "steps": [
     "출생신고 때 행복출산 원스톱으로 같이 신청",
@@ -236,10 +326,20 @@
      "name": "2026 출산지원금 정리 (블로그, 공식자료 인용)",
      "url": "https://www.make2t.kr/2026/11/2026-birth-support-first-child-2240-guide.html",
      "date": "2026-11-07"
+    },
+    {
+     "name": "2027 출산지원금 자동지급·7월 개편 정리 (블로그, 아동수당법 개정 인용)",
+     "url": "https://www.make2t.kr/2026/11/2027-birth-benefits-application-automatic-payment.html",
+     "date": "2026-11-15"
+    },
+    {
+     "name": "2027 부모급여 변경사항 (블로그, 법령·정책브리핑 인용)",
+     "url": "https://www.make2t.kr/2026/11/parent-benefit-2027-payment-account-change.html",
+     "date": "2026-11-15"
     }
    ],
-   "rev": 2,
-   "checkedAt": "2026-11-27",
+   "rev": 3,
+   "checkedAt": "2026-11-30",
    "stages": [
     "prenatal",
     "newborn"
