@@ -153,6 +153,13 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos li.clrdone { justify-content: flex-end; }
 .todos li.clrdone .delask { flex: 1; justify-content: flex-end; }
 .todos li.clrdone .delask .tx { font-size: .82rem; color: var(--muted); }
+.todos .okask { display: flex; gap: 4px; align-items: center; flex: none; }
+.todos .okask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
+.todos .okask .yes { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.todos li.asking { background: var(--accent-soft); border-radius: 10px; }
+.todos li.donetog { border-top: 1px dashed var(--line); padding: 6px 2px; }
+.todos li.donetog button { border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 4px 0; font-weight: 700; }
+.todos li.done .when { flex: none; font-size: .68rem; color: var(--muted); }
 .todos .empty { color: var(--muted); font-size: .86rem; padding: 4px 2px; border: 0; }
 .bot .qm, .bot .am { font-size: .9rem; border-radius: 14px; padding: 8px 12px; white-space: pre-wrap; line-height: 1.5; max-width: 88%; }
 .bot .qm { justify-self: end; background: var(--accent-soft); border-radius: 14px 14px 4px 14px; }
@@ -3188,7 +3195,9 @@ function setupCal() {
 // ---------- 할 일 (shared to-do) ----------
 // Kept inside the events map as events.todo = { id: { x, d?, done, at, dt? } } so the security rules stay the same.
 // d = the day it was put on "오늘 할 일" (unfinished ones stay there until done); no d = the general "할 일" list.
-let todos = {}, todoDelAsk = null;
+let todos = {}, todoDelAsk = null, todoOkAsk = null;
+// Finished items hide under a "끝낸 일 N개 보기" row; whether it is open is remembered on this phone only.
+const todoOpen = { T: false, L: false };
 // How each list is sorted on this phone: time (added order), name (가나다), hand (dragged order, shared via o).
 const TODO_SORT = [["time", "시간순"], ["name", "이름순"], ["hand", "직접"]];
 const todoSort = { T: "time", L: "time" };
@@ -3231,8 +3240,11 @@ function todoLists() {
   const t = ymd(today0()), all = Object.entries(todos).filter(([, v]) => !v.c).map(([id, v]) => ({ id, ...v }));
   const by = mode => (a, b) => (a.done - b.done) || (mode === "name" ? a.x.localeCompare(b.x, "ko") : mode === "hand" ? (a.o ?? a.at) - (b.o ?? b.at) : 0) || (a.at - b.at);
   return {
-    today: all.filter(v => v.d && v.d <= t && (!v.done || v.dt === t)).sort(by(todoSort.T)),
-    later: all.filter(v => !v.d || v.d > t).sort(by(todoSort.L)),
+    today: all.filter(v => v.d && v.d <= t && !v.done).sort(by(todoSort.T)),
+    later: all.filter(v => (!v.d || v.d > t) && !v.done).sort(by(todoSort.L)),
+    // Finished ones, newest first: dated ones under 오늘 할 일, the rest under 할 일. They stay until the 60-day clean-up.
+    todayDone: all.filter(v => v.d && v.d <= t && v.done).sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || (b.at - a.at)),
+    laterDone: all.filter(v => (!v.d || v.d > t) && v.done).sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || (b.at - a.at)),
   };
 }
 // Today's calendar events show on top of 오늘 할 일. They come from the calendar each day, so tomorrow they are gone by themselves.
@@ -3250,22 +3262,32 @@ async function calCheck(e, on) {
   if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: t, done: true, dt: t, at: Date.now() }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
+// Ticking a box first asks "다 했어요?" on the row so a stray tap does nothing; un-ticking a finished one is instant.
+function todoOkRow(key, name, onYes) {
+  return el("span", { class: "okask" },
+    el("button", { type: "button", class: "yes", "aria-label": `${name} 다 했어요`, text: "완료", onclick: () => { todoOkAsk = null; onYes(); } }),
+    el("button", { type: "button", text: "취소", onclick: () => { todoOkAsk = null; renderTodos(); } }));
+}
 function calItem({ e, done }) {
-  const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done;
-  cb.onchange = () => calCheck(e, cb.checked);
-  return el("li", { class: done ? "done" : "" }, cb, el("span", { class: "tx", text: `${e.t ? e.t + " " : ""}${e.title}` }),
-    el("a", { class: "cal", href: "#cal", text: "캘린더" }));
+  const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
+  const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
+  cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
+  return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb, el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
+    asking ? todoOkRow(key, e.title, () => calCheck(e, true)) : el("a", { class: "cal", href: "#cal", text: "캘린더" }));
 }
 function todoItem(v, hand) {
-  const cb = el("input", { type: "checkbox", "aria-label": `${v.x} ${v.done ? "다시 하기" : "다 했어요"}` }); cb.checked = v.done;
-  cb.onchange = () => todoSet(v.id, { done: cb.checked });
+  const asking = todoOkAsk === v.id;
+  const cb = el("input", { type: "checkbox", "aria-label": `${v.x} ${v.done ? "다시 하기" : "다 했어요"}` }); cb.checked = v.done || asking;
+  cb.onchange = () => { if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
   const t0 = today0(), old = v.d && !v.done && v.d < ymd(t0);
   const yest = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 1));
-  const grip = hand && !v.done ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
+  const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
+  if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, el("span", { class: "tx", text: `${v.x} 다 했어요?` }), todoOkRow(v.id, v.x, () => todoSet(v.id, { done: true })));
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     old ? el("span", { class: "late", title: `${md(v.d)}부터 못 끝낸 일`, "aria-label": `${md(v.d)}부터 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
     el("span", { class: "tx", text: v.x }),
+    v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
@@ -3301,14 +3323,17 @@ function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
   const L = todoLists(), cal = todayCalItems();
-  for (const [k, list, ul, cnt, empty, top] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal], ["L", L.later, "#todoList", "#todoCount", "할 일이 없어요.", []]]) {
-    const n = list.length + top.length, left = list.filter(v => !v.done).length + top.filter(c => !c.done).length, hand = todoSort[k] === "hand";
-    $(cnt).textContent = n ? `${left}개 남음` : "";
-    const nDone = k === "L" ? list.filter(v => v.done).length : 0;
-    $(ul).replaceChildren(...(n ? [...top.map(calItem), ...list.map(v => todoItem(v, hand))] : [el("li", { class: "empty", text: empty })]),
-      ...(nDone ? [el("li", { class: "clrdone" }, todoDelAsk === "done:L"
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "할 일이 없어요.", [], L.laterDone]]) {
+    const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
+    $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
+    const item = x => x.e ? calItem(x) : todoItem(x, false);
+    $(ul).replaceChildren(...(n ? [...top.map(calItem), ...list.map(v => todoItem(v, hand))] : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
+      ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
+        text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
+      ...(open ? doneList.map(item) : []),
+      ...(open && k === "L" ? [el("li", { class: "clrdone" }, todoDelAsk === "done:L"
         ? el("span", { class: "delask" }, el("span", { class: "tx", text: `끝낸 일 ${nDone}개를 지울까요?` }),
-            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = list.filter(v => v.done).map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
+            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
             el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     $(k === "T" ? "#todoSortT" : "#todoSort").replaceChildren(...TODO_SORT.map(([m, nm]) => el("button", { type: "button", "aria-pressed": String(todoSort[k] === m), text: nm,
