@@ -145,6 +145,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
 .todoform input[type=date] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
+.todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
+.todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
+.todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
 .todos .duec { flex: none; font-size: .7rem; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; line-height: 1.5; }
 .todos button.tx { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .todo .ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); font: inherit; color: var(--ink); }
@@ -3220,6 +3223,7 @@ function readTodos(x) {
     if (ymdOk(t.dt)) out[id].dt = t.dt;
     if (t.c === true) out[id].c = true;
     if (Number.isFinite(t.o)) out[id].o = t.o;
+    if (str(t.m, 500)) out[id].m = str(t.m, 500);
     if (typeof t.tp === "string" && /^[\w-]{1,100}$/.test(t.tp)) out[id].tp = t.tp;
   }
   return out;
@@ -3339,7 +3343,8 @@ function todoItem(v, hand) {
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
     v.done ? el("span", { class: "tx", text: v.x })
-      : el("button", { type: "button", class: "tx", "aria-label": `${v.x} 고치기·마감일`, text: v.x, onclick: () => todoEditForm(v.id) }),
+      : el("button", { type: "button", class: "tx", "aria-label": `${v.x} 메모·마감일 보기`, text: v.x, onclick: () => todoEditForm(v.id) }),
+    v.m && !v.done ? el("span", { class: "memo", title: v.m, "aria-label": "메모 있음", text: "📝" }) : null,
     future ? el("span", { class: "duec", title: `${md(v.d)}에 오늘 할 일로 옮겨져요`, text: v.d === tmr ? "내일 마감" : `${md(v.d)} 마감` }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
@@ -3607,21 +3612,24 @@ function todoAddForm(today) {
 function todoEditForm(id) {
   const v = todos[id]; if (!v) return;
   const t = ymd(today0()), onToday = !!v.d && v.d <= t;
-  const inp = el("input", { type: "text", maxlength: "80", value: v.x, autocomplete: "off", "aria-label": "할 일 이름" });
+  const inp = el("textarea", { rows: "2", maxlength: "80", "aria-label": "할 일 이름", style: "min-height:0" }); inp.value = v.x;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 산후복대 사이즈, 유축기 브랜드 물어보기", "aria-label": "메모" }); memo.value = v.m || "";
   const due = dueField(v.d);
-  const f = el("form", { class: "todoform" }, inp, due.box,
+  const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo, due.box,
     el("button", { class: "btn", type: "submit", text: "저장" }),
     onToday ? el("button", { type: "button", class: "btn ghost", text: "오늘 말고 할 일로 빼기", onclick: () => { save(""); } })
       : el("button", { type: "button", class: "btn ghost", text: "오늘 할 일로 옮기기", onclick: () => { save(t); } }));
   const save = d => {
-    const x = str(inp.value, 80); if (!x) { inp.focus(); return; }
+    const x = str(inp.value.replace(/\s*\n+\s*/g, " "), 80); if (!x) { inp.focus(); return; }
     const cur = todos[id]; if (!cur) { closeSheet(); return; }
     cur.x = x; if (d) cur.d = d; else delete cur.d;
+    const m = str(memo.value, 500); if (m) cur.m = m; else delete cur.m;
     closeSheet(); renderTodos(); todoWrite(id);
   };
   // Keeping an overdue/today item where it is when no new 마감일 is picked.
   f.onsubmit = e => { e.preventDefault(); save(due.get() || (onToday ? v.d : "")); };
-  openSheet("할 일 고치기", f);
+  openSheet("할 일", f);
 }
 function setupTodos() {
   $("#todoAddT").addEventListener("click", () => todoAddForm(true));
@@ -3632,6 +3640,12 @@ function setupTodos() {
   setInterval(tick, 60e3); document.addEventListener("visibilitychange", tick);
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
+// "산후조리원 확인(산후복대, 유축기)" stays one to-do: a piece is glued back while a bracket is still open.
+function joinBrackets(out, part) {
+  const open = t => (t.match(/[(\[{（「『<]/g) || []).length - (t.match(/[)\]}）」』>]/g) || []).length;
+  if (out.length && open(out[out.length - 1]) > 0) out[out.length - 1] += ", " + part; else out.push(part);
+  return out;
+}
 function todoCommand(s) {
   let m;
   // Baby-care words ("수유 했어", "대변 기록 완료") are records, not to-dos, unless it was clearly a purchase.
@@ -3647,7 +3661,7 @@ function todoCommand(s) {
   if (m && /^(?:해|줘|주세요|요|해\s*줘|해\s*주세요)[.!~]*$/.test(m[1].trim())) m = null;
   m = m || s.match(/^(.+?)\s*(?:을|를)?\s*(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)/);
   if (m) {
-    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
+    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
     if (items.length) return { reply: `${today ? "오늘 할 일" : "할 일"}에 넣었어요.`, actions: items.map(x => ({ type: "todo", x, today })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
