@@ -145,6 +145,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
 .todoform input[type=date] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
+.calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
 .todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
 .todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
@@ -308,7 +309,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .saved-note { margin: 10px 0 0; font-size: .84rem; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: var(--yolk-soft); color: var(--ink); }
 .recform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .recform label { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); min-width: 0; }
+.recform input, .recform textarea { font: inherit; color: var(--ink); resize: vertical; }
 .recform input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.recform textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .recform .btn { grid-column: 1 / -1; }
 .recform .pick { grid-column: 1 / -1; display: grid; gap: 6px; font-size: .78rem; color: var(--muted); }
 .recform .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -498,6 +501,22 @@ button { cursor: pointer; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet-in { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 0; display: grid; gap: 14px; }
 #calDayCard { scroll-margin-top: 12px; }
+.ev.edit { cursor: pointer; }
+.ev .evmemo { display: block; font-size: .8rem; color: var(--ink); opacity: .85; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+.ev.editing { background: var(--accent-soft); border-radius: 8px; }
+.ev .evbtns { display: flex; gap: 2px; }
+.ev .evbtns button { padding: 4px 6px; }
+.evcolors { grid-column: 1 / -1; display: grid; gap: 8px; }
+.evpal, .evpv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.evpal .k, .evpv .k { width: 100%; font-size: .78rem; color: var(--muted); }
+.evpal button.auto { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: .78rem; height: 28px; }
+.evpal button.auto[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+.evpal .sw { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); padding: 0; }
+.evpal .sw[aria-pressed="true"], .evpal .sw.own.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.evpal .sw.own { position: relative; display: grid; place-items: center; color: var(--muted); font-size: 1rem; background: conic-gradient(#E8534A, #F2C744, #7BC67E, #3FA7D6, #8E6BD8, #E27BB3, #E8534A); color: #fff; font-weight: 700; overflow: hidden; }
+.evpal .sw.own input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.evprev { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 4px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.evprev.auto { background: color-mix(in srgb, var(--cc) 17%, transparent); }
 .sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; background: var(--bg); padding-block: 4px; z-index: 1; }
 .sheet-h h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; }
 .x { border: 0; background: var(--surface-2); width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; }
@@ -2982,18 +3001,26 @@ function setupGrow() {
 const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: ["아빠", "--c-docs"], baby: ["영웅이", "--c-feed"] };
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
 const CHECK_EV = WOONG.CHECK_EV;
-let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null;
+let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null, evEditId = null;
 // After tapping a date, slide down to that day's card unless it is already fully on screen.
 function showCalDay() {
   const card = $("#calDayCard"); if (!card) return;
   requestAnimationFrame(() => { const r = card.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) card.scrollIntoView({ block: "start", behavior: "smooth" }); });
 }
+const HEX = /^#[0-9a-f]{6}$/i;
+// Colors picked for an event. Without a text color, black or white is chosen so it stays readable on the background.
+const EV_BG = ["#E8534A", "#F28C38", "#F2C744", "#7BC67E", "#2E9C7A", "#3FA7D6", "#4A6FD8", "#8E6BD8", "#E27BB3", "#8A6D3B", "#6B7280", "#222222"];
+const EV_FG = ["#FFFFFF", "#111111", "#C0302A", "#1D4ED8", "#15803D", "#7C3AED"];
+function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+const evFg = e => e.fg || (e.bg ? (hexLight(e.bg) > .4 ? "#111111" : "#FFFFFF") : "");
+// Inline style for an event chip / dot: its own colors when picked, else the who color.
+const evStyle = (e, chip) => `--cc: ${e.bg || `var(${WHO_EV[e.who][1]})`}` + (chip && e.bg ? `; background: ${e.bg}` : "") + (chip && (e.bg || e.fg) ? `; color: ${evFg(e)}` : "");
 const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const parseYmd = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
 function readEvents(x) {
   const out = {};
   for (const [id, e] of Object.entries(x && typeof x === "object" ? x : {}))
-    if (e && ymdOk(e.d) && str(e.title, 60)) { out[id] = { d: e.d, t: /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "", title: str(e.title, 60), who: WHO_EV[e.who] ? e.who : "all" }; if (ymdOk(e.d2) && e.d2 > e.d) out[id].d2 = e.d2; }
+    if (e && ymdOk(e.d) && str(e.title, 60)) { out[id] = { d: e.d, t: /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "", title: str(e.title, 60), who: WHO_EV[e.who] ? e.who : "all" }; if (ymdOk(e.d2) && e.d2 > e.d) out[id].d2 = e.d2; if (HEX.test(e.bg || "")) out[id].bg = e.bg; if (HEX.test(e.fg || "")) out[id].fg = e.fg; if (str(e.m, 500)) out[id].m = str(e.m, 500); }
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
@@ -3072,6 +3099,7 @@ async function evSave(id, e) {
   try { if (fam) await fam.update({ [`events.${id}`]: e }); else saveLocalEvents(); } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 async function evDelete(id) {
+  if (evEditId === id) evForm(null, false);
   delete events[id]; renderCal(); renderToday();
   try { if (fam) await fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete() }); else saveLocalEvents(); }
   catch { showBanner("일정을 지우지 못했어요. 인터넷 연결을 확인해 주세요."); }
@@ -3104,21 +3132,46 @@ const evsOn = (list, ds) => list.filter(e => evOverlaps(e, ds, ds)).sort((a, b) 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
 
-function evForm(ds, show) {
+// id = an existing event to change; without it a new event is added on ds.
+function evForm(ds, show, id) {
   const f = $("#evForm");
-  if (!show) { f.hidden = true; f.replaceChildren(); return; }
-  let who = "all";
+  if (!show) { f.hidden = true; f.replaceChildren(); evEditId = null; return; }
+  const old = id && events[id] ? events[id] : null; evEditId = old ? id : null;
+  if (old) ds = old.d;
+  let who = old ? old.who : "all", bg = old?.bg || "", fg = old?.fg || "";
   const seg = el("div", { class: "seg", role: "group", "aria-label": "누구 일정" });
   const drawSeg = () => seg.replaceChildren(...Object.entries(WHO_EV).map(([k, [n]]) => el("button", { type: "button", "aria-pressed": String(who === k), text: n, onclick: () => { who = k; drawSeg(); } })));
   drawSeg();
+  // Color pickers: a row of swatches, "기본" (who color / automatic text), and "직접" for any color.
+  const prev = el("span", { class: "evprev" });
+  const drawPrev = () => { const e = { who, bg, fg, title: "" }; prev.style.cssText = evStyle(e, true); prev.textContent = str($("#evTitle")?.value, 60) || "미리보기"; prev.classList.toggle("auto", !bg); };
+  const pal = (label, list, get, set) => {
+    const row = el("div", { class: "evpal", role: "group", "aria-label": label });
+    const draw = () => {
+      const cur = get(), custom = cur && !list.includes(cur.toUpperCase());
+      const pick = el("input", { type: "color", value: cur || list[0], "aria-label": label + " 직접 고르기" });
+      pick.addEventListener("input", () => { set(pick.value.toUpperCase()); drawPrev(); });
+      pick.addEventListener("change", draw);
+      row.replaceChildren(el("span", { class: "k", text: label }),
+        el("button", { type: "button", class: "auto", "aria-pressed": String(!cur), text: "기본", onclick: () => { set(""); draw(); drawPrev(); } }),
+        ...list.map(c => el("button", { type: "button", class: "sw", style: `background:${c}`, "aria-pressed": String(cur.toUpperCase() === c), "aria-label": c, onclick: () => { set(c); draw(); drawPrev(); } })),
+        el("label", { class: "sw own" + (custom ? " on" : ""), style: custom ? `background:${cur}` : "", title: "직접 고르기" }, pick, custom ? "" : "+"));
+    };
+    draw(); return row;
+  };
   f.replaceChildren(
-    el("label", { style: "grid-column: 1 / -1" }, "무슨 일정", el("input", { id: "evTitle", required: true, maxlength: "60", placeholder: "예: 산부인과 정기검진" })),
+    el("label", { style: "grid-column: 1 / -1" }, "무슨 일정", el("input", { id: "evTitle", required: true, maxlength: "60", placeholder: "예: 산부인과 정기검진", value: old ? old.title : "" })),
     el("label", {}, "시작일", el("input", { type: "date", id: "evDate", value: ds, required: true })),
-    el("label", { id: "evEndL", class: "lock" }, "마감일", el("input", { type: "date", id: "evEnd", value: ds, disabled: true })),
-    el("label", { class: "oneday" }, el("input", { type: "checkbox", id: "evOne", checked: true }), "하루 일정 (시작일만)"),
-    el("label", { style: "grid-column: 1 / -1" }, "시간 (선택)", el("input", { type: "time", id: "evTime" })),
-    seg, el("button", { class: "btn", type: "submit", text: "일정 저장" }));
+    el("label", { id: "evEndL", class: "lock" }, "마감일", el("input", { type: "date", id: "evEnd", value: old?.d2 || ds, disabled: true })),
+    el("label", { class: "oneday" }, el("input", { type: "checkbox", id: "evOne", checked: !old?.d2 }), "하루 일정 (시작일만)"),
+    el("label", { style: "grid-column: 1 / -1" }, "시간 (선택)", el("input", { type: "time", id: "evTime", value: old?.t || "" })),
+    el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
+    seg,
+    el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
+    old ? el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: "수정 저장" }))
+      : el("button", { class: "btn", type: "submit", text: "일정 저장" }));
   f.hidden = false;
+  $("#evTitle").addEventListener("input", drawPrev); drawPrev();
   const start = $("#evDate"), end = $("#evEnd"), one = $("#evOne");
   const addDay = (v, n) => { const x = parseYmd(v); x.setDate(x.getDate() + n); return ymd(x); };
   const sync = () => {
@@ -3128,14 +3181,16 @@ function evForm(ds, show) {
   one.addEventListener("change", () => { sync(); if (!one.checked) end.focus(); });
   start.addEventListener("change", sync);
   end.addEventListener("change", () => { if (ymdOk(end.value) && end.value <= start.value) { one.checked = true; sync(); } });
+  sync();
   f.onsubmit = e => {
     e.preventDefault();
-    const title = str($("#evTitle").value, 60), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
+    const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
-    evSave("e" + Date.now().toString(36), { d, ...(d2 ? { d2 } : {}), t: $("#evTime").value || "", title, who });
+    const saveId = evEditId || "e" + Date.now().toString(36), t = $("#evTime").value || "";
     calSel = d; evForm(null, false);
+    evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
   };
-  $("#evTitle").focus();
+  if (old) f.scrollIntoView({ block: "nearest", behavior: "smooth" }); else $("#evTitle").focus();
 }
 
 function renderCal() {
@@ -3155,7 +3210,7 @@ function renderCal() {
         "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${sh.work ? "work" : "rest"}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
-        ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: `--cc: var(${WHO_EV[e.who][1]})`,
+        ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
           text: !e.d2 || ds === e.d || d.getDay() === 0 || d.getDate() === 1 ? e.title.replace(/^(💉|🩺) /, "") : "\u00a0" })),
         es.length > max ? el("span", { class: "cc more", text: `+${es.length - max + 1}` }) : null));
     }
@@ -3169,7 +3224,7 @@ function renderCal() {
       rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, style: "font-size:.72rem;padding:0 8px", text: "아빠 " + sh.l })) : null,
-          ...(es.length ? es.map(e => el("span", { style: `--cc: var(${WHO_EV[e.who][1]})` }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
+          ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
     }
     grid.replaceChildren(el("div", { class: "cal-w" }, rows));
   }
@@ -3186,13 +3241,15 @@ function renderCal() {
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
         fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
   $("#calDayTitle").textContent = fmtDay(sd) + (calSel === todayS ? " · 오늘" : "");
-  $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : ""), style: `--cc: var(${WHO_EV[e.who][1]})` },
+  $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
+    ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
     el("span", { class: "tm", text: e.d2 ? (calSel === e.d && e.t ? e.t : "종일") : e.t || "하루" }),
-    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
+    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), e.m ? el("span", { class: "evmemo", text: "📝 " + e.m }) : null, el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
     e.vax ? el("button", { type: "button", text: e.done ? "완료 취소" : "완료", disabled: !e.done && e.d > todayS, title: !e.done && e.d > todayS ? "그날이 되면 체크할 수 있어요" : null, onclick: () => vaxToggle(e.id) })
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
-      : el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } }))) : [el("p", { class: "note", text: "일정이 없어요." })]));
+      : el("span", { class: "evbtns" }, el("button", { type: "button", "aria-label": `${e.title} 고치기`, text: "고치기", onclick: () => { evDelAsk = null; evForm(null, true, e.id); renderCal(); } }),
+          el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } })))) : [el("p", { class: "note", text: "일정이 없어요." })]));
 }
 function setupCal() {
   document.querySelectorAll("#calView .seg.mini button").forEach(b => b.addEventListener("click", () => { calMode = b.dataset.m; calCursor = calSel ? parseYmd(calSel) : today0(); renderCal(); }));
@@ -3323,7 +3380,7 @@ function todayCalItems() {
 async function calCheck(e, on) {
   if (e.vax) { if (!!e.done !== on) vaxToggle(e.id); return; }
   const id = calMarkId(e), t = ymd(today0());
-  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: t, done: true, dt: t, at: Date.now() }; else delete todos[id];
+  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: t, done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
 // Ticking a box first asks "다 했어요?" on the row so a stray tap does nothing; un-ticking a finished one is instant.
@@ -3332,11 +3389,18 @@ function todoOkRow(key, name, onYes) {
     el("button", { type: "button", class: "yes", "aria-label": `${name} 다 했어요`, text: "완료", onclick: () => { todoOkAsk = null; onYes(); } }),
     el("button", { type: "button", text: "취소", onclick: () => { todoOkAsk = null; renderTodos(); } }));
 }
+// A calendar event's memo, opened from 오늘 할 일. It is changed in the calendar, so both stay the same.
+function calMemoSheet(e) {
+  openSheet(e.title, el("div", { class: "todoform" }, el("span", { class: "lbl", text: "메모" }), el("p", { class: "calmemo", text: e.m }),
+    el("button", { type: "button", class: "btn ghost", text: "캘린더에서 고치기", onclick: () => { closeSheet(); calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, e.id); renderCal(); }, 80); } })));
+}
 function calItem({ e, done }) {
   const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
-  return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb, el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
+  return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb,
+    e.m && !asking ? el("button", { type: "button", class: "tx", "aria-label": `${e.title} 메모 보기`, text: name, onclick: () => calMemoSheet(e) }) : el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
+    e.m && !asking && !done ? el("span", { class: "memo", title: e.m, "aria-label": "메모 있음", text: "📝" }) : null,
     asking ? todoOkRow(key, e.title, () => calCheck(e, true)) : el("a", { class: "cal", href: "#cal", text: "캘린더" }));
 }
 function todoItem(v, hand) {
