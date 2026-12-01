@@ -183,6 +183,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .am { justify-self: start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; display: grid; gap: 6px; }
 .bot .done { font-size: .78rem; color: var(--accent); font-weight: 700; }
 .bot .am .toggle { justify-self: start; }
+.bot .am .asks { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
+.bot .am .asks button { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
+.bot .am .asks input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -3651,6 +3654,17 @@ function setupTodos() {
   setInterval(tick, 60e3); document.addEventListener("visibilitychange", tick);
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
+// "기저귀 사기 할 일에 넣어" says neither 오늘 nor a day: ask where it goes instead of guessing.
+function todoAsk(items) {
+  const name = items.length === 1 ? `'${items[0]}'` : `${items.length}개를`, act = (today, due) => items.map(x => ({ type: "todo", x, today, due }));
+  const t0 = today0(), tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  return { reply: `${name} 어디에 넣을까요?`, ask: [
+    { label: "오늘 할 일", say: /오늘/, actions: act(true, ""), reply: "오늘 할 일에 넣었어요." },
+    { label: "나중에 할 일", say: /나중|그냥|마감\s*없/, actions: act(false, ""), reply: "나중에 할 일에 넣었어요." },
+    { label: "내일 마감", say: /내일/, actions: act(false, tmr), reply: "나중에 할 일에 넣고 마감일은 내일이에요." },
+    { label: "마감일 고르기", date: true, make: d => ({ actions: act(d <= ymd(today0()), d), reply: `마감일 ${fmtDay(parseYmd(d))}로 넣었어요.` }) },
+  ] };
+}
 // Finds a 마감일 in a to-do request and returns it with the phrase cut out. due = "" when there is none.
 function todoDueFrom(s) {
   const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|어제|그제|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
@@ -3700,9 +3714,11 @@ function todoCommand(s) {
   const listed = (headItems ? others.filter(x => bullet.test(x)) : others).map(strip).filter(Boolean);
   let today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(head);
   let due = dd.due; if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+  const later = /나중에|언젠가|천천히|여유\s*있을\s*때/.test(head);
   const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
   if (listed.length && !headItems && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
     const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
+    if (!today && !due && !later) return todoAsk(items);
     return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
   }
   s = head;
@@ -3713,6 +3729,7 @@ function todoCommand(s) {
   if (m) {
     const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
     items.push(...listed.map(x => str(x, 80)).filter(x => x && !items.includes(x)));
+    if (items.length && !today && !due && !later) return todoAsk(items.slice(0, 10));
     if (items.length) return { reply: say(items.slice(0, 10).length), actions: items.slice(0, 10).map(x => ({ type: "todo", x, today, due })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
@@ -3767,10 +3784,25 @@ function renderToday() {
 let botLog = [], botBusy = false;
 const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "유축 100ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
 // The chat lives only in memory, so reloading the page starts a fresh conversation.
+// Answer a question card: run that option's actions and turn the card into the usual "done + 되돌리기" message.
+function askPick(m, o) {
+  const r = execActions(o.actions);
+  m.ask = null; m.x = [o.reply || "했어요.", r.note].filter(Boolean).join(" "); m.done = r.done; m.undo = r.undo; drawBot();
+}
+function askButtons(m) {
+  const wrap = el("div", { class: "asks", role: "group", "aria-label": "고르기" });
+  const draw = picking => wrap.replaceChildren(...(picking
+    ? (() => { const d = el("input", { type: "date", "aria-label": "마감일" }); setTimeout(() => d.focus(), 30);
+        return [d, el("button", { type: "button", text: "넣기", onclick: () => { if (ymdOk(d.value)) askPick(m, m.ask.find(o => o.date).make(d.value)); else d.focus(); } }),
+          el("button", { type: "button", text: "취소", onclick: () => draw(false) })]; })()
+    : m.ask.map(o => el("button", { type: "button", text: o.label, onclick: () => o.date ? draw(true) : askPick(m, o) }))));
+  draw(false); return wrap;
+}
 function drawBot() {
   const box = $("#botMsgs");
   const kids = botLog.map(m => m.r === "u" ? el("div", { class: "qm", text: m.x })
     : el("div", { class: "am" }, el("span", { text: m.x }),
+        m.ask ? askButtons(m) : null,
         (m.done || []).length ? el("span", { class: "done", text: "✓ " + m.done.join("\n✓ ") }) : null,
         m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); drawBot(); } }) : null));
   if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botLog = []; drawBot(); } }));
@@ -3935,6 +3967,8 @@ function botPrompt(text) {
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
 - 날짜나 시간이 애매하면 가장 그럴듯하게 정하고 reply에 어떻게 정했는지 적어.
+- 하지만 어떻게 할지 정말 갈리는 경우(예: 할 일을 넣으라는데 오늘인지 나중인지, 날짜 말이 없음)에는 actions를 비우고 reply에 짧은 질문, "ask"에 2~4개 선택지를 줘:
+  "ask":[{"label":"버튼 글자 12자 이내","reply":"고르면 보여줄 말","actions":[그 선택지일 때 할 actions]}]
 
 [일정·예방접종]
 ${evs}
@@ -3952,7 +3986,7 @@ ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5
 ${VDOSES.filter(d => ymd(vDate(d.from)) <= ymd(babyDate(24, 0))).map(d => `${d.id} ${vName(d)} ${ymd(vDate(d.from))} ${V_ST[vStatus(d)] || "예정"}${ymdOk(vaxDone[d.id]) ? " " + vaxDone[d.id] : ""}`).join("\n")}
 ${shift.off ? "" : `\n[아빠 교대근무 (주간→야간→비번→휴무 4조 2교대)]\n${[...Array(21)].map((_, i) => { const ds = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)), sh = shiftOn(ds); return `${ds} ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n")}\n`}
 ${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
-JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[]}`;
+JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[],"ask":[]}`;
 }
 function execActions(acts, said) {
   const done = [], undos = [];
@@ -3999,7 +4033,15 @@ function execActions(acts, said) {
 async function runBot(text) {
   text = str(text, 600); if (!text || botBusy) return;
   botLog.push({ r: "u", x: text }); $("#botIn").value = ""; fitBotIn();
+  // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
+  const q = [...botLog].reverse().find(m => m.r === "a");
+  if (q?.ask) {
+    const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
+    if (o) { botLog.pop(); askPick(q, o); return; }
+    q.ask = null;   // something else was said: the question is dropped
+  }
   const local = localCommand(text);
+  if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask }); drawBot(); return; }
   if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
   botBusy = true; $("#botBtn").disabled = true; drawBot();
@@ -4008,6 +4050,9 @@ async function runBot(text) {
     const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
+    const ask = Array.isArray(out?.ask) ? out.ask.filter(o => str(o?.label, 20) && Array.isArray(o.actions)).slice(0, 4)
+      .map(o => ({ label: str(o.label, 20), reply: str(o.reply, 200), actions: o.actions.slice(0, 31) })) : [];
+    if (ask.length >= 2 && !(Array.isArray(out?.actions) && out.actions.length)) { botLog.push({ r: "a", x: str(out?.reply, 800) || "어떻게 할까요?", ask }); return; }
     const r = execActions(out?.actions, text);
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
   } catch (e) {
