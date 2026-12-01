@@ -497,6 +497,7 @@ button { cursor: pointer; }
 .scrim { position: fixed; inset: 0; background: rgba(10,20,17,.45); z-index: 30; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet-in { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 0; display: grid; gap: 14px; }
+#calDayCard { scroll-margin-top: 12px; }
 .sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; background: var(--bg); padding-block: 4px; z-index: 1; }
 .sheet-h h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; }
 .x { border: 0; background: var(--surface-2); width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; }
@@ -601,7 +602,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
     </section>
-    <section class="gcard">
+    <section class="gcard" id="calDayCard">
       <div class="gcard-h"><h3 id="calDayTitle"></h3><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button></div>
       <div id="calShift"></div>
       <form id="evForm" class="recform" hidden></form>
@@ -2980,6 +2981,11 @@ const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: [
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
 const CHECK_EV = WOONG.CHECK_EV;
 let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null;
+// After tapping a date, slide down to that day's card unless it is already fully on screen.
+function showCalDay() {
+  const card = $("#calDayCard"); if (!card) return;
+  requestAnimationFrame(() => { const r = card.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) card.scrollIntoView({ block: "start", behavior: "smooth" }); });
+}
 const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const parseYmd = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
 function readEvents(x) {
@@ -3144,7 +3150,7 @@ function renderCal() {
       if (i >= 35 && d.getMonth() !== m) break;
       const es = evsOn(list, ds), sh = shiftOn(ds), max = sh ? 3 : 4;
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
-        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); } },
+        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${sh.work ? "work" : "rest"}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
         ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: `--cc: var(${WHO_EV[e.who][1]})`,
@@ -3158,7 +3164,7 @@ function renderCal() {
     const rows = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
-      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); } },
+      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, style: "font-size:.72rem;padding:0 8px", text: "아빠 " + sh.l })) : null,
           ...(es.length ? es.map(e => el("span", { style: `--cc: var(${WHO_EV[e.who][1]})` }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
