@@ -511,6 +511,12 @@ button { cursor: pointer; }
 .check { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 .check.done span { text-decoration: line-through; color: var(--muted); }
+.checks .crow { display: flex; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding-right: 8px; }
+.checks .crow .check { flex: 1; min-width: 0; background: none; border: 0; }
+.checks .crow .check span { word-break: keep-all; overflow-wrap: anywhere; }
+.tohome { flex: none; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 5px 10px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.tohome.on { border-color: var(--line); color: var(--muted); background: none; font-weight: 400; }
+.checks .hint { margin: 0; font-size: .76rem; color: var(--muted); }
 .src a { color: var(--accent); word-break: break-all; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tags span { font-size: .78rem; color: var(--muted); }
@@ -1289,8 +1295,10 @@ function openDetail(id) {
         cl = next; drawChecks(cl);
         try { await ref.update({ checklist: next }); } catch { cb.checked = !cb.checked; }
       });
-      return el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text }));
-    }));
+      return el("div", { class: "crow" },
+        el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text })),
+        it.done ? null : homeTodoBtn(it.text));
+    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '할 일'에 들어가요." }));
   };
   drawChecks(t.checklist || []);
 
@@ -3235,6 +3243,26 @@ function todoSet(id, patch) {
   renderTodos(); todoWrite(id);
 }
 function todoDel(id) { delete todos[id]; renderTodos(); todoWrite(id); }
+// A tip's to-do can be copied onto the home "할 일" list. Same text that is still open on home counts as already added.
+function todoOpenId(text) {
+  const x = str(text, 80);
+  return Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].x === x) || null;
+}
+function homeTodoBtn(text) {
+  const b = el("button", { type: "button", class: "tohome" });
+  const paint = () => {
+    const on = !!todoOpenId(text);
+    b.className = "tohome" + (on ? " on" : "");
+    b.textContent = on ? "홈에 있음 ✓" : "＋홈";
+    b.disabled = on;
+    b.setAttribute("aria-label", on ? `${text}: 이미 홈 할 일에 있어요` : `${text}: 홈 할 일에 넣기`);
+  };
+  b.onclick = () => {
+    if (!todoOpenId(text)) todoAdd(text);
+    paint();
+  };
+  paint(); return b;
+}
 // What each card shows. 오늘: dated items not yet done, plus ones finished today. 할 일: undated items, done ones last.
 function todoLists() {
   const t = ymd(today0()), all = Object.entries(todos).filter(([, v]) => !v.c).map(([id, v]) => ({ id, ...v }));
