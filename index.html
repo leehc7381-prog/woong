@@ -146,7 +146,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
 .calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
-.todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
+.todos .memo { font-size: .7rem; margin-left: 4px; vertical-align: 1px; }
+.todos .ci { font-size: .78rem; margin-right: 5px; vertical-align: 1px; }
+.todos a.tx { color: var(--ink); text-decoration: none; }
 .todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
 .todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
 .todos input[type=checkbox]:disabled { opacity: .35; }
@@ -159,7 +161,8 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--accent); margin: 0; }
 .todos .tx { flex: 1; min-width: 0; font-size: .92rem; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 .todos li.done .tx { color: var(--muted); text-decoration: line-through; }
-.todos .del { flex: none; border: 0; background: none; color: var(--muted); font-size: .78rem; padding: 4px 6px; }
+.todos .del { flex: none; border: 0; background: none; color: var(--muted); font-size: 1.25rem; line-height: 1; width: 32px; height: 32px; margin-right: -6px; border-radius: 50%; }
+.todos .del:active { background: var(--surface-2); }
 .todos .delask { display: flex; gap: 4px; align-items: center; flex: none; }
 .todos .delask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
 .todos .delask .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
@@ -3415,16 +3418,20 @@ function calItem({ e, done, soon }) {
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
   if (asking) return el("li", { class: "asking" }, cb, el("span", { class: "tx", text: `${name} 다 했어요?` }), todoOkRow(key, e.title, () => calCheck(e, true)));
-  const own = !e.vax && !!events[e.id];
+  const own = !e.vax && !!events[e.id], label = txBody(name, !done && e.m, true);
   return el("li", { class: done ? "done" : "" }, cb,
-    own || e.m ? el("button", { type: "button", class: "tx", "aria-label": `${e.title} ${own ? "고치기" : "메모 보기"}`, text: name, onclick: () => own ? calEditSheet(e.id) : calMemoSheet(e) }) : el("span", { class: "tx", text: name }),
-    e.m && !done ? el("span", { class: "memo", title: e.m, "aria-label": "메모 있음", text: "📝" }) : null,
+    own || e.m ? el("button", { type: "button", class: "tx", "aria-label": `캘린더 일정 ${e.title} ${own ? "고치기" : "메모 보기"}`, onclick: () => own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
+      : el("a", { class: "tx", href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
     soon ? el("span", { class: "duec", title: "내일 일정이에요. 내일 오늘 할 일로 옮겨져요", text: "내일" }) : null,
-    el("a", { class: "cal", href: "#cal", title: "캘린더 일정", onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; }, text: "캘린더" }),
     !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } evDelete(e.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
-      : el("button", { type: "button", class: "del", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { todoDelAsk = key; todoOkAsk = null; renderTodos(); } }));
+      : el("button", { type: "button", class: "del", "aria-label": `${e.title} 지우기`, text: "×", onclick: () => { todoDelAsk = key; todoOkAsk = null; renderTodos(); } }));
+}
+// A row's title: 📅 in front for calendar events, a small 📝 right after the words when there is a memo.
+function txBody(text, memo, cal) {
+  return [cal ? el("span", { class: "ci", "aria-hidden": "true", text: "📅" }) : null, text,
+    memo ? el("span", { class: "memo", title: memo, "aria-hidden": "true", text: "📝" }) : null].filter(Boolean);
 }
 // The same kind of sheet as a to-do, for a calendar event: name, memo, day, time. Saving changes the calendar event.
 function calEditSheet(id) {
@@ -3460,15 +3467,14 @@ function todoItem(v, hand) {
   const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     v.done ? el("span", { class: "tx", text: v.x })
-      : el("button", { type: "button", class: "tx", "aria-label": `${v.x} 메모·마감일 보기`, text: v.x, onclick: () => todoEditForm(v.id) }),
-    v.m && !v.done ? el("span", { class: "memo", title: v.m, "aria-label": "메모 있음", text: "📝" }) : null,
-    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제 마감" : `${md(v.d)} 마감` }) : null,
-    future ? el("span", { class: "duec", title: `${md(v.d)}에 오늘 할 일로 옮겨져요`, text: v.d === tmr ? "내일 마감" : `${md(v.d)} 마감` }) : null,
+      : el("button", { type: "button", class: "tx", "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...txBody(v.x, v.m)),
+    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
+    future ? el("span", { class: "duec", title: `${md(v.d)} 마감 · 그날 오늘 할 일로 옮겨져요`, "aria-label": `${md(v.d)} 마감`, text: v.d === tmr ? "내일" : md(v.d) }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
-      : el("button", { type: "button", class: "del", "aria-label": `${v.x} 지우기`, text: "지우기", onclick: () => { todoDelAsk = v.id; renderTodos(); } }));
+      : el("button", { type: "button", class: "del", "aria-label": `${v.x} 지우기`, text: "×", onclick: () => { todoDelAsk = v.id; renderTodos(); } }));
 }
 // Drag by the ⠿ handle (mouse or finger). Rows move live; on release the list's order is saved as o = 0, 1, 2… for everyone.
 let todoDragging = false;
