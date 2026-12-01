@@ -575,7 +575,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
       <div class="ask-chips" id="botChips"></div>
       <form id="botForm" class="ask-row">
-        <textarea id="botIn" rows="1" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+        <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
         <button class="btn" id="botBtn" type="submit">보내기</button>
       </form>
     </section>
@@ -3715,14 +3715,14 @@ function renderToday() {
 
 let botLog = [], botBusy = false;
 const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "유축 100ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
-function saveBot() { lsSet("yw.bot", JSON.stringify(botLog.slice(-40).map(m => ({ r: m.r, x: m.x, done: m.done })))); }
+// The chat lives only in memory, so reloading the page starts a fresh conversation.
 function drawBot() {
   const box = $("#botMsgs");
   const kids = botLog.map(m => m.r === "u" ? el("div", { class: "qm", text: m.x })
     : el("div", { class: "am" }, el("span", { text: m.x }),
         (m.done || []).length ? el("span", { class: "done", text: "✓ " + m.done.join("\n✓ ") }) : null,
-        m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); saveBot(); drawBot(); } }) : null));
-  if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botLog = []; saveBot(); drawBot(); } }));
+        m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); drawBot(); } }) : null));
+  if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botLog = []; drawBot(); } }));
   if (botBusy) kids.push(el("div", { class: "am" }, el("div", { class: "working" }, el("span", { class: "spin" }), el("span", { text: "생각하는 중이에요…" }))));
   box.replaceChildren(...kids); box.scrollTop = box.scrollHeight;
 }
@@ -3939,11 +3939,11 @@ function execActions(acts) {
   return { done, undo: undos.length ? () => undos.forEach(f => f()) : null, note };
 }
 async function runBot(text) {
-  text = str(text, 300); if (!text || botBusy) return;
-  botLog.push({ r: "u", x: text }); $("#botIn").value = "";
+  text = str(text, 600); if (!text || botBusy) return;
+  botLog.push({ r: "u", x: text }); $("#botIn").value = ""; fitBotIn();
   const local = localCommand(text);
-  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); saveBot(); drawBot(); return; }
-  if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); saveBot(); drawBot(); return; }
+  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
+  if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
   botBusy = true; $("#botBtn").disabled = true; drawBot();
   try {
     const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
@@ -3952,13 +3952,19 @@ async function runBot(text) {
     const r = execActions(out?.actions);
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
   } catch (e) { botLog.push({ r: "a", x: errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.") }); }
-  finally { botBusy = false; $("#botBtn").disabled = false; saveBot(); drawBot(); }
+  finally { botBusy = false; $("#botBtn").disabled = false; drawBot(); }
 }
+// Grow the input with its lines, up to the CSS max-height (for browsers without field-sizing).
+function fitBotIn() { const t = $("#botIn"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 140) + "px"; }
 function setupBot() {
-  try { botLog = (JSON.parse(lsGet("yw.bot") || "[]") || []).filter(m => m && (m.r === "u" || m.r === "a") && typeof m.x === "string"); } catch { botLog = []; }
-  $("#botChips").replaceChildren(...BOT_CHIPS.map(t => el("button", { type: "button", text: t, onclick: () => { $("#botIn").value = t; $("#botIn").focus(); } })));
+  botLog = []; try { localStorage.removeItem("yw.bot"); } catch {}   // drop the conversation older versions kept
+  $("#botChips").replaceChildren(...BOT_CHIPS.map(t => el("button", { type: "button", text: t, onclick: () => { $("#botIn").value = t; fitBotIn(); $("#botIn").focus(); } })));
   $("#botForm").addEventListener("submit", e => { e.preventDefault(); runBot($("#botIn").value); });
-  $("#botIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); runBot($("#botIn").value); } });
+  // Phones: the keyboard's Enter adds a new line and the 보내기 button sends.
+  // Computers: Enter sends and Shift+Enter adds a new line.
+  const touch = matchMedia("(pointer: coarse)").matches;
+  $("#botIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); runBot($("#botIn").value); } });
+  $("#botIn").addEventListener("input", fitBotIn);
   // Example chips show only while the box is in use, so the home stays compact.
   const box = $("#botBox");
   $("#botIn").addEventListener("focus", () => box.classList.add("open"));
