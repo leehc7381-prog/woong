@@ -3243,6 +3243,7 @@ function todoAdd(x, today, tp, due) {
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
   if (tp) todos[id].tp = tp;
+  if (today && ymdOk(due) && due < todos[id].d) todos[id].d = due;   // a 마감일 already passed: 오늘 할 일, marked 밀린 일 from that day
   renderTodos(); todoWrite(id); return id;
 }
 function todoSet(id, patch) {
@@ -3589,9 +3590,10 @@ function todoPrune() {
 // 마감일 picker shared by the add and edit forms. Empty = no 마감일.
 function dueField(val) {
   const t = today0(), inDays = n => ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n));
-  const date = el("input", { type: "date", "aria-label": "마감일", min: inDays(1), value: ymdOk(val) && val > ymd(t) ? val : "" });
+  // Any day works, past ones too: a 마감일 that has already passed puts it on 오늘 할 일 with the red 밀린 일 mark.
+  const date = el("input", { type: "date", "aria-label": "마감일", value: ymdOk(val) ? val : "" });
   const quick = (nm, v) => el("button", { type: "button", text: nm, onclick: () => { date.value = v; } });
-  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요)" }),
+  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요. 지난 날짜면 밀린 일로)" }),
     el("div", { class: "row" }, date, quick("내일", inDays(1)), quick("없음", "")));
   return { box, get: () => ymdOk(date.value) ? date.value : "" };
 }
@@ -3605,7 +3607,7 @@ function todoAddForm(today) {
     el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; };
   draw();
   const f = el("form", { class: "todoform" }, inp, seg, due.box, el("button", { class: "btn", type: "submit", text: "추가" }));
-  f.onsubmit = e => { e.preventDefault(); if (todoAdd(inp.value, where, null, where ? "" : due.get())) closeSheet(); else inp.focus(); };
+  f.onsubmit = e => { e.preventDefault(); const d = where ? "" : due.get(), now = ymd(today0()); if (todoAdd(inp.value, where || (!!d && d <= now), null, d)) closeSheet(); else inp.focus(); };
   openSheet("할 일 추가", f);
   setTimeout(() => inp.focus(), 50);
 }
@@ -3643,7 +3645,7 @@ function setupTodos() {
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
 // Finds a 마감일 in a to-do request and returns it with the phrase cut out. due = "" when there is none.
 function todoDueFrom(s) {
-  const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
+  const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|어제|그제|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
   const re = new RegExp(`(?:마감\\s*(?:일|날짜)?\\s*(?:은|는|이|:)?\\s*${DAY}\\s*(?:까지|이야|이에요|로|으로)?|${DAY}\\s*(?:까지|마감))\\s*[.,]?`);
   const m = s.match(re); if (!m) return { due: "", rest: s };
   const w = (m[1] || m[2]).replace(/\s+/g, " ").trim(), t0 = today0();
@@ -3678,8 +3680,8 @@ function todoCommand(s) {
   // A list under the request ("1. 흉터연고 상담\n2. 조리원 확인") gives one to-do per line.
   const lines = s.split(/\n+/), head = lines.shift(), listed = lines.map(x => x.replace(/^\s*(?:\d{1,2}\s*[.)．]|[-•·*▪︎○●☐✓]|\(\d{1,2}\))\s*/, "").trim()).filter(Boolean);
   let today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(head);
-  let due = dd.due; if (due && due <= ymd(today0())) { today = true; due = ""; } if (today) due = "";
-  const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.` : ""}`;
+  let due = dd.due; if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+  const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
   if (listed.length && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
     const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
     return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
@@ -3905,7 +3907,7 @@ function botPrompt(text) {
 - 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"} 잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
 - 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
 - 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}
-- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열"}
+- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
   홈의 할 일은 두 칸이야: 오늘 할 일(날짜가 지나도 못 한 일은 '밀린 일' 표시를 달고 여기 남아), 나중에 할 일.
   today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
   "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
@@ -3957,9 +3959,9 @@ function execActions(acts, said) {
     } else if (a?.type === "todo" && str(a.x, 80)) {
       // "오늘 할 일" only when the parent said 오늘 (Gemini sometimes guesses it); a 마감일 of today or earlier also lands there.
       let today = a.today === true && (said == null || /오늘/.test(said)), due = ymdOk(a.due) ? a.due : "";
-      if (due && due <= ymd(today0())) { today = true; due = ""; } if (today) due = "";
+      if (due && due <= ymd(today0())) today = true; else if (today) due = "";
       const id = todoAdd(a.x, today, null, due); if (!id) continue;
-      undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due ? ` (${md(due)} 마감)` : ""}`);
+      undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감)` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
       const id = a.id; todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
     } else if (a?.type === "event" && ymdOk(a.date) && str(a.title, 60)) {
