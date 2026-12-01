@@ -149,6 +149,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
 .todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
 .todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
+.todos input[type=checkbox]:disabled { opacity: .35; }
 .todos .duec { flex: none; font-size: .7rem; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; line-height: 1.5; }
 .todos button.tx { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .todo .ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); font: inherit; color: var(--ink); }
@@ -3380,6 +3381,13 @@ function todayCalItems() {
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax ? !!e.done : !!todos[calMarkId(e)]?.done }));
 }
+// Events that start tomorrow show at the top of 나중에 할 일 with a 내일 badge. At midnight they become today's and move up by themselves.
+function tomorrowCalItems() {
+  const t0 = today0(), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  return allEvents().filter(e => e.d === tm && !(e.vax && e.done))
+    .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
+    .map(e => ({ e, done: false, soon: true }));
+}
 async function calCheck(e, on) {
   if (e.vax) { if (!!e.done !== on) vaxToggle(e.id); return; }
   const id = calMarkId(e), t = ymd(today0());
@@ -3397,13 +3405,15 @@ function calMemoSheet(e) {
   openSheet(e.title, el("div", { class: "todoform" }, el("span", { class: "lbl", text: "메모" }), el("p", { class: "calmemo", text: e.m }),
     el("button", { type: "button", class: "btn ghost", text: "캘린더에서 고치기", onclick: () => { closeSheet(); calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, e.id); renderCal(); }, 80); } })));
 }
-function calItem({ e, done }) {
+function calItem({ e, done, soon }) {
   const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
-  const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
+  const cb = el("input", { type: "checkbox", "aria-label": soon ? `${e.title} 내일 일정` : `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
+  if (soon) { cb.disabled = true; cb.title = "내일이 되면 오늘 할 일로 옮겨져 체크할 수 있어요"; }
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
   return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb,
     e.m && !asking ? el("button", { type: "button", class: "tx", "aria-label": `${e.title} 메모 보기`, text: name, onclick: () => calMemoSheet(e) }) : el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
     e.m && !asking && !done ? el("span", { class: "memo", title: e.m, "aria-label": "메모 있음", text: "📝" }) : null,
+    soon ? el("span", { class: "duec", title: "내일 일정이에요. 내일 오늘 할 일로 옮겨져요", text: "내일" }) : null,
     asking ? todoOkRow(key, e.title, () => calCheck(e, true)) : el("a", { class: "cal", href: "#cal", text: "캘린더" }));
 }
 function todoItem(v, hand) {
@@ -3457,8 +3467,8 @@ function todoDragStart(e, id) {
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
-  const L = todoLists(), cal = todayCalItems();
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [], L.laterDone]]) {
+  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems();
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", soon, L.laterDone]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.e ? calItem(x) : todoItem(x, false);
@@ -3479,7 +3489,8 @@ function todoListText() {
   const L = todoLists(), f = l => l.filter(v => !v.done).map(v => "· " + v.x).join("\n");
   const c = todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`).join("\n");
   const g = l => l.map(v => `· ${v.x}${v.d && v.d > ymd(today0()) ? ` (${md(v.d)} 마감)` : ""}`).join("\n");
-  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${g(L.later.filter(v => !v.done)) || "· 없어요"}`;
+  const s = tomorrowCalItems().map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (내일, 캘린더)`).join("\n");
+  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${[s, g(L.later.filter(v => !v.done))].filter(Boolean).join("\n") || "· 없어요"}`;
 }
 // ---------- 아침 알림 (웹 푸시) ----------
 // Every morning a GitHub Actions job (.github/workflows/morning-push.yml, scripts/morning-push.mjs) reads the family doc
