@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "보내지 않고 내용만 보기"
+        description: "보내지 않고 시험만 하기 (공개 기록이라 내용은 안 보여요)"
         type: boolean
         default: false
 
