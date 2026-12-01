@@ -1304,11 +1304,11 @@ function openDetail(id) {
       cb.addEventListener("change", async () => {
         const next = cl.map((x, j) => j === i ? { ...x, done: cb.checked } : x);
         cl = next; drawChecks(cl);
-        try { await ref.update({ checklist: next }); } catch { cb.checked = !cb.checked; }
+        try { await ref.update({ checklist: next }); todoFromTip(id, it.text, cb.checked); } catch { cb.checked = !cb.checked; }
       });
       return el("div", { class: "crow" },
         el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text })),
-        it.done ? null : homeTodoBtn(it.text));
+        it.done ? null : homeTodoBtn(it.text, id));
     }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '할 일'에 들어가요." }));
   };
   drawChecks(t.checklist || []);
@@ -3214,6 +3214,7 @@ function readTodos(x) {
     if (ymdOk(t.dt)) out[id].dt = t.dt;
     if (t.c === true) out[id].c = true;
     if (Number.isFinite(t.o)) out[id].o = t.o;
+    if (typeof t.tp === "string" && /^[\w-]{1,100}$/.test(t.tp)) out[id].tp = t.tp;
   }
   return out;
 }
@@ -3226,15 +3227,35 @@ async function todoWriteMany(ids) {
   try { if (fam) await fam.update(Object.fromEntries(ids.map(id => [`events.todo.${id}`, todos[id] || firebase.firestore.FieldValue.delete()]))); else saveLocalEvents(); }
   catch { showBanner("할 일을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function todoAdd(x, today) {
+function todoAdd(x, today, tp) {
   x = str(x, 80); if (!x) return null;
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0());
+  if (tp) todos[id].tp = tp;
   renderTodos(); todoWrite(id); return id;
 }
 function todoSet(id, patch) {
   if (!todos[id]) return; Object.assign(todos[id], patch);
   if (todos[id].done) todos[id].dt = ymd(today0()); else delete todos[id].dt;
+  renderTodos(); todoWrite(id);
+  if ("done" in patch && !todos[id].c) tipCheckSync(todos[id], todos[id].done);
+}
+// A home to-do that came from a tip (tp = tip id) ticks or unticks the same line in that tip.
+// Older ones without tp match a tip only when exactly one tip has that line.
+async function tipCheckSync(v, done) {
+  const has = t => (t.checklist || []).some(c => str(c.text, 80) === v.x && !!c.done !== done);
+  let t = v.tp ? tips.find(x => x.id === v.tp) : null;
+  if (!t && !v.tp) { const m = tips.filter(has); if (m.length === 1) t = m[0]; }
+  if (!t || !has(t) || !tipsCol) return;
+  const next = t.checklist.map(c => str(c.text, 80) === v.x ? { ...c, done } : c);
+  try { await tipsCol.doc(t.id).update({ checklist: next }); } catch { showBanner("꿀팁 체크를 맞추지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+// The other way: ticking a line inside a tip ticks its home to-do too (unticking brings it back).
+function todoFromTip(tipId, text, done) {
+  const x = str(text, 80), ids = Object.keys(todos).filter(id => !todos[id].c && todos[id].x === x && !!todos[id].done !== done);
+  const id = ids.find(i => todos[i].tp === tipId) || (done ? ids.find(i => !todos[i].tp) : null);
+  if (!id) return;
+  Object.assign(todos[id], { done }); if (done) todos[id].dt = ymd(today0()); else delete todos[id].dt;
   renderTodos(); todoWrite(id);
 }
 function todoDel(id) { delete todos[id]; renderTodos(); todoWrite(id); }
@@ -3243,7 +3264,7 @@ function todoOpenId(text) {
   const x = str(text, 80);
   return Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].x === x) || null;
 }
-function homeTodoBtn(text) {
+function homeTodoBtn(text, tipId) {
   const b = el("button", { type: "button", class: "tohome" });
   const paint = () => {
     const on = !!todoOpenId(text);
@@ -3253,7 +3274,7 @@ function homeTodoBtn(text) {
     b.setAttribute("aria-label", on ? `${text}: 이미 홈 할 일에 있어요` : `${text}: 홈 할 일에 넣기`);
   };
   b.onclick = () => {
-    if (!todoOpenId(text)) todoAdd(text);
+    if (!todoOpenId(text)) todoAdd(text, false, tipId);
     paint();
   };
   paint(); return b;
