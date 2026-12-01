@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="woong-data.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -156,6 +157,12 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos .okask { display: flex; gap: 4px; align-items: center; flex: none; }
 .todos .okask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
 .todos .okask .yes { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.pushdevs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pushdevs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 6px 12px; font-size: .86rem; min-height: 40px; }
+.pushdevs .del { flex: none; border: 0; background: none; color: var(--muted); font-size: .78rem; padding: 6px 8px; }
+.pushdevs .okask { display: flex; gap: 4px; flex: none; }
+.pushdevs .okask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
+.pushdevs .okask .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
 .todos li.asking { background: var(--accent-soft); border-radius: 10px; }
 .todos li.donetog { border-top: 1px dashed var(--line); padding: 6px 2px; }
 .todos li.donetog button { border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 4px 0; font-weight: 700; }
@@ -763,7 +770,7 @@ function subsOf(id) {
   const extra = [...new Set(tips.filter(t => t.category === id).map(t => t.subcategory))].filter(s => s && !c.subs.includes(s));
   return [...c.subs, ...extra];
 }
-const DUE = new Date(2026, 11, 15);
+const DUE = (([y, m, d]) => new Date(y, m - 1, d))(WOONG.DUE.split("-").map(Number));
 const REGION = "광주광역시";
 function familyContext() {
   const t = new Date(), d = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - birth()) / 864e5);
@@ -1810,7 +1817,11 @@ async function joinFamily(code, isNew) {
     const ref = firebase.firestore().doc(`families/${code}`);
     if (!isNew) { const s = await ref.get(); if (!s.exists) { setStatus("이 코드로 만든 가족이 없어요. 코드를 다시 확인해 주세요.", true); return; } }
     else await ref.set({ createdAt: Date.now() }, { merge: true });
+    // Moving to another family: stop this phone's notifications from the old one. The new family starts with them off.
+    const hadPush = !!(fam && pushId() && lsGet(LS.family) !== code);
+    if (hadPush) { try { await pushDisable(); } catch {} pushKey = null; pushSubs = {}; }
     lsSet(LS.family, code);
+    if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 설정 탭에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
     closeSheet();
     startFamily(code, isNew);
   } catch (e) { setStatus("연결하지 못했어요. 인터넷 연결을 확인해 주세요." + (e?.message ? ` (${e.message})` : ""), true); }
@@ -2840,38 +2851,9 @@ function renderHealth(ageDays, born) {
 
 // ---------- 예방접종 체크 (family doc: vax.<doseId> = "YYYY-MM-DD" | "skip") ----------
 // 질병관리청 표준예방접종일정(어린이) + 많이 맞는 선택 접종. Calendar groups national doses by day.
-const VAC = {
-  bcg: ["BCG", "결핵 (BCG)"], hepb: ["B형간염", "B형간염 (HepB)"], dtap: ["DTaP", "디프테리아·파상풍·백일해 (DTaP)"], ipv: ["폴리오", "폴리오 (IPV)"],
-  hib: ["Hib", "b형 헤모필루스 인플루엔자 (Hib)"], pcv: ["폐렴구균", "폐렴구균 (PCV)"], rv: ["로타", "로타바이러스 (RV)"], flu: ["독감", "인플루엔자 (독감)"],
-  mmr: ["MMR", "홍역·유행성이하선염·풍진 (MMR)"], var: ["수두", "수두 (VAR)"], hepa: ["A형간염", "A형간염 (HepA)"], je: ["일본뇌염", "일본뇌염 (JE)"], men: ["수막구균", "수막구균 (MenACWY)"],
-};
+const VAC = WOONG.VAC;
 // [id, vaccine, dose (0 = one time), from [months, days], to [months, days], n national | c national, only for some | o optional (paid), note, calendar day]
-const VDOSES = [
-  ["hepb1", "hepb", 1, [0, 0], [0, 1], "n", "태어나고 24시간 안에, 보통 분만한 병원에서 맞아요. 엄마가 B형간염 양성이면 12시간 안에 면역글로불린도 같이 맞아요."],
-  ["bcg1", "bcg", 0, [0, 0], [0, 28], "n", "생후 4주 안에. 피내용(주사)은 무료예요. 경피용(도장식)은 유료로 고를 수 있어요.", [0, 7]],
-  ["hepb2", "hepb", 2, [1, 0], [2, 0], "n", "생후 1개월"],
-  ["dtap1", "dtap", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["ipv1", "ipv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
-  ["hib1", "hib", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["pcv1", "pcv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
-  ["rv1", "rv", 1, [2, 0], [3, 0], "n", "생후 2개월. 1차는 생후 15주 전에 맞아야 해요. 로타릭스는 2번, 로타텍은 3번 먹는 백신이에요."],
-  ["men1", "men", 0, [2, 0], [24, 0], "o", "유료 선택 접종이에요. 제품에 따라 생후 2개월부터 여러 번 맞아요. 맞을지 소아과와 상의해 보세요."],
-  ["dtap2", "dtap", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["ipv2", "ipv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
-  ["hib2", "hib", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["pcv2", "pcv", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["rv2", "rv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
-  ["dtap3", "dtap", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["hib3", "hib", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["pcv3", "pcv", 3, [6, 0], [7, 0], "n", "생후 6개월"],
-  ["hepb3", "hepb", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["ipv3", "ipv", 3, [6, 0], [19, 0], "n", "생후 6~18개월"],
-  ["rv3", "rv", 3, [6, 0], [7, 0], "c", "로타텍(3회)을 맞는 경우만이에요. 로타릭스(2회)였으면 '해당 없음'을 눌러 주세요."],
-  ["flu1", "flu", 1, [6, 0], [12, 0], "n", "생후 6개월부터 매년 가을에 맞아요. 처음 맞는 해는 4주 간격으로 2번이에요."],
-  ["flu2", "flu", 2, [6, 28], [12, 28], "n", "처음 맞는 해 2번째, 1차 4주 뒤"],
-  ["mmr1", "mmr", 1, [12, 0], [16, 0], "n", "생후 12~15개월"], ["var1", "var", 0, [12, 0], [16, 0], "n", "생후 12~15개월"],
-  ["hib4", "hib", 4, [12, 0], [16, 0], "n", "생후 12~15개월"], ["pcv4", "pcv", 4, [12, 0], [16, 0], "n", "생후 12~15개월"],
-  ["hepa1", "hepa", 1, [12, 0], [24, 0], "n", "생후 12~23개월"],
-  ["je1", "je", 1, [12, 0], [24, 0], "n", "생후 12~23개월. 불활성화 백신(5번)이나 생백신(2번) 중 하나로 맞아요."],
-  ["je2", "je", 2, [13, 0], [36, 0], "n", "불활성화: 1차 7~30일 뒤 · 생백신: 1차 12개월 뒤"],
-  ["dtap4", "dtap", 4, [15, 0], [19, 0], "n", "생후 15~18개월"],
-  ["hepa2", "hepa", 2, [18, 0], [36, 0], "n", "1차 6~12개월 뒤"],
-  ["je3", "je", 3, [24, 0], [36, 0], "c", "불활성화 백신만, 2차 12개월 뒤. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
-  ["dtap5", "dtap", 5, [48, 0], [84, 0], "n", "만 4~6세"], ["ipv4", "ipv", 4, [48, 0], [84, 0], "n", "만 4~6세"], ["mmr2", "mmr", 2, [48, 0], [84, 0], "n", "만 4~6세"],
-  ["je4", "je", 4, [72, 0], [84, 0], "c", "불활성화 백신만, 만 6세. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
-].map(([id, v, n, from, to, kind, note, cal]) => ({ id, v, n, from, to, kind, note, cal: cal || from }));
+const VDOSES = WOONG.VDOSES.map(([id, v, n, from, to, kind, note, cal]) => ({ id, v, n, from, to, kind, note, cal: cal || from }));
 const VDOSE = Object.fromEntries(VDOSES.map(d => [d.id, d]));
 // Older app versions checked whole visits (v2 = everything at 2 months). Spread them onto the doses.
 const VAX_OLD = { v0: ["hepb1"], v0b: ["bcg1"], v1: ["hepb2"], v2: ["dtap1", "ipv1", "hib1", "pcv1", "rv1"], v4: ["dtap2", "ipv2", "hib2", "pcv2", "rv2"],
@@ -2985,7 +2967,7 @@ function setupGrow() {
 // ---------- Calendar (family doc: events.<id>, vax.<group>) ----------
 const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: ["아빠", "--c-docs"], baby: ["영웅이", "--c-feed"] };
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
-const CHECK_EV = [["c1", 0, 14, "1차 영유아검진", "생후 14~35일"], ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월"], ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월"], ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월"]];
+const CHECK_EV = WOONG.CHECK_EV;
 let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null;
 const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const parseYmd = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -3002,9 +2984,9 @@ function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: va
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
 // Kept inside the events map as events.shift = { a: a 주간 date, off, o: { dYYYYMMDD: label } }, so the security rules stay the same.
 // readEvents skips it because it has no date or title.
-const SHIFT_CYCLE = ["주간", "야간", "비번", "휴무"];
+const SHIFT_CYCLE = WOONG.SHIFT_CYCLE;
 const SHIFT_PICK = ["주간", "야간", "비번", "휴무", "연차", "초)주간", "초)야간", "지정근무", "병가", "휴가"];
-const SHIFT_ANCHOR = "2026-11-29";
+const SHIFT_ANCHOR = WOONG.SHIFT_ANCHOR;
 let shift = { a: SHIFT_ANCHOR, off: false, o: {} }, shiftPickOpen = false;
 const shKey = ds => "d" + ds.replace(/-/g, "");
 function readShift(x) {
@@ -3389,7 +3371,7 @@ function todoListText() {
 // and sends today's 할 일·일정·근무 to each phone that turned this on. Both live inside the events map so the rules stay the same:
 // events.pushKey = { x, y, d } is the family's VAPID key pair (made by the first phone), events.push.<id> = { ep, p, a, at, dev, h, sent } one phone
 // (h = "HH:MM" Korea time it wants the message, sent = the day the job last sent it).
-let pushKey = null, pushSubs = {}, pushChecked = false, pushReady = false;
+let pushKey = null, pushSubs = {}, pushChecked = false, pushReady = false, pushDelAsk = null;
 const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -3430,6 +3412,9 @@ async function pushSubscribe() {
   if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h)
     await fam.update(Object.fromEntries(Object.entries({ ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() }).map(([k, v]) => [`events.push.${id}.${k}`, v])));
   lsSet("yw.pushId", id); pushSubs[id] = rec;
+  // Same phone saved twice (its stored id was lost, e.g. site data cleared): drop the older copies so it gets one message, not two.
+  const dup = Object.keys(pushSubs).filter(x => x !== id && pushSubs[x].ep === rec.ep);
+  if (dup.length) { await fam.update(Object.fromEntries(dup.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()]))); dup.forEach(x => delete pushSubs[x]); }
 }
 // When this phone wants it, "HH:MM" Korea time. Kept on the phone too, so turning it off and on again keeps the time.
 const hhmmOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "");
@@ -3445,35 +3430,44 @@ async function pushEnable() {
   if (!fam) throw new Error("가족 코드가 있어야 알림을 받을 수 있어요. 아래 '가족 공유'에서 가족 코드를 먼저 만들어 주세요.");
   // Ask first, straight from the tap: iPhone only shows the question when it comes right from a button press.
   const perm = await Notification.requestPermission();
+  lsSet("yw.pushOff", "");
   if (perm !== "granted") throw new Error(perm === "denied"
     ? "알림이 막혀 있어요. 휴대폰 설정 → 알림에서 이 앱(또는 브라우저)의 알림을 허용한 뒤 다시 눌러 주세요."
     : "알림 허용을 누르지 않아서 켜지 못했어요. 다시 눌러 주세요.");
   await pushSubscribe();
 }
+// Turning off is remembered on the phone first, so a weak connection or closing the app halfway can never turn it back on.
 async function pushDisable() {
   const id = pushId();
-  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); await sub?.unsubscribe(); } catch {}
-  if (id && fam) await fam.update({ [`events.push.${id}`]: firebase.firestore.FieldValue.delete() });
-  delete pushSubs[id]; lsSet("yw.pushId", "");
+  lsSet("yw.pushId", ""); lsSet("yw.pushOff", "1");
+  let ep = "";
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); ep = sub?.endpoint || ""; await sub?.unsubscribe(); } catch {}
+  const ids = Object.keys(pushSubs).filter(x => x === id || (ep && pushSubs[x].ep === ep));
+  ids.forEach(x => delete pushSubs[x]);
+  if (ids.length && fam) await fam.update(Object.fromEntries(ids.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()])));
 }
 // On each app start: if this phone had it on, quietly fix a changed or lost subscription.
 // Runs once per app start. If the phone blocked notifications the push service drops the address and the morning job cleans it up.
 async function pushCheck() {
   if (pushChecked || !fam) return; pushChecked = true;
-  if (!pushId() || !pushOk() || Notification.permission !== "granted") return;
-  try { await pushSubscribe(); } catch {}
+  if (!pushOk()) return;
+  try {
+    // Turned off here (or never turned on): never sign up again by itself. Finish an off that did not reach the server.
+    if (!pushId()) {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (lsGet("yw.pushOff") && sub) {
+        const ids = Object.keys(pushSubs).filter(x => pushSubs[x].ep === sub.endpoint);
+        await sub.unsubscribe().catch(() => {});
+        if (ids.length) { ids.forEach(x => delete pushSubs[x]); await fam.update(Object.fromEntries(ids.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()]))); }
+      }
+      return;
+    }
+    if (Notification.permission === "granted") await pushSubscribe();
+  } catch {}
 }
-// Same lines the morning message has, built from what this phone sees now.
+// Exactly what the job will send (same woong-data.js digest), built from what this phone sees now.
 function pushPreview() {
-  const t = today0(), lines = [], s = shiftOn(ymd(t));
-  if (s) lines.push(`👷 아빠 ${s.l}`);
-  const cal = todayCalItems().filter(x => !x.done).map(x => `${x.e.vax ? "" : "📅 "}${x.e.t ? x.e.t + " " : ""}${x.e.title}${WHO_EV[x.e.who] && x.e.who !== "all" && !x.e.vax ? ` (${WHO_EV[x.e.who][0]})` : ""}`);
-  const L = todoLists(), items = L.today.map(v => `☐ ${v.x}${v.d < ymd(t) ? " (밀린 일)" : ""}`), body = [...cal, ...items], shown = body.slice(0, 7);
-  if (body.length > 7) shown.push(`…그리고 ${body.length - 7}개 더`);
-  if (!body.length) shown.push("오늘 정해 둔 일정이나 할 일은 없어요.");
-  if (L.later.length) shown.push(`그 밖의 할 일 ${L.later.length}개`);
-  if (!birthDate && t < DUE) shown.push(`👶 영웅이 예정일까지 D-${Math.round((DUE - t) / 864e5)}`);
-  return { title: `오늘 할 일 · ${fmtDay(t)}`, body: [...lines, ...shown].join("\n") };
+  return WOONG.digest({ events: { ...events, shift, todo: todos }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" }, ymd(today0()));
 }
 function pushBlock() {
   const st = el("p", { class: "note", id: "pushSt", role: "status" });
@@ -3509,11 +3503,33 @@ function pushBlock() {
         el("label", { class: "field", for: "pushTime" }, el("span", { text: "받을 시간" }), tm),
         el("p", { class: "note", text: "15분 단위로 확인해서 보내요. 정한 시간보다 몇 분에서 15분쯤 늦게 올 수 있어요." }));
       if (on) kids.push(el("div", { class: "actions" }, el("button", { class: "btn ghost", type: "button", text: "미리 보기", onclick: async () => {
-        try { const m = pushPreview(); await (await navigator.serviceWorker.ready).showNotification(m.title, { body: m.body, tag: "yw-today", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } }); say("지금 알림이 떴을 거예요. 정한 시간에는 이런 모양으로 와요."); }
+        try { const m = pushPreview(); await (await navigator.serviceWorker.ready).showNotification(m.title, { body: m.body, tag: "yw-today", icon: "icon-192.png", badge: "icon-192.png", data: { url: m.url } }); say("지금 알림이 떴을 거예요. 정한 시간에는 이런 모양으로 와요."); }
         catch { say("미리 보기를 띄우지 못했어요.", true); }
       } })));
+      // Last time the job sent to this phone. More than 2 days quiet while it is on means the sender stopped.
+      const me = pushSubs[pushId()];
+      if (on && me) {
+        const t = ymd(today0()), last = ymdOk(me.sent) ? me.sent : "", since = last || (me.at ? ymd(new Date(+me.at)) : t);
+        const quiet = Math.round((parseYmd(t) - parseYmd(since)) / 864e5);
+        kids.push(el("p", { class: "note", text: last ? `마지막으로 알림 보낸 날: ${dotYmd(last)}` : "아직 보낸 알림이 없어요. 정한 시간이 지나면 와요." }));
+        if (quiet > 2) kids.push(el("p", { class: "note", style: "color:var(--danger)", text: `알림이 ${quiet}일째 안 갔어요. 멈춘 것 같아요. GitHub 저장소 → Actions → '오늘 할 일 알림'이 꺼져 있으면 켜 주시고, 가족 코드를 바꿨다면 시크릿 WOONG_FAMILY 도 바꿔 주세요.` }));
+      }
       const list = Object.entries(pushSubs);
-      if (list.length) kids.push(el("p", { class: "note", text: `알림 받는 휴대폰: ${list.map(([id, x]) => `${x.dev || "휴대폰"}${id === pushId() ? "(이 휴대폰)" : ""} ${timeText(hhmmOk(x.h) ? x.h : "07:00")}`).join(" · ")}` }));
+      if (list.length) kids.push(el("p", { class: "note", text: "알림 받는 휴대폰" }), el("ul", { class: "pushdevs" }, ...list.map(([id, x]) => {
+        const mine = id === pushId(), asking = pushDelAsk === id;
+        return el("li", {},
+          el("span", { text: `${x.dev || "휴대폰"}${mine ? " (이 휴대폰)" : ""} · ${timeText(hhmmOk(x.h) ? x.h : "07:00")}` }),
+          asking ? el("span", { class: "okask" },
+              el("button", { type: "button", class: "yes", text: "지울게요", onclick: async () => {
+                pushDelAsk = null;
+                try { if (mine) await pushDisable(); else { await fam.update({ [`events.push.${id}`]: firebase.firestore.FieldValue.delete() }); delete pushSubs[id]; } say("목록에서 지웠어요."); }
+                catch { say("지우지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+                draw();
+              } }),
+              el("button", { type: "button", text: "취소", onclick: () => { pushDelAsk = null; draw(); } }))
+            : el("button", { type: "button", class: "del", text: "지우기", "aria-label": `${x.dev || "휴대폰"} 알림 지우기`, onclick: () => { pushDelAsk = id; draw(); } }));
+      })));
+      kids.push(el("p", { class: "note", style: "font-size:.78rem", text: "알림은 GitHub 가 보내요. 시크릿 WOONG_FAMILY 의 가족 코드로 보내니, 가족 코드를 바꾸면 그것도 바꿔야 해요. 저장소에 60일 동안 아무 변화가 없으면 GitHub 가 알림 작업을 멈추고 메일을 보내요. 그러면 Actions 탭에서 다시 켜 주세요." }));
     }
     box.replaceChildren(box.firstChild, ...kids, st);
   };
@@ -3908,11 +3924,17 @@ async function maybeHandleShare() {
 }
 
 // App icon shortcuts (manifest "shortcuts"): ./?go=feed|pee|poop|today
+// From the notification: home, scrolled to 오늘 할 일.
+function goTodo() {
+  if (location.hash) { location.hash = ""; } else showView();
+  setTimeout(() => $("#todoListT")?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+}
 function handleShortcut() {
   const go = new URLSearchParams(location.search).get("go");
   if (!go) return;
   const q = new URLSearchParams(location.search); q.delete("go");
   const rest = q.toString();
+  if (go === "todo") { history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); goTodo(); return; }
   if (go === "today") {
     calMode = "month"; calCursor = today0(); calSel = ymd(today0());
     history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#cal");
@@ -3940,7 +3962,11 @@ async function boot() {
   handleShortcut();
   window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
   if (location.hash === "#all") history.replaceState(null, "", location.pathname + location.search);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // A tapped notification on an app that is already open asks to show 오늘 할 일.
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data?.go === "todo") goTodo(); });
+  }
   renderDday(); render();
   $("#setBtn").addEventListener("click", openSettings);
   if (!hasFirebase()) {
