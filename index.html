@@ -68,6 +68,7 @@ img { max-width: 100%; }
 .top-right { display: flex; gap: 6px; align-items: center; flex: none; }
 .top { flex-wrap: nowrap !important; }
 .logo { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.icon-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 50%; color: var(--muted); padding: 0; }
 .view { display: grid; gap: 16px; }
 .sec { display: grid; gap: 8px; }
@@ -106,7 +107,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .th.ph { display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--accent)) 16%, var(--surface)); color: var(--cc, var(--accent)); font-family: var(--f-display); font-size: 1.5rem; }
 .fav .th.ph { font-size: 2rem; }
 .more-stage { justify-self: start; }
-.tabs { display: grid; grid-template-columns: 44px 1fr 1fr 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 .today { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
@@ -558,7 +559,6 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
     <a href="#grow" class="tab" id="tabGrow">발달</a>
     <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
-    <a href="#set" class="tab" id="tabSet">설정</a>
   </nav>
 
   <div id="homeView" class="view">
@@ -960,8 +960,9 @@ function showView() {
   const v = curView();
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
-  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"], ["#tabSet", "set"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
+  $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
 
@@ -1624,9 +1625,10 @@ async function gemini(prompt, { video, youtube, images = [], onStage } = {}) {
   }
 }
 
-// ---------- Settings (설정 tab, #set) ----------
-function openSettings() { closeSheet(); if (curView() === "set") renderSettings(); else location.hash = "#set"; }
-// The tab can open before the family doc arrives (app opened on #set); it draws itself again once, when the data first comes in.
+// ---------- Settings (page opened by the gear button, #set) ----------
+let setFrom = "";   // where the gear goes back to
+function openSettings() { closeSheet(); if (curView() === "set") renderSettings(); else { setFrom = location.hash; location.hash = "#set"; } }
+// The page can open before the family doc arrives (app opened on #set); it draws itself again once, when the data first comes in.
 let setDrawnWithFam = false;
 function renderSettings() {
   setDrawnWithFam = !!fam && pushReady;
@@ -1821,7 +1823,7 @@ async function joinFamily(code, isNew) {
     const hadPush = !!(fam && pushId() && lsGet(LS.family) !== code);
     if (hadPush) { try { await pushDisable(); } catch {} pushKey = null; pushSubs = {}; }
     lsSet(LS.family, code);
-    if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 설정 탭에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
+    if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 오른쪽 위 설정(톱니)에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
     closeSheet();
     startFamily(code, isNew);
   } catch (e) { setStatus("연결하지 못했어요. 인터넷 연결을 확인해 주세요." + (e?.message ? ` (${e.message})` : ""), true); }
@@ -3968,7 +3970,8 @@ async function boot() {
     navigator.serviceWorker.addEventListener("message", e => { if (e.data?.go === "todo") goTodo(); });
   }
   renderDday(); render();
-  $("#setBtn").addEventListener("click", openSettings);
+  // The gear opens settings; pressed again it goes back to where you were.
+  $("#setBtn").addEventListener("click", () => { if (curView() !== "set") return openSettings(); location.hash = setFrom; });
   if (!hasFirebase()) {
     startLocal();
     if (window.FIREBASE_CONFIG && !window.firebase) showBanner("공유 저장소에 연결하지 못해서 지금은 이 휴대폰에만 저장돼요. 인터넷 연결을 확인하고 새로고침해 주세요.");

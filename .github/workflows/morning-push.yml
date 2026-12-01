@@ -1,4 +1,4 @@
-# 오늘 할 일 알림: 알림을 켠 휴대폰마다 고른 시간(설정 탭)에 오늘 할 일·일정·아빠 근무를 보내요.
+# 오늘 할 일 알림: 알림을 켠 휴대폰마다 고른 시간(톱니 설정)에 오늘 할 일·일정·아빠 근무를 보내요.
 # 필요한 것: 저장소 Settings → Secrets and variables → Actions → New repository secret
 #   이름 WOONG_FAMILY, 값 = 앱 설정의 가족 코드 (yw-xxxx-xxxx-xxxx)
 name: 오늘 할 일 알림
