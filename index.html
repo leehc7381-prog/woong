@@ -105,7 +105,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .th.ph { display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--accent)) 16%, var(--surface)); color: var(--cc, var(--accent)); font-family: var(--f-display); font-size: 1.5rem; }
 .fav .th.ph { font-size: 2rem; }
 .more-stage { justify-self: start; }
-.tabs { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: 44px 1fr 1fr 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 .today { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
@@ -551,6 +551,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
     <a href="#grow" class="tab" id="tabGrow">발달</a>
     <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
+    <a href="#set" class="tab" id="tabSet">설정</a>
   </nav>
 
   <div id="homeView" class="view">
@@ -603,6 +604,8 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
     </form>
     <div class="ask-out" id="askOut" hidden></div>
   </section>
+
+  <div id="setView" class="view" hidden></div>
 
   <div id="tipsView" class="view" hidden>
     <section class="cats" id="cats" aria-label="카테고리"></section>
@@ -945,13 +948,13 @@ function renderList() {
 }
 
 const growSub = () => location.hash === "#grow/health" ? "health" : location.hash === "#grow/vax" ? "vax" : "rec";
-function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : "home"; }
+function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
-  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"]]) $(id).hidden = v !== k;
+  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
-  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
-  if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday();
+  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"], ["#tabSet", "set"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
 
@@ -1614,14 +1617,22 @@ async function gemini(prompt, { video, youtube, images = [], onStage } = {}) {
   }
 }
 
-// ---------- Settings ----------
-function openSettings() {
+// ---------- Settings (설정 tab, #set) ----------
+function openSettings() { closeSheet(); if (curView() === "set") renderSettings(); else location.hash = "#set"; }
+// The tab can open before the family doc arrives (app opened on #set); it draws itself again once, when the data first comes in.
+let setDrawnWithFam = false;
+function renderSettings() {
+  setDrawnWithFam = !!fam && pushReady;
+  $("#setView").replaceChildren(el("div", { class: "grow-h" }, el("h2", { text: "설정" })), settingsBody());
+}
+function settingsBody() {
   const keyIn = el("input", { id: "keyIn", type: "password", autocomplete: "off", placeholder: "AIza로 시작하는 키", value: getKey() });
   const shareChk = el("input", { type: "checkbox", id: "shareKey", checked: !!fam });
   const st = el("div", { class: "status", id: "aiStatus", hidden: true });
   const importIn = el("input", { type: "file", id: "importIn", accept: "application/json,.json", hidden: true, onchange: e => importBackup(e.target.files?.[0]) });
   const code = lsGet(LS.family);
   const body = el("div", { style: "display:grid;gap:16px" },
+    pushBlock(),
     el("div", { class: "blk" },
       el("h4", { text: "가족 공유" }),
       fam ? el("div", { class: "field" },
@@ -1633,7 +1644,6 @@ function openSettings() {
           el("button", { class: "toggle", style: "justify-self:start", text: "다른 가족 코드로 바꾸기", onclick: () => { closeSheet(); openOnboarding(true); } }))
         : el("p", { class: "note", text: hasFirebase() ? "아직 가족 코드가 없어요. 이 휴대폰에만 저장되고 있어요." : "공유 저장소(Firebase)가 아직 연결되지 않아서 이 휴대폰에만 저장돼요." }),
       !fam && hasFirebase() ? el("button", { class: "btn ghost", text: "가족 코드 만들기·입력", onclick: () => { closeSheet(); openOnboarding(true); } }) : null),
-    pushBlock(),
     el("div", { class: "field" },
       el("label", { for: "keyIn", text: "제미나이 API 키" }),
       keyIn,
@@ -1707,7 +1717,7 @@ function openSettings() {
         el("button", { class: "btn ghost", text: "백업 파일 저장", onclick: exportBackup }),
         el("button", { class: "btn ghost", text: "백업 불러오기", onclick: () => importIn.click() })),
       importIn));
-  openSheet("설정", body);
+  return body;
 }
 
 async function exportBackup() {
@@ -2986,7 +2996,7 @@ function readEvents(x) {
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); if (fam) pushCheck(); vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
@@ -3377,8 +3387,9 @@ function todoListText() {
 // ---------- 아침 알림 (웹 푸시) ----------
 // Every morning a GitHub Actions job (.github/workflows/morning-push.yml, scripts/morning-push.mjs) reads the family doc
 // and sends today's 할 일·일정·근무 to each phone that turned this on. Both live inside the events map so the rules stay the same:
-// events.pushKey = { x, y, d } is the family's VAPID key pair (made by the first phone), events.push.<id> = { ep, p, a, at, dev } one phone.
-let pushKey = null, pushSubs = {}, pushChecked = false;
+// events.pushKey = { x, y, d } is the family's VAPID key pair (made by the first phone), events.push.<id> = { ep, p, a, at, dev, h, sent } one phone
+// (h = "HH:MM" Korea time it wants the message, sent = the day the job last sent it).
+let pushKey = null, pushSubs = {}, pushChecked = false, pushReady = false;
 const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -3414,13 +3425,24 @@ async function pushSubscribe() {
   if (sub && (!sub.options?.applicationServerKey || b64u(sub.options.applicationServerKey) !== want)) { await sub.unsubscribe().catch(() => {}); sub = null; }
   sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushAppKey(key) });
   const j = sub.toJSON(), id = pushId() || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const rec = { ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, at: Date.now(), dev: devName() };
-  const old = pushSubs[id];
-  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a) await fam.update({ [`events.push.${id}`]: rec });
+  const old = pushSubs[id], rec = { ...(old || {}), ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, dev: devName(), h: pushTime() };
+  // Field by field, so the morning job's "sent" mark on the same phone is never overwritten.
+  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h)
+    await fam.update(Object.fromEntries(Object.entries({ ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() }).map(([k, v]) => [`events.push.${id}.${k}`, v])));
   lsSet("yw.pushId", id); pushSubs[id] = rec;
 }
+// When this phone wants it, "HH:MM" Korea time. Kept on the phone too, so turning it off and on again keeps the time.
+const hhmmOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "");
+const pushTime = () => hhmmOk(pushSubs[pushId()]?.h) ? pushSubs[pushId()].h : hhmmOk(lsGet("yw.pushTime")) ? lsGet("yw.pushTime") : "07:00";
+async function pushSetTime(v) {
+  if (!hhmmOk(v)) return;
+  lsSet("yw.pushTime", v);
+  const id = pushId();
+  if (id && pushSubs[id] && fam) { await fam.update({ [`events.push.${id}.h`]: v }); pushSubs[id].h = v; }
+}
+const timeText = v => { const [h, m] = v.split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };
 async function pushEnable() {
-  if (!fam) throw new Error("가족 코드가 있어야 알림을 받을 수 있어요. 위에서 가족 코드를 먼저 만들어 주세요.");
+  if (!fam) throw new Error("가족 코드가 있어야 알림을 받을 수 있어요. 아래 '가족 공유'에서 가족 코드를 먼저 만들어 주세요.");
   // Ask first, straight from the tap: iPhone only shows the question when it comes right from a button press.
   const perm = await Notification.requestPermission();
   if (perm !== "granted") throw new Error(perm === "denied"
@@ -3455,11 +3477,11 @@ function pushPreview() {
 }
 function pushBlock() {
   const st = el("p", { class: "note", id: "pushSt", role: "status" });
-  const box = el("div", { class: "blk" }, el("h4", { text: "아침 알림" }));
+  const box = el("div", { class: "blk" }, el("h4", { text: "알림" }));
   const say = (m, err) => { st.textContent = m; st.style.color = err ? "var(--danger)" : ""; };
   const draw = () => {
     const on = pushOn();
-    const kids = [el("p", { class: "note", text: "매일 아침 7시쯤 오늘 할 일, 오늘 일정, 아빠 근무를 알림으로 띄워 줘요. 앱을 닫아 둬도 와요. 휴대폰마다 따로 켜요." })];
+    const kids = [el("p", { class: "note", text: "정한 시간에 오늘 할 일, 오늘 일정, 아빠 근무를 알림으로 띄워 줘요. 앱을 닫아 둬도 와요. 휴대폰마다 따로 켜고 시간도 따로 정해요." })];
     if (!pushOk() || (isIOS() && !isStandalone())) {
       kids.push(el("p", { class: "note", text: isIOS()
         ? "아이폰은 사파리에서 공유 버튼 → '홈 화면에 추가'로 앱을 깔고, 홈 화면의 영웅이노트 아이콘으로 연 다음 여기서 켜 주세요. (iOS 16.4 이상)"
@@ -3467,18 +3489,31 @@ function pushBlock() {
     } else if (!fam) {
       kids.push(el("p", { class: "note", text: "가족 코드를 만든 뒤에 켤 수 있어요." }));
     } else {
-      kids.push(el("div", { class: "actions" },
-        el("button", { class: on ? "btn ghost" : "btn", type: "button", text: on ? "이 휴대폰 알림 끄기" : "이 휴대폰에서 알림 켜기", onclick: async e => {
-          e.target.disabled = true; say(on ? "끄는 중이에요…" : "켜는 중이에요…");
-          try { if (on) { await pushDisable(); say("이 휴대폰은 아침 알림을 받지 않아요."); } else { await pushEnable(); say("켜졌어요. 내일 아침부터 와요. '미리 보기'로 지금 모양을 볼 수 있어요."); } draw(); }
-          catch (err) { say(err?.message && /[가-힣]/.test(err.message) ? err.message : "켜지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true); e.target.disabled = false; }
-        } }),
-        on ? el("button", { class: "btn ghost", type: "button", text: "미리 보기", onclick: async () => {
-          try { const m = pushPreview(); await (await navigator.serviceWorker.ready).showNotification(m.title, { body: m.body, tag: "yw-today", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } }); say("지금 알림이 떴을 거예요. 아침에는 이런 모양으로 와요."); }
-          catch { say("미리 보기를 띄우지 못했어요.", true); }
-        } }) : null));
-      const n = Object.keys(pushSubs).length;
-      if (n) kids.push(el("p", { class: "note", text: `알림 켠 휴대폰 ${n}대: ${Object.entries(pushSubs).map(([id, s]) => (s.dev || "휴대폰") + (id === pushId() ? " (이 휴대폰)" : "")).join(", ")}` }));
+      const sw = el("input", { type: "checkbox", id: "pushChk", role: "switch" }); sw.checked = on;
+      sw.onchange = async () => {
+        sw.disabled = true; say(sw.checked ? "켜는 중이에요…" : "끄는 중이에요…");
+        try {
+          if (sw.checked) { await pushEnable(); say(`켜졌어요. 매일 ${timeText(pushTime())}에 와요. '미리 보기'로 지금 모양을 볼 수 있어요.`); }
+          else { await pushDisable(); say("이 휴대폰은 알림을 받지 않아요."); }
+          draw();
+        } catch (err) { sw.checked = !sw.checked; sw.disabled = false; say(err?.message && /[가-힣]/.test(err.message) ? err.message : "바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true); }
+      };
+      const tm = el("input", { type: "time", id: "pushTime", value: pushTime(), step: "900", "aria-label": "알림 받을 시간" });
+      tm.onchange = async () => {
+        if (!hhmmOk(tm.value)) { tm.value = pushTime(); return; }
+        try { await pushSetTime(tm.value); say(on ? `이제 매일 ${timeText(tm.value)}에 와요.` : `${timeText(tm.value)}로 정했어요. 알림을 켜면 이 시간에 와요.`); draw(); }
+        catch { tm.value = pushTime(); say("시간을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+      };
+      kids.push(
+        el("label", { class: "check", for: "pushChk" }, sw, el("span", { text: "이 휴대폰에서 알림 받기" })),
+        el("label", { class: "field", for: "pushTime" }, el("span", { text: "받을 시간" }), tm),
+        el("p", { class: "note", text: "15분 단위로 확인해서 보내요. 정한 시간보다 몇 분에서 15분쯤 늦게 올 수 있어요." }));
+      if (on) kids.push(el("div", { class: "actions" }, el("button", { class: "btn ghost", type: "button", text: "미리 보기", onclick: async () => {
+        try { const m = pushPreview(); await (await navigator.serviceWorker.ready).showNotification(m.title, { body: m.body, tag: "yw-today", icon: "icon-192.png", badge: "icon-192.png", data: { url: "./" } }); say("지금 알림이 떴을 거예요. 정한 시간에는 이런 모양으로 와요."); }
+        catch { say("미리 보기를 띄우지 못했어요.", true); }
+      } })));
+      const list = Object.entries(pushSubs);
+      if (list.length) kids.push(el("p", { class: "note", text: `알림 받는 휴대폰: ${list.map(([id, x]) => `${x.dev || "휴대폰"}${id === pushId() ? "(이 휴대폰)" : ""} ${timeText(hhmmOk(x.h) ? x.h : "07:00")}`).join(" · ")}` }));
     }
     box.replaceChildren(box.firstChild, ...kids, st);
   };

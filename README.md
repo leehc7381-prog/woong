@@ -14,6 +14,6 @@
 - `families/{가족코드}/categories/{id}`: AI가 새로 만든 카테고리
 
 ## 아침 알림
-- 매일 아침 7시쯤 `.github/workflows/morning-push.yml` 이 `scripts/morning-push.mjs` 를 돌려서 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요.
+- `.github/workflows/morning-push.yml` 이 15분마다 `scripts/morning-push.mjs` 를 돌려서, 휴대폰마다 고른 시간(설정 탭, 기본 07:00)에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요. 보낸 날은 `sent` 에 적어서 하루 한 번만 가요.
 - 저장소 Secret `WOONG_FAMILY` 에 가족 코드를 넣어야 해요. 알림 열쇠는 앱이 `events.pushKey` 에, 휴대폰별 구독은 `events.push.<id>` 에 둬요 (규칙 변경 없음).
-- 각 휴대폰에서 설정 → 아침 알림 → '이 휴대폰에서 알림 켜기'. 아이폰은 홈 화면에 추가한 앱에서만 돼요 (iOS 16.4 이상).
+- 각 휴대폰에서 설정 탭 → 알림 → "이 휴대폰에서 알림 받기", 받을 시간 고르기. 아이폰은 홈 화면에 추가한 앱에서만 돼요 (iOS 16.4 이상).
