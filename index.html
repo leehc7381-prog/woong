@@ -585,9 +585,9 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="tsort" id="todoSortT" role="group" aria-label="오늘 할 일 정렬"></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
-    <section class="gcard todo" aria-label="할 일">
-      <div class="gcard-h"><h3>할 일 <small id="todoCount"></small></h3><button type="button" class="tadd" id="todoAdd">+ 추가</button></div>
-      <div class="tsort" id="todoSort" role="group" aria-label="할 일 정렬"></div>
+    <section class="gcard todo" aria-label="나중에 할 일">
+      <div class="gcard-h"><h3>나중에 할 일 <small id="todoCount"></small></h3><button type="button" class="tadd" id="todoAdd">+ 추가</button></div>
+      <div class="tsort" id="todoSort" role="group" aria-label="나중에 할 일 정렬"></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -1318,7 +1318,7 @@ function openDetail(id) {
       return el("div", { class: "crow" },
         el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text })),
         it.done ? null : homeTodoBtn(it.text, id));
-    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '할 일'에 들어가요." }));
+    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '나중에 할 일'에 들어가요." }));
   };
   drawChecks(t.checklist || []);
 
@@ -3243,6 +3243,7 @@ function todoAdd(x, today, tp, due) {
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
   if (tp) todos[id].tp = tp;
+  if (today && ymdOk(due) && due < todos[id].d) todos[id].d = due;   // a 마감일 already passed: 오늘 할 일, marked 밀린 일 from that day
   renderTodos(); todoWrite(id); return id;
 }
 function todoSet(id, patch) {
@@ -3382,7 +3383,7 @@ function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
   const L = todoLists(), cal = todayCalItems();
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "할 일이 없어요.", [], L.laterDone]]) {
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [], L.laterDone]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.e ? calItem(x) : todoItem(x, false);
@@ -3402,7 +3403,8 @@ function renderTodos() {
 function todoListText() {
   const L = todoLists(), f = l => l.filter(v => !v.done).map(v => "· " + v.x).join("\n");
   const c = todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`).join("\n");
-  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n할 일\n${f(L.later) || "· 없어요"}`;
+  const g = l => l.map(v => `· ${v.x}${v.d && v.d > ymd(today0()) ? ` (${md(v.d)} 마감)` : ""}`).join("\n");
+  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${g(L.later.filter(v => !v.done)) || "· 없어요"}`;
 }
 // ---------- 아침 알림 (웹 푸시) ----------
 // Every morning a GitHub Actions job (.github/workflows/morning-push.yml, scripts/morning-push.mjs) reads the family doc
@@ -3588,9 +3590,10 @@ function todoPrune() {
 // 마감일 picker shared by the add and edit forms. Empty = no 마감일.
 function dueField(val) {
   const t = today0(), inDays = n => ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n));
-  const date = el("input", { type: "date", "aria-label": "마감일", min: inDays(1), value: ymdOk(val) && val > ymd(t) ? val : "" });
+  // Any day works, past ones too: a 마감일 that has already passed puts it on 오늘 할 일 with the red 밀린 일 mark.
+  const date = el("input", { type: "date", "aria-label": "마감일", value: ymdOk(val) ? val : "" });
   const quick = (nm, v) => el("button", { type: "button", text: nm, onclick: () => { date.value = v; } });
-  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요)" }),
+  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요. 지난 날짜면 밀린 일로)" }),
     el("div", { class: "row" }, date, quick("내일", inDays(1)), quick("없음", "")));
   return { box, get: () => ymdOk(date.value) ? date.value : "" };
 }
@@ -3600,15 +3603,15 @@ function todoAddForm(today) {
   const inp = el("input", { type: "text", id: "todoNew", maxlength: "80", placeholder: "예: 기저귀 사기", autocomplete: "off", "aria-label": "할 일 적기" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "어디에 넣을까요" });
   const due = dueField("");
-  const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "할 일"]].map(([v, nm]) =>
+  const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "나중에 할 일"]].map(([v, nm]) =>
     el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; };
   draw();
   const f = el("form", { class: "todoform" }, inp, seg, due.box, el("button", { class: "btn", type: "submit", text: "추가" }));
-  f.onsubmit = e => { e.preventDefault(); if (todoAdd(inp.value, where, null, where ? "" : due.get())) closeSheet(); else inp.focus(); };
+  f.onsubmit = e => { e.preventDefault(); const d = where ? "" : due.get(), now = ymd(today0()); if (todoAdd(inp.value, where || (!!d && d <= now), null, d)) closeSheet(); else inp.focus(); };
   openSheet("할 일 추가", f);
   setTimeout(() => inp.focus(), 50);
 }
-// Tap a to-do's text to rename it or set/change/clear its 마감일 (or send it back to 오늘 할 일).
+// Tap a to-do's text to rename it, write a memo, set/change/clear its 마감일, or move it between 오늘 / 나중에.
 function todoEditForm(id) {
   const v = todos[id]; if (!v) return;
   const t = ymd(today0()), onToday = !!v.d && v.d <= t;
@@ -3618,7 +3621,7 @@ function todoEditForm(id) {
   const due = dueField(v.d);
   const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo, due.box,
     el("button", { class: "btn", type: "submit", text: "저장" }),
-    onToday ? el("button", { type: "button", class: "btn ghost", text: "오늘 말고 할 일로 빼기", onclick: () => { save(""); } })
+    onToday ? el("button", { type: "button", class: "btn ghost", text: "오늘 말고 나중에 할 일로 빼기", onclick: () => { save(""); } })
       : el("button", { type: "button", class: "btn ghost", text: "오늘 할 일로 옮기기", onclick: () => { save(t); } }));
   const save = d => {
     const x = str(inp.value.replace(/\s*\n+\s*/g, " "), 80); if (!x) { inp.focus(); return; }
@@ -3640,6 +3643,22 @@ function setupTodos() {
   setInterval(tick, 60e3); document.addEventListener("visibilitychange", tick);
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
+// Finds a 마감일 in a to-do request and returns it with the phrase cut out. due = "" when there is none.
+function todoDueFrom(s) {
+  const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|어제|그제|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
+  const re = new RegExp(`(?:마감\\s*(?:일|날짜)?\\s*(?:은|는|이|:)?\\s*${DAY}\\s*(?:까지|이야|이에요|로|으로)?|${DAY}\\s*(?:까지|마감))\\s*[.,]?`);
+  const m = s.match(re); if (!m) return { due: "", rest: s };
+  const w = (m[1] || m[2]).replace(/\s+/g, " ").trim(), t0 = today0();
+  let due = "";
+  const wd = w.match(/(이번 ?주|다음 ?주|담주)? ?([월화수목금토일])요일/);
+  if (wd) {
+    const want = "일월화수목금토".indexOf(wd[2]), now = t0.getDay();
+    let add = wd[1] && /다음|담/.test(wd[1]) ? 7 - now + want : (want - now + 7) % 7;
+    if (wd[1] && /이번/.test(wd[1]) && want < now) add = want - now;   // already past this week: keep it (shows as 밀린 일)
+    due = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + add));
+  } else due = parseDays(w)[0] || "";
+  return { due, rest: (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim() };
+}
 // "산후조리원 확인(산후복대, 유축기)" stays one to-do: a piece is glued back while a bracket is still open.
 function joinBrackets(out, part) {
   const open = t => (t.match(/[(\[{（「『<]/g) || []).length - (t.match(/[)\]}）」』>]/g) || []).length;
@@ -3656,13 +3675,25 @@ function todoCommand(s) {
     if (hit) return { reply: "체크했어요.", actions: [{ type: "todo_done", id: hit[0] }] };
   }
   if (!/할\s*일|투두/.test(s)) return null;
-  const today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(s);
+  // 마감일: "12월3일까지", "마감일은 12/3", "내일까지", "금요일까지". It is taken out of the text before the items are read.
+  const dd = todoDueFrom(s); s = dd.rest;
+  // A list under the request ("1. 흉터연고 상담\n2. 조리원 확인") gives one to-do per line.
+  const lines = s.split(/\n+/), head = lines.shift(), listed = lines.map(x => x.replace(/^\s*(?:\d{1,2}\s*[.)．]|[-•·*▪︎○●☐✓]|\(\d{1,2}\))\s*/, "").trim()).filter(Boolean);
+  let today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(head);
+  let due = dd.due; if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+  const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
+  if (listed.length && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
+    const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
+    return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
+  }
+  s = head;
   m = s.match(/(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)(?:\s*해)?(?:\s*줘|\s*주세요)?\s*[:：]?\s*(.+)$/);
   if (m && /^(?:해|줘|주세요|요|해\s*줘|해\s*주세요)[.!~]*$/.test(m[1].trim())) m = null;
   m = m || s.match(/^(.+?)\s*(?:을|를)?\s*(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)/);
+  m = m || s.match(/(?:할\s*일|투두)\s*(?:에|로|목록에)\s*(.+?)\s*(?:을|를)?\s*(?:추가|넣어|등록|적어)/);   // "오늘 할 일에 분유 주문 추가해줘"
   if (m) {
     const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
-    if (items.length) return { reply: `${today ? "오늘 할 일" : "할 일"}에 넣었어요.`, actions: items.map(x => ({ type: "todo", x, today })) };
+    if (items.length) return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
   return null;
@@ -3876,7 +3907,11 @@ function botPrompt(text) {
 - 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"} 잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
 - 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
 - 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}
-- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":오늘 할 일이면 true 아니면 false}, 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
+- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
+  홈의 할 일은 두 칸이야: 오늘 할 일(날짜가 지나도 못 한 일은 '밀린 일' 표시를 달고 여기 남아), 나중에 할 일.
+  today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
+  "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
+  목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
 - 날짜나 시간이 애매하면 가장 그럴듯하게 정하고 reply에 어떻게 정했는지 적어.
@@ -3888,7 +3923,7 @@ ${evs}
 ${days}
 
 [할 일 (id 내용 상태)]
-${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? " (오늘 할 일)" : ""}`).join("\n") || "(없음)"}
+${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? (v.d > ymd(t0) ? ` (나중에 할 일, 마감 ${v.d})` : v.d < ymd(t0) ? ` (오늘 할 일, ${v.d}부터 밀린 일)` : " (오늘 할 일)") : " (나중에 할 일)"}`).join("\n") || "(없음)"}
 
 [최근 72시간 체온·투약·병원]
 ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5).slice(0, 20).map(e => `${ymd(e.at)} ${e.t} ${healthDesc(e)}`).join("\n") || "(없음)"}
@@ -3899,7 +3934,7 @@ ${shift.off ? "" : `\n[아빠 교대근무 (주간→야간→비번→휴무 4�
 ${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
 JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[]}`;
 }
-function execActions(acts) {
+function execActions(acts, said) {
   const done = [], undos = [];
   for (const a of Array.isArray(acts) ? acts.slice(0, 31) : []) {
     if (a?.type === "care" && CARE_K[a.k]) {
@@ -3922,8 +3957,11 @@ function execActions(acts) {
       const prev = shiftSet(a.date, a.label), date = a.date; undos.push(() => shiftSet(date, prev));
       const sh = shiftOn(date); done.push(`${fmtDay(parseYmd(date))} 아빠 ${sh.l}${sh.chg ? "" : " (원래 순서)"}`);
     } else if (a?.type === "todo" && str(a.x, 80)) {
-      const id = todoAdd(a.x, a.today === true); if (!id) continue;
-      undos.push(() => todoDel(id)); done.push(`${a.today === true ? "오늘 할 일" : "할 일"}: ${todos[id].x}`);
+      // "오늘 할 일" only when the parent said 오늘 (Gemini sometimes guesses it); a 마감일 of today or earlier also lands there.
+      let today = a.today === true && (said == null || /오늘/.test(said)), due = ymdOk(a.due) ? a.due : "";
+      if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+      const id = todoAdd(a.x, today, null, due); if (!id) continue;
+      undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감)` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
       const id = a.id; todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
     } else if (a?.type === "event" && ymdOk(a.date) && str(a.title, 60)) {
@@ -3946,10 +3984,11 @@ async function runBot(text) {
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
   botBusy = true; $("#botBtn").disabled = true; drawBot();
   try {
-    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+    // The assistant starts with Flash (it thinks before answering by default) and only falls back to Flash-Lite when Flash's free allowance is gone.
+    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
-    const r = execActions(out?.actions);
+    const r = execActions(out?.actions, text);
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
   } catch (e) { botLog.push({ r: "a", x: errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.") }); }
   finally { botBusy = false; $("#botBtn").disabled = false; drawBot(); }

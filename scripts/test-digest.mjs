@@ -47,12 +47,12 @@ const doc = {
 t("오늘 할 일 한 장", () => {
   const m = W.digest(doc, "2026-12-01");
   assert.equal(m.title, "오늘 할 일 · 12월 1일 (화)");
-  assert.equal(m.body, ["👷 아빠 비번", "📅 10:30 산부인과 정기검진 (엄마)", "📅 장모님 방문", "☐ 출생신고 서류 챙기기 (밀린 일)", "☐ 기저귀 사기", "그 밖의 할 일 1개", "👶 영웅이 예정일까지 D-14"].join("\n"));
+  assert.equal(m.body, ["👷 아빠 비번", "📅 10:30 산부인과 정기검진 (엄마)", "📅 장모님 방문", "☐ 출생신고 서류 챙기기 (밀린 일)", "☐ 기저귀 사기", "나중에 할 일 1개", "👶 영웅이 예정일까지 D-14"].join("\n"));
   assert.equal(m.url, "./?go=todo");
 });
 t("마감일이 붙은 할 일은 그날(한국 자정이 지나면) 오늘 할 일로 와요", () => {
   const d2 = { events: { shift: { off: true }, todo: { a: { x: "분유 주문", d: "2026-12-03", done: false, at: 1 } } }, birthDate: "2026-12-15" };
-  assert.equal(W.digest(d2, "2026-12-02").body, ["오늘 정해 둔 일정이나 할 일은 없어요.", "그 밖의 할 일 1개"].join("\n"));
+  assert.equal(W.digest(d2, "2026-12-02").body, ["오늘 정해 둔 일정이나 할 일은 없어요.", "나중에 할 일 1개"].join("\n"));
   assert.equal(W.digest(d2, "2026-12-03").body, "☐ 분유 주문");
   assert.equal(W.digest(d2, "2026-12-04").body, "☐ 분유 주문 (밀린 일)");
 });
