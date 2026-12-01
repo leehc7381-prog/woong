@@ -1178,6 +1178,7 @@ const ERR = {
   blocked: "제미나이가 이 자료는 정리할 수 없다고 했어요. 캡션이나 캡처로 다시 시도해 주세요.",
   bad_json: "제미나이 답을 읽지 못했어요. 한 번 더 눌러 주세요.",
   offline: "인터넷에 연결되어 있지 않아요.",
+  busy: "지금 제미나이 서버가 바빠서 답을 못 했어요(구글 쪽 문제). 1~2분 뒤에 다시 보내 주세요.",
 };
 
 async function runAI() {
@@ -1520,7 +1521,8 @@ async function gfetch(path, opts = {}) {
       throw { code, message: m, retry, quota: ids.trim() };
     }
     if (r.status === 400 && /api key/i.test(m) || r.status === 401 || r.status === 403) throw { code: "bad_key", message: m };
-    throw { code: "api", message: m || `HTTP ${r.status}` };
+    // 500/503 ("The model is overloaded", "Internal error"): Google's side is busy, another model may still answer.
+    throw { code: r.status >= 500 ? "busy" : "api", status: r.status, message: m || `HTTP ${r.status}` };
   }
   return r;
 }
@@ -1569,7 +1571,7 @@ async function generate(body, opts = {}) {
   for (const m of open) {
     try { return await call(m); }
     catch (e) {
-      if (!rank[e?.code] && !(e?.code === "api" && /not found|not supported|unavailable|is not available/i.test(e.message || ""))) throw e;
+      if (!rank[e?.code] && e?.code !== "busy" && e?.code !== "upload" && !(e?.code === "api" && /not found|not supported|unavailable|is not available|overloaded/i.test(e.message || ""))) throw e;
       if (e.code === "quota_day" || e.code === "quota_zero") markUsedUp(key(m));
       tried.push({ m, ...e });
       // A per-minute limit on the model we usually use: wait it out once instead of burning other models.
@@ -1584,7 +1586,7 @@ async function generate(body, opts = {}) {
   const order = ["quota_zero", "quota_day", "rate_limited"];
   const last = tried[tried.length - 1] || { code: "quota_day" };
   // Report the reason that best explains the whole run: all "zero" -> setup issue; any day limit -> wait until reset.
-  const code = tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
+  const code = tried.every(x => x.code === "busy" || x.code === "upload" || x.code === "api") ? last.code : tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
   throw { code, message: tried.map(x => `${x.m}${x.again ? " (다시)" : ""}: ${x.message || x.code}${x.quota ? ` [${x.quota}]` : ""}`).join("\n"), tried };
 }
 
@@ -3653,8 +3655,12 @@ function setupTodos() {
 function todoDueFrom(s) {
   const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|어제|그제|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
   const re = new RegExp(`(?:마감\\s*(?:일|날짜)?\\s*(?:은|는|이|:)?\\s*${DAY}\\s*(?:까지|이야|이에요|로|으로)?|${DAY}\\s*(?:까지|마감))\\s*[.,]?`);
-  const m = s.match(re); if (!m) return { due: "", rest: s };
-  const w = (m[1] || m[2]).replace(/\s+/g, " ").trim(), t0 = today0();
+  // Without 까지/마감 a plain day still counts ("내일 청소할거야", "금요일에 장보기"), but not a bare "5일" (could be "3일 동안").
+  const BARE = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|오늘(?!\\s*(?:에|로)?\\s*할\\s*일)|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
+  let m = s.match(re), w = m && (m[1] || m[2]);
+  if (!m && (m = s.match(new RegExp(`(?:^|(?<=\\s))${BARE}(?:에는|에|엔)?(?=[\\s.,!]|$)`)))) w = m[1];
+  if (!m) return { due: "", rest: s };
+  w = w.replace(/\s+/g, " ").trim(); const t0 = today0();
   let due = "";
   const wd = w.match(/(이번 ?주|다음 ?주|담주)? ?([월화수목금토일])요일/);
   if (wd) {
@@ -3683,12 +3689,19 @@ function todoCommand(s) {
   if (!/할\s*일|투두/.test(s)) return null;
   // 마감일: "12월3일까지", "마감일은 12/3", "내일까지", "금요일까지". It is taken out of the text before the items are read.
   const dd = todoDueFrom(s); s = dd.rest;
-  // A list under the request ("1. 흉터연고 상담\n2. 조리원 확인") gives one to-do per line.
-  const lines = s.split(/\n+/), head = lines.shift(), listed = lines.map(x => x.replace(/^\s*(?:\d{1,2}\s*[.)．]|[-•·*▪︎○●☐✓]|\(\d{1,2}\))\s*/, "").trim()).filter(Boolean);
+  // The line that says "할 일에 … 넣어" is the request. Other lines are a list under it ("1. 흉터연고 상담\n2. 조리원 확인"),
+  // one to-do per line, or just talk around it ("내일 청소할거야.") when the request line already names the to-dos.
+  const all = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  let ci = all.findIndex(x => /할\s*일|투두/.test(x) && /추가|넣어|등록|적어/.test(x)); if (ci < 0) ci = 0;
+  const head = all[ci] || "", others = all.filter((_, i) => i !== ci);
+  const bullet = /^\s*(?:\d{1,2}\s*[.)．]|[-•·*▪︎○●☐✓]|\(\d{1,2}\))\s*/;
+  const strip = x => x.replace(bullet, "").trim();
+  const headItems = /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head) && !/^(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)\S*\s*(?:해\s*)?(?:줘|주세요)?[.!~:：]*$/.test(head.replace(/^(?:나중에\s*)/, ""));
+  const listed = (headItems ? others.filter(x => bullet.test(x)) : others).map(strip).filter(Boolean);
   let today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(head);
   let due = dd.due; if (due && due <= ymd(today0())) today = true; else if (today) due = "";
   const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
-  if (listed.length && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
+  if (listed.length && !headItems && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
     const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
     return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
   }
@@ -3699,7 +3712,8 @@ function todoCommand(s) {
   m = m || s.match(/(?:할\s*일|투두)\s*(?:에|로|목록에)\s*(.+?)\s*(?:을|를)?\s*(?:추가|넣어|등록|적어)/);   // "오늘 할 일에 분유 주문 추가해줘"
   if (m) {
     const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
-    if (items.length) return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
+    items.push(...listed.map(x => str(x, 80)).filter(x => x && !items.includes(x)));
+    if (items.length) return { reply: say(items.slice(0, 10).length), actions: items.slice(0, 10).map(x => ({ type: "todo", x, today, due })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
   return null;
@@ -3996,7 +4010,13 @@ async function runBot(text) {
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
     const r = execActions(out?.actions, text);
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
-  } catch (e) { botLog.push({ r: "a", x: errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.") }); }
+  } catch (e) {
+    // Say why: the known reasons have their own sentence; otherwise show what Google (or the app) said, shortened.
+    const why = ERR[e?.code] || /^quota_/.test(e?.code || "") ? "" : String(e?.message || e?.code || e || "").split("\n").pop().slice(0, 160);
+    console.warn("bot error", e);
+    const msg = e?.code === "upload" ? "제미나이에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요." : errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.");
+    botLog.push({ r: "a", x: msg + (why ? ` (이유: ${why})` : "") });
+  }
   finally { botBusy = false; $("#botBtn").disabled = false; drawBot(); }
 }
 // Grow the input with its lines, up to the CSS max-height (for browsers without field-sizing).
