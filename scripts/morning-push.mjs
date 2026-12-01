@@ -1,9 +1,9 @@
 // 아침 알림: 매일 아침 GitHub Actions(.github/workflows/morning-push.yml)가 실행해요.
-// 가족 문서를 읽어서 오늘 할 일·일정·아빠 근무를 한 장의 알림으로 만들고, 알림을 켠 휴대폰마다 웹 푸시로 보내요.
+// 15분마다 가족 문서를 읽어서, 각 휴대폰이 고른 시간이 된 곳에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요.
 //
 // 필요한 값: 저장소 Secret WOONG_FAMILY = 앱 설정의 가족 코드 (yw-xxxx-xxxx-xxxx).
 // 알림 열쇠(VAPID)는 앱이 처음 알림을 켤 때 만들어서 가족 문서 events.pushKey 에 넣어 둬요.
-// 휴대폰 구독은 events.push.<id> = { ep, p, a, at, dev } 이에요. (보안 규칙을 바꾸지 않으려고 events 안에 둬요.)
+// 휴대폰 구독은 events.push.<id> = { ep, p, a, at, dev, h: "07:00", sent: "YYYY-MM-DD" } 이에요. (보안 규칙을 바꾸지 않으려고 events 안에 둬요.)
 //
 // 로컬 확인: WOONG_FAMILY=yw-... DRY_RUN=1 node scripts/morning-push.mjs  (보내지 않고 내용만 찍어요. GitHub Actions 에서는 내용 대신 줄 수만 찍어요)
 // TODAY=2026-12-20 으로 날짜를 바꿔 볼 수 있어요. FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST 도 따라요.
@@ -24,8 +24,9 @@ const FS_HOST = process.env.FIRESTORE_EMULATOR_HOST ? `http://${process.env.FIRE
 const DOC_URL = `${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/families/${CODE}`;
 
 if (!/^yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(CODE)) {
-  console.error("WOONG_FAMILY 가 비었거나 모양이 달라요. 저장소 Settings → Secrets and variables → Actions 에 가족 코드를 넣어 주세요.");
-  process.exit(1);
+  // 15분마다 돌아서, 실패로 끝내면 실패 메일이 계속 가요. 경고만 남기고 끝내요.
+  console.log("::warning::WOONG_FAMILY 가 비었거나 모양이 달라요. 저장소 Settings → Secrets and variables → Actions 에 가족 코드를 넣어 주세요.");
+  process.exit(0);
 }
 
 // ---------- Firebase (anonymous sign-in, same as the app) ----------
@@ -57,7 +58,17 @@ const pad = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
-const TODAY = ymdOk(process.env.TODAY) ? process.env.TODAY : ymd(new Date(Date.now() + 9 * 3600e3));
+// 지금 한국 시각. NOW=2026-12-01T07:05 로 바꿔 볼 수 있어요.
+const NOW = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(process.env.NOW || "") ? new Date(process.env.NOW + ":00Z") : new Date(Date.now() + 9 * 3600e3);
+const TODAY = ymdOk(process.env.TODAY) ? process.env.TODAY : ymd(NOW);
+const NOW_MIN = NOW.getUTCHours() * 60 + NOW.getUTCMinutes();
+const FORCE = !!process.env.FORCE;   // 시간과 상관없이 지금 모두에게 (수동 실행 시험용)
+// 각 휴대폰이 고른 시간(h, 기본 07:00)이 지났고 오늘 아직 안 보냈으면 보내요. 3시간 넘게 지났으면 (GitHub 가 오래 멈췄던 날) 건너뛰어요.
+const hhmm = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : "07:00";
+export function due(s, nowMin = NOW_MIN, today = TODAY) {
+  const [h, m] = hhmm(s.h).split(":").map(Number), at = h * 60 + m;
+  return s.sent !== today && nowMin >= at && nowMin < at + 180;
+}
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const str = (v, max = 200) => (typeof v === "string" ? v.trim() : "").slice(0, max);
 
@@ -146,15 +157,18 @@ async function main() {
   try {
     const raw = await call(DOC_URL, { headers: H });
     const doc = val({ mapValue: { fields: raw.fields || {} } });
+    const all = Object.entries(doc.events?.push && typeof doc.events.push === "object" ? doc.events.push : {});
+    const subs = all.filter(([, s]) => s && (FORCE || due(s)));
+    console.log(`${pad(Math.floor(NOW_MIN / 60))}:${pad(NOW_MIN % 60)} · 알림 켠 휴대폰 ${all.length}대 중 지금 보낼 곳 ${subs.length}대`);
+    if (!subs.length) return;
     const msg = digest(doc);
     // 저장소가 공개라 GitHub Actions 기록도 누구나 볼 수 있어요. 그래서 거기서는 할 일·일정 내용을 찍지 않고 줄 수만 찍어요.
     if (process.env.GITHUB_ACTIONS) console.log(`알림 내용 ${msg.body.split("\n").length}줄을 만들었어요.`);
     else console.log(`${msg.title}\n${msg.body}\n`);
-    const ev = doc.events || {}, k = ev.pushKey, subs = Object.entries(ev.push && typeof ev.push === "object" ? ev.push : {});
-    if (!subs.length) { console.log("알림을 켠 휴대폰이 아직 없어요."); return; }
+    const k = doc.events.pushKey;
     if (!k?.x || !k?.y || !k?.d) { console.log("알림 열쇠(events.pushKey)가 없어요. 앱에서 알림을 다시 켜 주세요."); return; }
     const vapid = { subject: APP_URL, publicKey: b64u(Buffer.concat([Buffer.from([4]), Buffer.from(k.x, "base64url"), Buffer.from(k.y, "base64url")])), privateKey: k.d };
-    const gone = [];
+    const gone = [], sent = [];
     let ok = 0;
     for (const [id, s] of subs) {
       if (!s?.ep || !s?.p || !s?.a) { gone.push(id); continue; }
@@ -162,18 +176,22 @@ async function main() {
       if (DRY) { console.log("보낼 곳:", who); continue; }
       try {
         await webpush.sendNotification({ endpoint: s.ep, keys: { p256dh: s.p, auth: s.a } }, JSON.stringify(msg), { vapidDetails: vapid, TTL: 6 * 3600, urgency: "high" });
-        ok++; console.log("보냈어요:", who);
+        ok++; sent.push(id); console.log("보냈어요:", who);
       } catch (e) {
         console.log("못 보냈어요:", who, e.statusCode || "", String(e.body || e.message).slice(0, 200));
         if (e.statusCode === 404 || e.statusCode === 410) gone.push(id);   // 휴대폰이 알림을 끄거나 앱을 지웠어요
       }
     }
-    if (gone.length && !DRY) {
-      const q = gone.map(id => `updateMask.fieldPaths=${encodeURIComponent(`events.push.${id}`)}`).join("&");
-      await call(`${DOC_URL}?${q}&currentDocument.exists=true`, { method: "PATCH", headers: H, body: JSON.stringify({ fields: {} }) })
-        .then(() => console.log(`끝난 구독 ${gone.length}개를 지웠어요.`), e => console.log("끝난 구독을 못 지웠어요:", e.message));
+    // 보낸 휴대폰엔 오늘 날짜(sent)를 적어서 15분 뒤에 또 보내지 않게 하고, 끝난 구독은 지워요. 한 번에 써요.
+    if ((gone.length || sent.length) && !DRY) {
+      const paths = [...sent.map(id => `events.push.${id}.sent`), ...gone.map(id => `events.push.${id}`)];
+      const q = paths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+      const push = Object.fromEntries(sent.map(id => [id, { mapValue: { fields: { sent: { stringValue: TODAY } } } }]));
+      const body = { fields: { events: { mapValue: { fields: { push: { mapValue: { fields: push } } } } } } };
+      await call(`${DOC_URL}?${q}&currentDocument.exists=true`, { method: "PATCH", headers: H, body: JSON.stringify(body) })
+        .then(() => console.log(`기록했어요: 보냄 ${sent.length}, 끝난 구독 지움 ${gone.length}`), e => { console.log("보낸 기록을 못 남겼어요:", e.message); process.exitCode = 1; });
     }
-    if (!DRY && subs.length && !ok && subs.length > gone.length) process.exitCode = 1;
+    if (!DRY && !ok && subs.length > gone.length) process.exitCode = 1;
   } finally { await signOut(auth.idToken); }
 }
 

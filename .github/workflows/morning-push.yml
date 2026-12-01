@@ -1,16 +1,20 @@
-# 아침 알림: 매일 아침 오늘 할 일·일정·아빠 근무를 알림을 켠 휴대폰에 보내요.
+# 오늘 할 일 알림: 알림을 켠 휴대폰마다 고른 시간(설정 탭)에 오늘 할 일·일정·아빠 근무를 보내요.
 # 필요한 것: 저장소 Settings → Secrets and variables → Actions → New repository secret
 #   이름 WOONG_FAMILY, 값 = 앱 설정의 가족 코드 (yw-xxxx-xxxx-xxxx)
-name: 아침 알림
+name: 오늘 할 일 알림
 
 on:
   schedule:
-    # 한국 시간 06:50 (UTC 21:50). GitHub 예약 실행은 몇 분~수십 분 늦게 시작할 때가 있어서 조금 일찍 잡았어요.
-    - cron: "50 21 * * *"
+    # 15분마다 돌면서 시간이 된 휴대폰에만 보내요. (공개 저장소라 Actions 사용량은 무료예요)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
         description: "보내지 않고 시험만 하기 (공개 기록이라 내용은 안 보여요)"
+        type: boolean
+        default: false
+      force:
+        description: "시간과 상관없이 지금 모든 휴대폰에 보내기"
         type: boolean
         default: false
 
@@ -35,3 +39,4 @@ jobs:
         env:
           WOONG_FAMILY: ${{ secrets.WOONG_FAMILY }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          FORCE: ${{ inputs.force && '1' || '' }}
