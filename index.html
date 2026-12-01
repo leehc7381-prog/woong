@@ -3216,8 +3216,8 @@ function setupCal() {
 let todos = {}, todoDelAsk = null, todoOkAsk = null;
 // Finished items hide under a "끝낸 일 N개 보기" row; whether it is open is remembered on this phone only.
 const todoOpen = { T: false, L: false };
-// How each list is sorted on this phone: time (added order), name (가나다), hand (dragged order, shared via o).
-const TODO_SORT = [["time", "시간순"], ["name", "이름순"], ["hand", "직접"]];
+// How each list is sorted on this phone: time (added order), due (마감일 first, none last), name (가나다), hand (dragged order, shared via o).
+const TODO_SORT = [["time", "시간순"], ["due", "마감순"], ["name", "이름순"], ["hand", "직접"]];
 const todoSort = { T: "time", L: "time" };
 try { const x = JSON.parse(lsGet("yw.todoSort") || "{}"); for (const k of ["T", "L"]) if (TODO_SORT.some(([m]) => m === x[k])) todoSort[k] = x[k]; } catch {}
 function readTodos(x) {
@@ -3300,7 +3300,7 @@ function homeTodoBtn(text, tipId) {
 // What each card shows. 오늘: dated items not yet done, plus ones finished today. 할 일: undated items, done ones last.
 function todoLists() {
   const t = ymd(today0()), all = Object.entries(todos).filter(([, v]) => !v.c).map(([id, v]) => ({ id, ...v }));
-  const by = mode => (a, b) => (a.done - b.done) || (mode === "name" ? a.x.localeCompare(b.x, "ko") : mode === "hand" ? (a.o ?? a.at) - (b.o ?? b.at) : 0) || (a.at - b.at);
+  const by = mode => (a, b) => (a.done - b.done) || (mode === "due" ? (a.d || "9999").localeCompare(b.d || "9999") : mode === "name" ? a.x.localeCompare(b.x, "ko") : mode === "hand" ? (a.o ?? a.at) - (b.o ?? b.at) : 0) || (a.at - b.at);
   return {
     today: all.filter(v => v.d && v.d <= t && !v.done).sort(by(todoSort.T)),
     later: all.filter(v => (!v.d || v.d > t) && !v.done).sort(by(todoSort.L)),
@@ -3348,10 +3348,10 @@ function todoItem(v, hand) {
   if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, el("span", { class: "tx", text: `${v.x} 다 했어요?` }), todoOkRow(v.id, v.x, () => todoSet(v.id, { done: true })));
   const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
-    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
     v.done ? el("span", { class: "tx", text: v.x })
       : el("button", { type: "button", class: "tx", "aria-label": `${v.x} 메모·마감일 보기`, text: v.x, onclick: () => todoEditForm(v.id) }),
     v.m && !v.done ? el("span", { class: "memo", title: v.m, "aria-label": "메모 있음", text: "📝" }) : null,
+    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제 마감" : `${md(v.d)} 마감` }) : null,
     future ? el("span", { class: "duec", title: `${md(v.d)}에 오늘 할 일로 옮겨져요`, text: v.d === tmr ? "내일 마감" : `${md(v.d)} 마감` }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
@@ -3636,8 +3636,8 @@ function todoEditForm(id) {
     const m = str(memo.value, 500); if (m) cur.m = m; else delete cur.m;
     closeSheet(); renderTodos(); todoWrite(id);
   };
-  // Keeping an overdue/today item where it is when no new 마감일 is picked.
-  f.onsubmit = e => { e.preventDefault(); save(due.get() || (onToday ? v.d : "")); };
+  // Clearing the 마감일 of something on 오늘 할 일 keeps it there for today, without the 밀린 일 date.
+  f.onsubmit = e => { e.preventDefault(); save(due.get() || (onToday ? t : "")); };
   openSheet("할 일", f);
 }
 function setupTodos() {
