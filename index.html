@@ -141,6 +141,15 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos .cal { flex: none; font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
 .todoform input[type=text] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform { display: grid; gap: 12px; }
+.todoform .due { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); }
+.todoform .due .row { display: flex; gap: 8px; align-items: center; }
+.todoform input[type=date] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
+.todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
+.todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
+.todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
+.todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
+.todos .duec { flex: none; font-size: .7rem; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; line-height: 1.5; }
+.todos button.tx { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .todo .ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todos { list-style: none; margin: 0; padding: 0; display: grid; }
 .todos li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); min-width: 0; }
@@ -3214,6 +3223,7 @@ function readTodos(x) {
     if (ymdOk(t.dt)) out[id].dt = t.dt;
     if (t.c === true) out[id].c = true;
     if (Number.isFinite(t.o)) out[id].o = t.o;
+    if (str(t.m, 500)) out[id].m = str(t.m, 500);
     if (typeof t.tp === "string" && /^[\w-]{1,100}$/.test(t.tp)) out[id].tp = t.tp;
   }
   return out;
@@ -3227,10 +3237,11 @@ async function todoWriteMany(ids) {
   try { if (fam) await fam.update(Object.fromEntries(ids.map(id => [`events.todo.${id}`, todos[id] || firebase.firestore.FieldValue.delete()]))); else saveLocalEvents(); }
   catch { showBanner("할 일을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function todoAdd(x, today, tp) {
+// due = 마감일 (YYYY-MM-DD). It is stored as d, so the item sits in 할 일 until that day and then moves to 오늘 할 일 by itself.
+function todoAdd(x, today, tp, due) {
   x = str(x, 80); if (!x) return null;
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0());
+  todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
   if (tp) todos[id].tp = tp;
   renderTodos(); todoWrite(id); return id;
 }
@@ -3328,9 +3339,13 @@ function todoItem(v, hand) {
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
   if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, el("span", { class: "tx", text: `${v.x} 다 했어요?` }), todoOkRow(v.id, v.x, () => todoSet(v.id, { done: true })));
+  const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
-    old ? el("span", { class: "late", title: `${md(v.d)}부터 못 끝낸 일`, "aria-label": `${md(v.d)}부터 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
-    el("span", { class: "tx", text: v.x }),
+    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
+    v.done ? el("span", { class: "tx", text: v.x })
+      : el("button", { type: "button", class: "tx", "aria-label": `${v.x} 메모·마감일 보기`, text: v.x, onclick: () => todoEditForm(v.id) }),
+    v.m && !v.done ? el("span", { class: "memo", title: v.m, "aria-label": "메모 있음", text: "📝" }) : null,
+    future ? el("span", { class: "duec", title: `${md(v.d)}에 오늘 할 일로 옮겨져요`, text: v.d === tmr ? "내일 마감" : `${md(v.d)} 마감` }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
@@ -3570,18 +3585,51 @@ function todoPrune() {
     if ((v.c && v.d < t) || (v.done && (v.dt || v.d || (v.at ? ymd(new Date(v.at)) : t)) < cut)) { delete todos[id]; gone.push(id); }
   todoWriteMany(gone);
 }
-// One add form for both lists: type it, then pick where it goes.
+// 마감일 picker shared by the add and edit forms. Empty = no 마감일.
+function dueField(val) {
+  const t = today0(), inDays = n => ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n));
+  const date = el("input", { type: "date", "aria-label": "마감일", min: inDays(1), value: ymdOk(val) && val > ymd(t) ? val : "" });
+  const quick = (nm, v) => el("button", { type: "button", text: nm, onclick: () => { date.value = v; } });
+  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요)" }),
+    el("div", { class: "row" }, date, quick("내일", inDays(1)), quick("없음", "")));
+  return { box, get: () => ymdOk(date.value) ? date.value : "" };
+}
+// One add form for both lists: type it, then pick where it goes. 할 일 can get a 마감일.
 function todoAddForm(today) {
   let where = today;
   const inp = el("input", { type: "text", id: "todoNew", maxlength: "80", placeholder: "예: 기저귀 사기", autocomplete: "off", "aria-label": "할 일 적기" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "어디에 넣을까요" });
-  const draw = () => seg.replaceChildren(...[[true, "오늘 할 일"], [false, "할 일"]].map(([v, nm]) =>
-    el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } })));
+  const due = dueField("");
+  const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "할 일"]].map(([v, nm]) =>
+    el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; };
   draw();
-  const f = el("form", { class: "todoform" }, inp, seg, el("button", { class: "btn", type: "submit", text: "추가" }));
-  f.onsubmit = e => { e.preventDefault(); if (todoAdd(inp.value, where)) closeSheet(); else inp.focus(); };
+  const f = el("form", { class: "todoform" }, inp, seg, due.box, el("button", { class: "btn", type: "submit", text: "추가" }));
+  f.onsubmit = e => { e.preventDefault(); if (todoAdd(inp.value, where, null, where ? "" : due.get())) closeSheet(); else inp.focus(); };
   openSheet("할 일 추가", f);
   setTimeout(() => inp.focus(), 50);
+}
+// Tap a to-do's text to rename it or set/change/clear its 마감일 (or send it back to 오늘 할 일).
+function todoEditForm(id) {
+  const v = todos[id]; if (!v) return;
+  const t = ymd(today0()), onToday = !!v.d && v.d <= t;
+  const inp = el("textarea", { rows: "2", maxlength: "80", "aria-label": "할 일 이름", style: "min-height:0" }); inp.value = v.x;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 산후복대 사이즈, 유축기 브랜드 물어보기", "aria-label": "메모" }); memo.value = v.m || "";
+  const due = dueField(v.d);
+  const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo, due.box,
+    el("button", { class: "btn", type: "submit", text: "저장" }),
+    onToday ? el("button", { type: "button", class: "btn ghost", text: "오늘 말고 할 일로 빼기", onclick: () => { save(""); } })
+      : el("button", { type: "button", class: "btn ghost", text: "오늘 할 일로 옮기기", onclick: () => { save(t); } }));
+  const save = d => {
+    const x = str(inp.value.replace(/\s*\n+\s*/g, " "), 80); if (!x) { inp.focus(); return; }
+    const cur = todos[id]; if (!cur) { closeSheet(); return; }
+    cur.x = x; if (d) cur.d = d; else delete cur.d;
+    const m = str(memo.value, 500); if (m) cur.m = m; else delete cur.m;
+    closeSheet(); renderTodos(); todoWrite(id);
+  };
+  // Keeping an overdue/today item where it is when no new 마감일 is picked.
+  f.onsubmit = e => { e.preventDefault(); save(due.get() || (onToday ? v.d : "")); };
+  openSheet("할 일", f);
 }
 function setupTodos() {
   $("#todoAddT").addEventListener("click", () => todoAddForm(true));
@@ -3592,6 +3640,12 @@ function setupTodos() {
   setInterval(tick, 60e3); document.addEventListener("visibilitychange", tick);
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
+// "산후조리원 확인(산후복대, 유축기)" stays one to-do: a piece is glued back while a bracket is still open.
+function joinBrackets(out, part) {
+  const open = t => (t.match(/[(\[{（「『<]/g) || []).length - (t.match(/[)\]}）」』>]/g) || []).length;
+  if (out.length && open(out[out.length - 1]) > 0) out[out.length - 1] += ", " + part; else out.push(part);
+  return out;
+}
 function todoCommand(s) {
   let m;
   // Baby-care words ("수유 했어", "대변 기록 완료") are records, not to-dos, unless it was clearly a purchase.
@@ -3607,7 +3661,7 @@ function todoCommand(s) {
   if (m && /^(?:해|줘|주세요|요|해\s*줘|해\s*주세요)[.!~]*$/.test(m[1].trim())) m = null;
   m = m || s.match(/^(.+?)\s*(?:을|를)?\s*(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)/);
   if (m) {
-    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
+    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
     if (items.length) return { reply: `${today ? "오늘 할 일" : "할 일"}에 넣었어요.`, actions: items.map(x => ({ type: "todo", x, today })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
