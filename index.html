@@ -143,7 +143,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform { display: grid; gap: 12px; }
 .todoform .due { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); }
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
-.todoform input[type=date] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
+.todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
 .calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .todos .memo { flex: none; font-size: .72rem; color: var(--muted); }
@@ -3374,7 +3374,10 @@ function todoLists() {
 }
 // Today's calendar events show on top of 오늘 할 일. They come from the calendar each day, so tomorrow they are gone by themselves.
 // Checking one stores a small mark { c: true, d: today, done } in todos; vaccines and checkups use their real done mark instead.
-const calMarkId = e => ("k" + ymd(today0()).replace(/-/g, "") + String(e.id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
+// The mark is keyed by the day the event is done on: today, or its start day when it is still ahead (내일 items),
+// so a check made the day before is still there when the event moves up to 오늘 할 일.
+const calMarkDay = e => { const t = ymd(today0()); return e.d > t ? e.d : t; };
+const calMarkId = e => ("k" + calMarkDay(e).replace(/-/g, "") + String(e.id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
 function todayCalItems() {
   const t = ymd(today0());
   return allEvents().filter(e => evOverlaps(e, t, t) && (!e.vax || e.d === t))
@@ -3384,14 +3387,14 @@ function todayCalItems() {
 // Events that start tomorrow show at the top of 나중에 할 일 with a 내일 badge. At midnight they become today's and move up by themselves.
 function tomorrowCalItems() {
   const t0 = today0(), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
-  return allEvents().filter(e => e.d === tm && !(e.vax && e.done))
+  return allEvents().filter(e => e.d === tm)
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
-    .map(e => ({ e, done: false, soon: true }));
+    .map(e => ({ e, done: e.vax ? !!e.done : !!todos[calMarkId(e)]?.done, soon: true }));
 }
 async function calCheck(e, on) {
   if (e.vax) { if (!!e.done !== on) vaxToggle(e.id); return; }
   const id = calMarkId(e), t = ymd(today0());
-  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: t, done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
+  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: calMarkDay(e), done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
 // Ticking a box first asks "다 했어요?" on the row so a stray tap does nothing; un-ticking a finished one is instant.
@@ -3405,16 +3408,45 @@ function calMemoSheet(e) {
   openSheet(e.title, el("div", { class: "todoform" }, el("span", { class: "lbl", text: "메모" }), el("p", { class: "calmemo", text: e.m }),
     el("button", { type: "button", class: "btn ghost", text: "캘린더에서 고치기", onclick: () => { closeSheet(); calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, e.id); renderCal(); }, 80); } })));
 }
+// Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
+// Vaccines and checkups are made from the birthday, so they can only be ticked.
 function calItem({ e, done, soon }) {
   const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
-  const cb = el("input", { type: "checkbox", "aria-label": soon ? `${e.title} 내일 일정` : `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
-  if (soon) { cb.disabled = true; cb.title = "내일이 되면 오늘 할 일로 옮겨져 체크할 수 있어요"; }
+  const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
-  return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb,
-    e.m && !asking ? el("button", { type: "button", class: "tx", "aria-label": `${e.title} 메모 보기`, text: name, onclick: () => calMemoSheet(e) }) : el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
-    e.m && !asking && !done ? el("span", { class: "memo", title: e.m, "aria-label": "메모 있음", text: "📝" }) : null,
+  if (asking) return el("li", { class: "asking" }, cb, el("span", { class: "tx", text: `${name} 다 했어요?` }), todoOkRow(key, e.title, () => calCheck(e, true)));
+  const own = !e.vax && !!events[e.id];
+  return el("li", { class: done ? "done" : "" }, cb,
+    own || e.m ? el("button", { type: "button", class: "tx", "aria-label": `${e.title} ${own ? "고치기" : "메모 보기"}`, text: name, onclick: () => own ? calEditSheet(e.id) : calMemoSheet(e) }) : el("span", { class: "tx", text: name }),
+    e.m && !done ? el("span", { class: "memo", title: e.m, "aria-label": "메모 있음", text: "📝" }) : null,
     soon ? el("span", { class: "duec", title: "내일 일정이에요. 내일 오늘 할 일로 옮겨져요", text: "내일" }) : null,
-    asking ? todoOkRow(key, e.title, () => calCheck(e, true)) : el("a", { class: "cal", href: "#cal", text: "캘린더" }));
+    el("a", { class: "cal", href: "#cal", title: "캘린더 일정", onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; }, text: "캘린더" }),
+    !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
+        el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } evDelete(e.id); } }),
+        el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
+      : el("button", { type: "button", class: "del", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { todoDelAsk = key; todoOkAsk = null; renderTodos(); } }));
+}
+// The same kind of sheet as a to-do, for a calendar event: name, memo, day, time. Saving changes the calendar event.
+function calEditSheet(id) {
+  const v = events[id]; if (!v) return;
+  const inp = el("textarea", { rows: "2", maxlength: "60", "aria-label": "일정 이름", style: "min-height:0" }); inp.value = v.title;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 준비물, 주소, 물어볼 것", "aria-label": "메모" }); memo.value = v.m || "";
+  const date = el("input", { type: "date", "aria-label": "날짜", value: v.d, required: true }), time = el("input", { type: "time", "aria-label": "시간", value: v.t || "" });
+  const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo,
+    el("div", { class: "due" }, el("span", { text: v.d2 ? `날짜 (여러 날 일정이라 ${Math.round((parseYmd(v.d2) - parseYmd(v.d)) / 864e5) + 1}일 그대로 같이 옮겨져요)` : "날짜 · 시간 (캘린더에서도 같이 바뀌어요)" }), el("div", { class: "row" }, date, time)),
+    el("button", { class: "btn", type: "submit", text: "저장" }),
+    el("button", { type: "button", class: "btn ghost", text: "캘린더에서 더 고치기 (색·누구·여러 날)", onclick: () => { closeSheet(); calSel = v.d; calCursor = parseYmd(v.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, id); renderCal(); }, 80); } }));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const title = str(inp.value.replace(/\s*\n+\s*/g, " "), 60), d = date.value; if (!title || !ymdOk(d)) { (title ? date : inp).focus(); return; }
+    const cur = events[id]; if (!cur) { closeSheet(); return; }
+    const n = { ...cur, d, t: time.value || "", title }, m = str(memo.value, 500);
+    if (m) n.m = m; else delete n.m;
+    if (cur.d2) { const x = parseYmd(cur.d2); x.setDate(x.getDate() + Math.round((parseYmd(d) - parseYmd(cur.d)) / 864e5)); n.d2 = ymd(x); }
+    closeSheet(); evSave(id, n);
+  };
+  openSheet("캘린더 일정", f);
 }
 function todoItem(v, hand) {
   const asking = todoOkAsk === v.id;
@@ -3468,7 +3500,7 @@ function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
   const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems();
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", soon, L.laterDone]]) {
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", soon.filter(c => !c.done), [...soon.filter(c => c.done), ...L.laterDone]]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.e ? calItem(x) : todoItem(x, false);
@@ -3478,7 +3510,7 @@ function renderTodos() {
       ...(open ? doneList.map(item) : []),
       ...(open && k === "L" ? [el("li", { class: "clrdone" }, todoDelAsk === "done:L"
         ? el("span", { class: "delask" }, el("span", { class: "tx", text: `끝낸 일 ${nDone}개를 지울까요?` }),
-            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
+            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.filter(v => !v.e).map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
             el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     $(k === "T" ? "#todoSortT" : "#todoSort").replaceChildren(...TODO_SORT.map(([m, nm]) => el("button", { type: "button", "aria-pressed": String(todoSort[k] === m), text: nm,
