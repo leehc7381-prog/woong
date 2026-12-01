@@ -101,7 +101,7 @@ globalThis.WOONG = (() => {
     const body = [...cal.map(c => c.s), ...items], MAX = 7, shown = body.slice(0, MAX);
     if (body.length > MAX) shown.push(`…그리고 ${body.length - MAX}개 더`);
     if (!body.length) shown.push("오늘 정해 둔 일정이나 할 일은 없어요.");
-    if (later) shown.push(`그 밖의 할 일 ${later}개`);
+    if (later) shown.push(`나중에 할 일 ${later}개`);
     if (!birthSet && today < DUE) shown.push(`👶 영웅이 예정일까지 D-${dayDiff(DUE, today)}`);
     return {
       title: `오늘 할 일 · ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 (${DOW[t.getUTCDay()]})`,
