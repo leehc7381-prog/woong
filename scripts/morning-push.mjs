@@ -5,7 +5,7 @@
 // 알림 열쇠(VAPID)는 앱이 처음 알림을 켤 때 만들어서 가족 문서 events.pushKey 에 넣어 둬요.
 // 휴대폰 구독은 events.push.<id> = { ep, p, a, at, dev } 이에요. (보안 규칙을 바꾸지 않으려고 events 안에 둬요.)
 //
-// 로컬 확인: WOONG_FAMILY=yw-... DRY_RUN=1 node scripts/morning-push.mjs  (보내지 않고 내용만 찍어요)
+// 로컬 확인: WOONG_FAMILY=yw-... DRY_RUN=1 node scripts/morning-push.mjs  (보내지 않고 내용만 찍어요. GitHub Actions 에서는 내용 대신 줄 수만 찍어요)
 // TODAY=2026-12-20 으로 날짜를 바꿔 볼 수 있어요. FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST 도 따라요.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,7 +32,8 @@ if (!/^yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(CODE)) {
 async function call(url, opt = {}) {
   const r = await fetch(url, { ...opt, headers: { "Content-Type": "application/json", Referer: APP_URL, ...(opt.headers || {}) } });
   const t = await r.text();
-  if (!r.ok) throw new Error(`${r.status} ${url.split("?")[0]}: ${t.slice(0, 300)}`);
+  // The URL holds the family code and the repo's Actions logs are public, so only the service name goes in the error.
+  if (!r.ok) throw new Error(`${r.status} ${url.includes("identitytoolkit") ? "로그인" : "가족 문서"}: ${t.replaceAll(CODE, "***").slice(0, 300)}`);
   return t ? JSON.parse(t) : {};
 }
 const signIn = () => call(`${AUTH_HOST}/v1/accounts:signUp?key=${API_KEY}`, { method: "POST", body: JSON.stringify({ returnSecureToken: true }) });
@@ -146,7 +147,9 @@ async function main() {
     const raw = await call(DOC_URL, { headers: H });
     const doc = val({ mapValue: { fields: raw.fields || {} } });
     const msg = digest(doc);
-    console.log(`${msg.title}\n${msg.body}\n`);
+    // 저장소가 공개라 GitHub Actions 기록도 누구나 볼 수 있어요. 그래서 거기서는 할 일·일정 내용을 찍지 않고 줄 수만 찍어요.
+    if (process.env.GITHUB_ACTIONS) console.log(`알림 내용 ${msg.body.split("\n").length}줄을 만들었어요.`);
+    else console.log(`${msg.title}\n${msg.body}\n`);
     const ev = doc.events || {}, k = ev.pushKey, subs = Object.entries(ev.push && typeof ev.push === "object" ? ev.push : {});
     if (!subs.length) { console.log("알림을 켠 휴대폰이 아직 없어요."); return; }
     if (!k?.x || !k?.y || !k?.d) { console.log("알림 열쇠(events.pushKey)가 없어요. 앱에서 알림을 다시 켜 주세요."); return; }
@@ -155,7 +158,7 @@ async function main() {
     let ok = 0;
     for (const [id, s] of subs) {
       if (!s?.ep || !s?.p || !s?.a) { gone.push(id); continue; }
-      const who = `${id} (${str(s.dev, 30) || "휴대폰"})`;
+      const who = str(s.dev, 30) || "휴대폰";
       if (DRY) { console.log("보낼 곳:", who); continue; }
       try {
         await webpush.sendNotification({ endpoint: s.ep, keys: { p256dh: s.p, auth: s.a } }, JSON.stringify(msg), { vapidDetails: vapid, TTL: 6 * 3600, urgency: "high" });
@@ -168,7 +171,7 @@ async function main() {
     if (gone.length && !DRY) {
       const q = gone.map(id => `updateMask.fieldPaths=${encodeURIComponent(`events.push.${id}`)}`).join("&");
       await call(`${DOC_URL}?${q}&currentDocument.exists=true`, { method: "PATCH", headers: H, body: JSON.stringify({ fields: {} }) })
-        .then(() => console.log("끝난 구독을 지웠어요:", gone.join(", ")), e => console.log("끝난 구독을 못 지웠어요:", e.message));
+        .then(() => console.log(`끝난 구독 ${gone.length}개를 지웠어요.`), e => console.log("끝난 구독을 못 지웠어요:", e.message));
     }
     if (!DRY && subs.length && !ok && subs.length > gone.length) process.exitCode = 1;
   } finally { await signOut(auth.idToken); }
