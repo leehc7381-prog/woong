@@ -1,0 +1,114 @@
+// 영웅이노트에서 앱(index.html)과 알림 작업(scripts/morning-push.mjs)이 같이 쓰는 값과 "오늘 할 일" 계산.
+// 여기만 고치면 앱 화면과 알림이 같이 바뀌어요. 브라우저에서는 <script src>, Node 에서는 vm 으로 읽어요.
+// 고친 뒤에는 node scripts/test-digest.mjs 로 확인해요 (PR 마다 자동으로도 돌아요).
+globalThis.WOONG = (() => {
+  "use strict";
+  const DUE = "2026-12-15";              // 영웅이 예정일 (생일을 넣기 전까지 접종·검진 날짜 기준)
+  const SHIFT_ANCHOR = "2026-11-29";     // 아빠 4조 2교대: 이날이 주간
+  const SHIFT_CYCLE = ["주간", "야간", "비번", "휴무"];
+
+  // 예방접종: 질병관리청 표준예방접종일정(어린이) + 많이 맞는 선택 접종
+  const VAC = {
+    bcg: ["BCG", "결핵 (BCG)"], hepb: ["B형간염", "B형간염 (HepB)"], dtap: ["DTaP", "디프테리아·파상풍·백일해 (DTaP)"], ipv: ["폴리오", "폴리오 (IPV)"],
+    hib: ["Hib", "b형 헤모필루스 인플루엔자 (Hib)"], pcv: ["폐렴구균", "폐렴구균 (PCV)"], rv: ["로타", "로타바이러스 (RV)"], flu: ["독감", "인플루엔자 (독감)"],
+    mmr: ["MMR", "홍역·유행성이하선염·풍진 (MMR)"], var: ["수두", "수두 (VAR)"], hepa: ["A형간염", "A형간염 (HepA)"], je: ["일본뇌염", "일본뇌염 (JE)"], men: ["수막구균", "수막구균 (MenACWY)"],
+  };
+  // [id, vaccine, dose (0 = one time), from [months, days], to [months, days], n national | c national, only for some | o optional (paid), note, calendar day]
+  const VDOSES = [
+    ["hepb1", "hepb", 1, [0, 0], [0, 1], "n", "태어나고 24시간 안에, 보통 분만한 병원에서 맞아요. 엄마가 B형간염 양성이면 12시간 안에 면역글로불린도 같이 맞아요."],
+    ["bcg1", "bcg", 0, [0, 0], [0, 28], "n", "생후 4주 안에. 피내용(주사)은 무료예요. 경피용(도장식)은 유료로 고를 수 있어요.", [0, 7]],
+    ["hepb2", "hepb", 2, [1, 0], [2, 0], "n", "생후 1개월"],
+    ["dtap1", "dtap", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["ipv1", "ipv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
+    ["hib1", "hib", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["pcv1", "pcv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
+    ["rv1", "rv", 1, [2, 0], [3, 0], "n", "생후 2개월. 1차는 생후 15주 전에 맞아야 해요. 로타릭스는 2번, 로타텍은 3번 먹는 백신이에요."],
+    ["men1", "men", 0, [2, 0], [24, 0], "o", "유료 선택 접종이에요. 제품에 따라 생후 2개월부터 여러 번 맞아요. 맞을지 소아과와 상의해 보세요."],
+    ["dtap2", "dtap", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["ipv2", "ipv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
+    ["hib2", "hib", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["pcv2", "pcv", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["rv2", "rv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
+    ["dtap3", "dtap", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["hib3", "hib", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["pcv3", "pcv", 3, [6, 0], [7, 0], "n", "생후 6개월"],
+    ["hepb3", "hepb", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["ipv3", "ipv", 3, [6, 0], [19, 0], "n", "생후 6~18개월"],
+    ["rv3", "rv", 3, [6, 0], [7, 0], "c", "로타텍(3회)을 맞는 경우만이에요. 로타릭스(2회)였으면 '해당 없음'을 눌러 주세요."],
+    ["flu1", "flu", 1, [6, 0], [12, 0], "n", "생후 6개월부터 매년 가을에 맞아요. 처음 맞는 해는 4주 간격으로 2번이에요."],
+    ["flu2", "flu", 2, [6, 28], [12, 28], "n", "처음 맞는 해 2번째, 1차 4주 뒤"],
+    ["mmr1", "mmr", 1, [12, 0], [16, 0], "n", "생후 12~15개월"], ["var1", "var", 0, [12, 0], [16, 0], "n", "생후 12~15개월"],
+    ["hib4", "hib", 4, [12, 0], [16, 0], "n", "생후 12~15개월"], ["pcv4", "pcv", 4, [12, 0], [16, 0], "n", "생후 12~15개월"],
+    ["hepa1", "hepa", 1, [12, 0], [24, 0], "n", "생후 12~23개월"],
+    ["je1", "je", 1, [12, 0], [24, 0], "n", "생후 12~23개월. 불활성화 백신(5번)이나 생백신(2번) 중 하나로 맞아요."],
+    ["je2", "je", 2, [13, 0], [36, 0], "n", "불활성화: 1차 7~30일 뒤 · 생백신: 1차 12개월 뒤"],
+    ["dtap4", "dtap", 4, [15, 0], [19, 0], "n", "생후 15~18개월"],
+    ["hepa2", "hepa", 2, [18, 0], [36, 0], "n", "1차 6~12개월 뒤"],
+    ["je3", "je", 3, [24, 0], [36, 0], "c", "불활성화 백신만, 2차 12개월 뒤. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
+    ["dtap5", "dtap", 5, [48, 0], [84, 0], "n", "만 4~6세"], ["ipv4", "ipv", 4, [48, 0], [84, 0], "n", "만 4~6세"], ["mmr2", "mmr", 2, [48, 0], [84, 0], "n", "만 4~6세"],
+    ["je4", "je", 4, [72, 0], [84, 0], "c", "불활성화 백신만, 만 6세. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
+  ];
+  // 영유아검진 [id, months, days, title, note]
+  const CHECK_EV = [["c1", 0, 14, "1차 영유아검진", "생후 14~35일"], ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월"], ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월"], ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월"]];
+
+  // ---------- 날짜 (모두 "YYYY-MM-DD" 글자로, 시간대와 상관없이) ----------
+  const pad = n => String(n).padStart(2, "0");
+  const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+  const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const fmt = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  const addMD = (ds, m, d) => { const b = parse(ds); return fmt(new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + m, b.getUTCDate() + d))); };
+  const dayDiff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
+  const str = (v, max = 200) => (typeof v === "string" ? v.trim() : "").slice(0, max);
+  const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+  const WHO = { mom: "엄마", dad: "아빠", baby: "영웅이" };
+  const obj = v => (v && typeof v === "object" ? v : {});
+
+  // 아빠 근무 (교대 순서 + 손으로 바꾼 날)
+  function shiftLabel(sh, ds) {
+    sh = obj(sh);
+    if (sh.off === true) return null;
+    const o = str(obj(sh.o)["d" + ds.replace(/-/g, "")], 8);
+    return o || SHIFT_CYCLE[((dayDiff(ds, ymdOk(sh.a) ? sh.a : SHIFT_ANCHOR) % 4) + 4) % 4];
+  }
+
+  // 알림 한 장. doc 은 가족 문서 모양 그대로 ({ events: { <일정>, shift, todo }, vax, birthDate }).
+  // 앱의 '미리 보기'와 알림 작업이 둘 다 이걸 불러요.
+  function digest(doc, today) {
+    const ev = obj(doc.events), vax = obj(doc.vax), todo = obj(ev.todo);
+    const birthSet = ymdOk(doc.birthDate), birth = birthSet ? doc.birthDate : DUE, t = parse(today), lines = [];
+
+    const sl = shiftLabel(ev.shift, today);
+    if (sl) lines.push(`👷 아빠 ${sl}`);
+
+    // 캘린더 일정 (오늘 걸친 것). 홈에서 이미 체크한 건 빼요.
+    const mark = id => ("k" + today.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
+    const cal = [];
+    for (const [id, e] of Object.entries(ev)) {
+      if (!e || typeof e !== "object" || !ymdOk(e.d) || !str(e.title, 60)) continue;
+      const end = ymdOk(e.d2) && e.d2 > e.d ? e.d2 : e.d;
+      if (e.d > today || end < today || obj(todo[mark(id)]).done === true) continue;
+      const tm = /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "";
+      cal.push({ tm, s: `📅 ${tm ? tm + " " : ""}${str(e.title, 60)}${WHO[e.who] ? ` (${WHO[e.who]})` : ""}` });
+    }
+    cal.sort((a, b) => (a.tm || "99").localeCompare(b.tm || "99"));
+
+    // 예방접종·영유아검진: 그날이 접종일인 것 중 아직 안 맞은 것
+    const est = birthSet ? "" : " (예정일 기준)", left = {};
+    for (const [id, v, n, from, , kind, , calDay] of VDOSES)
+      if (kind !== "o" && vax[id] !== "skip" && !ymdOk(vax[id]) && addMD(birth, ...(calDay || from)) === today) (left[n] ||= []).push(VAC[v][0]);
+    if (Object.keys(left).length)
+      cal.push({ s: "💉 " + Object.entries(left).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ") + est });
+    for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id])) cal.push({ s: `🩺 ${title}${est}` });
+
+    // 오늘 할 일: 날짜가 붙은 것 중 아직 안 한 것 (밀린 것도 남아 있어요)
+    const open = Object.values(todo).filter(v => v && typeof v === "object" && v.c !== true && v.done !== true && str(v.x, 80));
+    const items = open.filter(v => ymdOk(v.d) && v.d <= today).sort((a, b) => (+a.at || 0) - (+b.at || 0))
+      .map(v => `☐ ${str(v.x, 80)}${v.d < today ? " (밀린 일)" : ""}`);
+    const later = open.filter(v => !ymdOk(v.d) || v.d > today).length;
+
+    const body = [...cal.map(c => c.s), ...items], MAX = 7, shown = body.slice(0, MAX);
+    if (body.length > MAX) shown.push(`…그리고 ${body.length - MAX}개 더`);
+    if (!body.length) shown.push("오늘 정해 둔 일정이나 할 일은 없어요.");
+    if (later) shown.push(`그 밖의 할 일 ${later}개`);
+    if (!birthSet && today < DUE) shown.push(`👶 영웅이 예정일까지 D-${dayDiff(DUE, today)}`);
+    return {
+      title: `오늘 할 일 · ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 (${DOW[t.getUTCDay()]})`,
+      body: [...lines, ...shown].join("\n"),
+      tag: "yw-today", url: "./?go=todo",
+    };
+  }
+
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, digest, shiftLabel, addMD, dayDiff };
+})();

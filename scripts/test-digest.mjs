@@ -1,0 +1,87 @@
+// 알림 계산 시험: node scripts/test-digest.mjs (PR 마다 .github/workflows/test.yml 이 돌려요. 설치할 것 없음)
+// - 앱의 '미리 보기'와 알림 작업이 같은 woong-data.js 계산을 쓰는지
+// - 근무·일정·접종·할 일 줄이 맞게 나오는지
+// - 보낼 시간 계산(자정 넘김, 하루 한 번)이 맞는지
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ctx = {}; vm.runInNewContext(readFileSync(join(ROOT, "woong-data.js"), "utf8"), ctx);
+const W = ctx.WOONG;
+let n = 0;
+const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
+
+t("앱과 알림 작업이 같은 계산을 써요", () => {
+  const html = readFileSync(join(ROOT, "index.html"), "utf8"), job = readFileSync(join(ROOT, "scripts/morning-push.mjs"), "utf8");
+  assert.match(html, /<script src="woong-data\.js"><\/script>/);
+  assert.match(html, /function pushPreview\(\) \{\n\s+return WOONG\.digest\(/);
+  for (const k of ["VAC", "CHECK_EV", "SHIFT_CYCLE", "SHIFT_ANCHOR"]) assert.match(html, new RegExp(`const ${k} = WOONG\\.${k};`));
+  assert.match(html, /const VDOSES = WOONG\.VDOSES\.map/);
+  assert.match(html, /WOONG\.DUE/);
+  assert.match(job, /WOONG\.digest\(doc, day\)/);
+});
+
+t("표가 다 있어요", () => {
+  assert.ok(W.VDOSES.length >= 30); assert.equal(W.CHECK_EV.length, 4);
+  for (const d of W.VDOSES) assert.ok(W.VAC[d[1]], `VAC 에 ${d[1]} 없음`);
+});
+
+const doc = {
+  events: {
+    e1: { d: "2026-12-01", t: "10:30", title: "산부인과 정기검진", who: "mom" },
+    e2: { d: "2026-11-30", d2: "2026-12-01", title: "장모님 방문", who: "all" },
+    e3: { d: "2026-12-01", title: "체크한 일정", who: "dad" },
+    shift: { a: "2026-11-29", off: false, o: {} },
+    todo: {
+      t0: { x: "출생신고 서류 챙기기", d: "2026-11-30", done: false, at: 1 },
+      t1: { x: "기저귀 사기", d: "2026-12-01", done: false, at: 2 },
+      t2: { x: "젖병 소독기 고르기", done: false, at: 3 },
+      t3: { x: "끝난 일", d: "2026-12-01", done: true, at: 4 },
+      k20261201e3: { x: "체크한 일정", c: true, d: "2026-12-01", done: true, at: 5 },
+    },
+  },
+};
+t("오늘 할 일 한 장", () => {
+  const m = W.digest(doc, "2026-12-01");
+  assert.equal(m.title, "오늘 할 일 · 12월 1일 (화)");
+  assert.equal(m.body, ["👷 아빠 비번", "📅 10:30 산부인과 정기검진 (엄마)", "📅 장모님 방문", "☐ 출생신고 서류 챙기기 (밀린 일)", "☐ 기저귀 사기", "그 밖의 할 일 1개", "👶 영웅이 예정일까지 D-14"].join("\n"));
+  assert.equal(m.url, "./?go=todo");
+});
+t("근무: 손으로 바꾼 날과 끈 경우", () => {
+  assert.equal(W.shiftLabel({ a: "2026-11-29", o: { d20261202: "연차" } }, "2026-12-02"), "연차");
+  assert.equal(W.shiftLabel({ a: "2026-11-29" }, "2026-12-03"), "주간");
+  assert.equal(W.shiftLabel({ off: true }, "2026-12-03"), null);
+  assert.equal(W.shiftLabel(undefined, "2026-11-28"), "휴무");
+});
+t("접종·검진 날", () => {
+  assert.match(W.digest({}, "2026-12-15").body, /💉 B형간염 1차 \(예정일 기준\)/);
+  const b = W.digest({ birthDate: "2026-12-10" }, "2027-02-10").body;
+  assert.match(b, /💉 DTaP·폴리오·Hib·폐렴구균·로타 1차$/m);
+  assert.doesNotMatch(b, /예정일/);
+  assert.doesNotMatch(W.digest({ birthDate: "2026-12-10", vax: { dtap1: "2027-02-10", ipv1: "2027-02-10", hib1: "2027-02-10", pcv1: "2027-02-10", rv1: "skip" } }, "2027-02-10").body, /💉/);
+  assert.match(W.digest({ birthDate: "2026-12-10" }, "2026-12-24").body, /🩺 1차 영유아검진/);
+});
+t("많으면 7줄까지", () => {
+  const todo = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`t${i}`, { x: `일 ${i}`, d: "2027-01-05", at: i }]));
+  const b = W.digest({ birthDate: "2026-12-10", events: { shift: { off: true }, todo } }, "2027-01-05").body.split("\n");
+  assert.equal(b.length, 8); assert.equal(b[7], "…그리고 3개 더");
+});
+
+process.env.WOONG_FAMILY = "yw-test-0000-0000";
+const { slot } = await import("./morning-push.mjs");
+const at = s => new Date(s + ":00Z");
+t("보낼 시간", () => {
+  assert.equal(slot({ h: "07:00" }, at("2026-12-01T06:59")), null);
+  assert.equal(slot({ h: "07:00" }, at("2026-12-01T07:00")), "2026-12-01");
+  assert.equal(slot({ h: "07:00", sent: "2026-12-01" }, at("2026-12-01T07:15")), null);
+  assert.equal(slot({ h: "07:00", sent: "2026-11-30" }, at("2026-12-01T09:59")), "2026-12-01");
+  assert.equal(slot({ h: "07:00" }, at("2026-12-01T10:00")), null);
+  assert.equal(slot({}, at("2026-12-01T07:30")), "2026-12-01");          // 시간 없으면 07:00
+  assert.equal(slot({ h: "23:30" }, at("2026-12-02T00:45")), "2026-12-01"); // 자정 넘김 = 전날 회차
+  assert.equal(slot({ h: "23:30", sent: "2026-12-01" }, at("2026-12-02T01:00")), null);
+  assert.equal(slot({ h: "23:30" }, at("2026-12-02T02:30")), null);
+});
+console.log(`\n${n}개 모두 통과`);
