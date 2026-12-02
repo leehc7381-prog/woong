@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="woong-data.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -67,6 +68,7 @@ img { max-width: 100%; }
 .top-right { display: flex; gap: 6px; align-items: center; flex: none; }
 .top { flex-wrap: nowrap !important; }
 .logo { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.icon-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 50%; color: var(--muted); padding: 0; }
 .view { display: grid; gap: 16px; }
 .sec { display: grid; gap: 8px; }
@@ -139,6 +141,19 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos .cal { flex: none; font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
 .todoform input[type=text] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform { display: grid; gap: 12px; }
+.todoform .due { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); }
+.todoform .due .row { display: flex; gap: 8px; align-items: center; }
+.todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
+.todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
+.calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.todos .memo { font-size: .7rem; margin-left: 4px; vertical-align: 1px; }
+.todos .ci { font-size: .78rem; margin-right: 5px; vertical-align: 1px; }
+.todos a.tx { color: var(--ink); text-decoration: none; }
+.todoform textarea { width: 100%; box-sizing: border-box; min-height: 96px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .9rem; color: var(--ink); resize: vertical; }
+.todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
+.todos input[type=checkbox]:disabled { opacity: .35; }
+.todos .duec { flex: none; font-size: .7rem; color: var(--accent); border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; line-height: 1.5; }
+.todos button.tx { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .todo .ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todos { list-style: none; margin: 0; padding: 0; display: grid; }
 .todos li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid var(--line); min-width: 0; }
@@ -146,7 +161,8 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--accent); margin: 0; }
 .todos .tx { flex: 1; min-width: 0; font-size: .92rem; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 .todos li.done .tx { color: var(--muted); text-decoration: line-through; }
-.todos .del { flex: none; border: 0; background: none; color: var(--muted); font-size: .78rem; padding: 4px 6px; }
+.todos .del { flex: none; border: 0; background: none; color: var(--muted); font-size: 1.25rem; line-height: 1; width: 32px; height: 32px; margin-right: -6px; border-radius: 50%; }
+.todos .del:active { background: var(--surface-2); }
 .todos .delask { display: flex; gap: 4px; align-items: center; flex: none; }
 .todos .delask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
 .todos .delask .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
@@ -156,6 +172,12 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todos .okask { display: flex; gap: 4px; align-items: center; flex: none; }
 .todos .okask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
 .todos .okask .yes { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.pushdevs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pushdevs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 6px 12px; font-size: .86rem; min-height: 40px; }
+.pushdevs .del { flex: none; border: 0; background: none; color: var(--muted); font-size: .78rem; padding: 6px 8px; }
+.pushdevs .okask { display: flex; gap: 4px; flex: none; }
+.pushdevs .okask button { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--ink); background: none; font-size: .78rem; }
+.pushdevs .okask .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
 .todos li.asking { background: var(--accent-soft); border-radius: 10px; }
 .todos li.donetog { border-top: 1px dashed var(--line); padding: 6px 2px; }
 .todos li.donetog button { border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 4px 0; font-weight: 700; }
@@ -169,6 +191,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .mic { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--accent); display: grid; place-items: center; padding: 0; }
 .bot .mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
 @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+.bot .am .asks { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
+.bot .am .asks button { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
+.bot .am .asks input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -294,7 +319,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .saved-note { margin: 10px 0 0; font-size: .84rem; line-height: 1.5; padding: 8px 12px; border-radius: 12px; background: var(--yolk-soft); color: var(--ink); }
 .recform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .recform label { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); min-width: 0; }
+.recform input, .recform textarea { font: inherit; color: var(--ink); resize: vertical; }
 .recform input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.recform textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .recform .btn { grid-column: 1 / -1; }
 .recform .pick { grid-column: 1 / -1; display: grid; gap: 6px; font-size: .78rem; color: var(--muted); }
 .recform .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -483,6 +510,23 @@ button { cursor: pointer; }
 .scrim { position: fixed; inset: 0; background: rgba(10,20,17,.45); z-index: 30; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet-in { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 0; display: grid; gap: 14px; }
+#calDayCard { scroll-margin-top: 12px; }
+.ev.edit { cursor: pointer; }
+.ev .evmemo { display: block; font-size: .8rem; color: var(--ink); opacity: .85; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+.ev.editing { background: var(--accent-soft); border-radius: 8px; }
+.ev .evbtns { display: flex; gap: 2px; }
+.ev .evbtns button { padding: 4px 6px; }
+.evcolors { grid-column: 1 / -1; display: grid; gap: 8px; }
+.evpal, .evpv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.evpal .k, .evpv .k { width: 100%; font-size: .78rem; color: var(--muted); }
+.evpal button.auto { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: .78rem; height: 28px; }
+.evpal button.auto[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; background: var(--accent-soft); }
+.evpal .sw { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); padding: 0; }
+.evpal .sw[aria-pressed="true"], .evpal .sw.own.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.evpal .sw.own { position: relative; display: grid; place-items: center; color: var(--muted); font-size: 1rem; background: conic-gradient(#E8534A, #F2C744, #7BC67E, #3FA7D6, #8E6BD8, #E27BB3, #E8534A); color: #fff; font-weight: 700; overflow: hidden; }
+.evpal .sw.own input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.evprev { display: inline-block; font-size: .8rem; font-weight: 600; padding: 2px 10px; border-radius: 4px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.evprev.auto { background: color-mix(in srgb, var(--cc) 17%, transparent); }
 .sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: 0; background: var(--bg); padding-block: 4px; z-index: 1; }
 .sheet-h h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; }
 .x { border: 0; background: var(--surface-2); width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; }
@@ -514,6 +558,12 @@ button { cursor: pointer; }
 .check { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 .check.done span { text-decoration: line-through; color: var(--muted); }
+.checks .crow { display: flex; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding-right: 8px; }
+.checks .crow .check { flex: 1; min-width: 0; background: none; border: 0; }
+.checks .crow .check span { word-break: keep-all; overflow-wrap: anywhere; }
+.tohome { flex: none; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 5px 10px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.tohome.on { border-color: var(--line); color: var(--muted); background: none; font-weight: 400; }
+.checks .hint { margin: 0; font-size: .76rem; color: var(--muted); }
 .src a { color: var(--accent); word-break: break-all; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tags span { font-size: .78rem; color: var(--muted); }
@@ -555,7 +605,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
       <div class="ask-chips" id="botChips"></div>
       <form id="botForm" class="ask-row">
-        <textarea id="botIn" rows="1" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+        <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
         <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
         <button class="btn" id="botBtn" type="submit">보내기</button>
       </form>
@@ -566,9 +616,9 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="tsort" id="todoSortT" role="group" aria-label="오늘 할 일 정렬"></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
-    <section class="gcard todo" aria-label="할 일">
-      <div class="gcard-h"><h3>할 일 <small id="todoCount"></small></h3><button type="button" class="tadd" id="todoAdd">+ 추가</button></div>
-      <div class="tsort" id="todoSort" role="group" aria-label="할 일 정렬"></div>
+    <section class="gcard todo" aria-label="나중에 할 일">
+      <div class="gcard-h"><h3>나중에 할 일 <small id="todoCount"></small></h3><button type="button" class="tadd" id="todoAdd">+ 추가</button></div>
+      <div class="tsort" id="todoSort" role="group" aria-label="나중에 할 일 정렬"></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -582,7 +632,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
     </section>
-    <section class="gcard">
+    <section class="gcard" id="calDayCard">
       <div class="gcard-h"><h3 id="calDayTitle"></h3><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button></div>
       <div id="calShift"></div>
       <form id="evForm" class="recform" hidden></form>
@@ -601,6 +651,8 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
     </form>
     <div class="ask-out" id="askOut" hidden></div>
   </section>
+
+  <div id="setView" class="view" hidden></div>
 
   <div id="tipsView" class="view" hidden>
     <section class="cats" id="cats" aria-label="카테고리"></section>
@@ -758,7 +810,7 @@ function subsOf(id) {
   const extra = [...new Set(tips.filter(t => t.category === id).map(t => t.subcategory))].filter(s => s && !c.subs.includes(s));
   return [...c.subs, ...extra];
 }
-const DUE = new Date(2026, 11, 15);
+const DUE = (([y, m, d]) => new Date(y, m - 1, d))(WOONG.DUE.split("-").map(Number));
 const REGION = "광주광역시";
 function familyContext() {
   const t = new Date(), d = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - birth()) / 864e5);
@@ -943,13 +995,14 @@ function renderList() {
 }
 
 const growSub = () => location.hash === "#grow/health" ? "health" : location.hash === "#grow/vax" ? "vax" : "rec";
-function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : "home"; }
+function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
-  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"]]) $(id).hidden = v !== k;
+  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
-  if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday();
+  if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
+  $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
 
@@ -1155,6 +1208,7 @@ const ERR = {
   blocked: "제미나이가 이 자료는 정리할 수 없다고 했어요. 캡션이나 캡처로 다시 시도해 주세요.",
   bad_json: "제미나이 답을 읽지 못했어요. 한 번 더 눌러 주세요.",
   offline: "인터넷에 연결되어 있지 않아요.",
+  busy: "지금 제미나이 서버가 바빠서 답을 못 했어요(구글 쪽 문제). 1~2분 뒤에 다시 보내 주세요.",
 };
 
 async function runAI() {
@@ -1291,10 +1345,12 @@ function openDetail(id) {
       cb.addEventListener("change", async () => {
         const next = cl.map((x, j) => j === i ? { ...x, done: cb.checked } : x);
         cl = next; drawChecks(cl);
-        try { await ref.update({ checklist: next }); } catch { cb.checked = !cb.checked; }
+        try { await ref.update({ checklist: next }); todoFromTip(id, it.text, cb.checked); } catch { cb.checked = !cb.checked; }
       });
-      return el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text }));
-    }));
+      return el("div", { class: "crow" },
+        el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text })),
+        it.done ? null : homeTodoBtn(it.text, id));
+    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '나중에 할 일'에 들어가요." }));
   };
   drawChecks(t.checklist || []);
 
@@ -1495,7 +1551,8 @@ async function gfetch(path, opts = {}) {
       throw { code, message: m, retry, quota: ids.trim() };
     }
     if (r.status === 400 && /api key/i.test(m) || r.status === 401 || r.status === 403) throw { code: "bad_key", message: m };
-    throw { code: "api", message: m || `HTTP ${r.status}` };
+    // 500/503 ("The model is overloaded", "Internal error"): Google's side is busy, another model may still answer.
+    throw { code: r.status >= 500 ? "busy" : "api", status: r.status, message: m || `HTTP ${r.status}` };
   }
   return r;
 }
@@ -1544,7 +1601,7 @@ async function generate(body, opts = {}) {
   for (const m of open) {
     try { return await call(m); }
     catch (e) {
-      if (!rank[e?.code] && !(e?.code === "api" && /not found|not supported|unavailable|is not available/i.test(e.message || ""))) throw e;
+      if (!rank[e?.code] && e?.code !== "busy" && e?.code !== "upload" && !(e?.code === "api" && /not found|not supported|unavailable|is not available|overloaded/i.test(e.message || ""))) throw e;
       if (e.code === "quota_day" || e.code === "quota_zero") markUsedUp(key(m));
       tried.push({ m, ...e });
       // A per-minute limit on the model we usually use: wait it out once instead of burning other models.
@@ -1559,7 +1616,7 @@ async function generate(body, opts = {}) {
   const order = ["quota_zero", "quota_day", "rate_limited"];
   const last = tried[tried.length - 1] || { code: "quota_day" };
   // Report the reason that best explains the whole run: all "zero" -> setup issue; any day limit -> wait until reset.
-  const code = tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
+  const code = tried.every(x => x.code === "busy" || x.code === "upload" || x.code === "api") ? last.code : tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
   throw { code, message: tried.map(x => `${x.m}${x.again ? " (다시)" : ""}: ${x.message || x.code}${x.quota ? ` [${x.quota}]` : ""}`).join("\n"), tried };
 }
 
@@ -1610,14 +1667,23 @@ async function gemini(prompt, { video, youtube, images = [], onStage } = {}) {
   }
 }
 
-// ---------- Settings ----------
-function openSettings() {
+// ---------- Settings (page opened by the gear button, #set) ----------
+let setFrom = "";   // where the gear goes back to
+function openSettings() { closeSheet(); if (curView() === "set") renderSettings(); else { setFrom = location.hash; location.hash = "#set"; } }
+// The page can open before the family doc arrives (app opened on #set); it draws itself again once, when the data first comes in.
+let setDrawnWithFam = false;
+function renderSettings() {
+  setDrawnWithFam = !!fam && pushReady;
+  $("#setView").replaceChildren(el("div", { class: "grow-h" }, el("h2", { text: "설정" })), settingsBody());
+}
+function settingsBody() {
   const keyIn = el("input", { id: "keyIn", type: "password", autocomplete: "off", placeholder: "AIza로 시작하는 키", value: getKey() });
   const shareChk = el("input", { type: "checkbox", id: "shareKey", checked: !!fam });
   const st = el("div", { class: "status", id: "aiStatus", hidden: true });
   const importIn = el("input", { type: "file", id: "importIn", accept: "application/json,.json", hidden: true, onchange: e => importBackup(e.target.files?.[0]) });
   const code = lsGet(LS.family);
   const body = el("div", { style: "display:grid;gap:16px" },
+    pushBlock(),
     el("div", { class: "blk" },
       el("h4", { text: "가족 공유" }),
       fam ? el("div", { class: "field" },
@@ -1702,7 +1768,7 @@ function openSettings() {
         el("button", { class: "btn ghost", text: "백업 파일 저장", onclick: exportBackup }),
         el("button", { class: "btn ghost", text: "백업 불러오기", onclick: () => importIn.click() })),
       importIn));
-  openSheet("설정", body);
+  return body;
 }
 
 async function exportBackup() {
@@ -1795,7 +1861,11 @@ async function joinFamily(code, isNew) {
     const ref = firebase.firestore().doc(`families/${code}`);
     if (!isNew) { const s = await ref.get(); if (!s.exists) { setStatus("이 코드로 만든 가족이 없어요. 코드를 다시 확인해 주세요.", true); return; } }
     else await ref.set({ createdAt: Date.now() }, { merge: true });
+    // Moving to another family: stop this phone's notifications from the old one. The new family starts with them off.
+    const hadPush = !!(fam && pushId() && lsGet(LS.family) !== code);
+    if (hadPush) { try { await pushDisable(); } catch {} pushKey = null; pushSubs = {}; }
     lsSet(LS.family, code);
+    if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 오른쪽 위 설정(톱니)에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
     closeSheet();
     startFamily(code, isNew);
   } catch (e) { setStatus("연결하지 못했어요. 인터넷 연결을 확인해 주세요." + (e?.message ? ` (${e.message})` : ""), true); }
@@ -2825,38 +2895,9 @@ function renderHealth(ageDays, born) {
 
 // ---------- 예방접종 체크 (family doc: vax.<doseId> = "YYYY-MM-DD" | "skip") ----------
 // 질병관리청 표준예방접종일정(어린이) + 많이 맞는 선택 접종. Calendar groups national doses by day.
-const VAC = {
-  bcg: ["BCG", "결핵 (BCG)"], hepb: ["B형간염", "B형간염 (HepB)"], dtap: ["DTaP", "디프테리아·파상풍·백일해 (DTaP)"], ipv: ["폴리오", "폴리오 (IPV)"],
-  hib: ["Hib", "b형 헤모필루스 인플루엔자 (Hib)"], pcv: ["폐렴구균", "폐렴구균 (PCV)"], rv: ["로타", "로타바이러스 (RV)"], flu: ["독감", "인플루엔자 (독감)"],
-  mmr: ["MMR", "홍역·유행성이하선염·풍진 (MMR)"], var: ["수두", "수두 (VAR)"], hepa: ["A형간염", "A형간염 (HepA)"], je: ["일본뇌염", "일본뇌염 (JE)"], men: ["수막구균", "수막구균 (MenACWY)"],
-};
+const VAC = WOONG.VAC;
 // [id, vaccine, dose (0 = one time), from [months, days], to [months, days], n national | c national, only for some | o optional (paid), note, calendar day]
-const VDOSES = [
-  ["hepb1", "hepb", 1, [0, 0], [0, 1], "n", "태어나고 24시간 안에, 보통 분만한 병원에서 맞아요. 엄마가 B형간염 양성이면 12시간 안에 면역글로불린도 같이 맞아요."],
-  ["bcg1", "bcg", 0, [0, 0], [0, 28], "n", "생후 4주 안에. 피내용(주사)은 무료예요. 경피용(도장식)은 유료로 고를 수 있어요.", [0, 7]],
-  ["hepb2", "hepb", 2, [1, 0], [2, 0], "n", "생후 1개월"],
-  ["dtap1", "dtap", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["ipv1", "ipv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
-  ["hib1", "hib", 1, [2, 0], [3, 0], "n", "생후 2개월"], ["pcv1", "pcv", 1, [2, 0], [3, 0], "n", "생후 2개월"],
-  ["rv1", "rv", 1, [2, 0], [3, 0], "n", "생후 2개월. 1차는 생후 15주 전에 맞아야 해요. 로타릭스는 2번, 로타텍은 3번 먹는 백신이에요."],
-  ["men1", "men", 0, [2, 0], [24, 0], "o", "유료 선택 접종이에요. 제품에 따라 생후 2개월부터 여러 번 맞아요. 맞을지 소아과와 상의해 보세요."],
-  ["dtap2", "dtap", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["ipv2", "ipv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
-  ["hib2", "hib", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["pcv2", "pcv", 2, [4, 0], [5, 0], "n", "생후 4개월"], ["rv2", "rv", 2, [4, 0], [5, 0], "n", "생후 4개월"],
-  ["dtap3", "dtap", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["hib3", "hib", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["pcv3", "pcv", 3, [6, 0], [7, 0], "n", "생후 6개월"],
-  ["hepb3", "hepb", 3, [6, 0], [7, 0], "n", "생후 6개월"], ["ipv3", "ipv", 3, [6, 0], [19, 0], "n", "생후 6~18개월"],
-  ["rv3", "rv", 3, [6, 0], [7, 0], "c", "로타텍(3회)을 맞는 경우만이에요. 로타릭스(2회)였으면 '해당 없음'을 눌러 주세요."],
-  ["flu1", "flu", 1, [6, 0], [12, 0], "n", "생후 6개월부터 매년 가을에 맞아요. 처음 맞는 해는 4주 간격으로 2번이에요."],
-  ["flu2", "flu", 2, [6, 28], [12, 28], "n", "처음 맞는 해 2번째, 1차 4주 뒤"],
-  ["mmr1", "mmr", 1, [12, 0], [16, 0], "n", "생후 12~15개월"], ["var1", "var", 0, [12, 0], [16, 0], "n", "생후 12~15개월"],
-  ["hib4", "hib", 4, [12, 0], [16, 0], "n", "생후 12~15개월"], ["pcv4", "pcv", 4, [12, 0], [16, 0], "n", "생후 12~15개월"],
-  ["hepa1", "hepa", 1, [12, 0], [24, 0], "n", "생후 12~23개월"],
-  ["je1", "je", 1, [12, 0], [24, 0], "n", "생후 12~23개월. 불활성화 백신(5번)이나 생백신(2번) 중 하나로 맞아요."],
-  ["je2", "je", 2, [13, 0], [36, 0], "n", "불활성화: 1차 7~30일 뒤 · 생백신: 1차 12개월 뒤"],
-  ["dtap4", "dtap", 4, [15, 0], [19, 0], "n", "생후 15~18개월"],
-  ["hepa2", "hepa", 2, [18, 0], [36, 0], "n", "1차 6~12개월 뒤"],
-  ["je3", "je", 3, [24, 0], [36, 0], "c", "불활성화 백신만, 2차 12개월 뒤. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
-  ["dtap5", "dtap", 5, [48, 0], [84, 0], "n", "만 4~6세"], ["ipv4", "ipv", 4, [48, 0], [84, 0], "n", "만 4~6세"], ["mmr2", "mmr", 2, [48, 0], [84, 0], "n", "만 4~6세"],
-  ["je4", "je", 4, [72, 0], [84, 0], "c", "불활성화 백신만, 만 6세. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
-].map(([id, v, n, from, to, kind, note, cal]) => ({ id, v, n, from, to, kind, note, cal: cal || from }));
+const VDOSES = WOONG.VDOSES.map(([id, v, n, from, to, kind, note, cal]) => ({ id, v, n, from, to, kind, note, cal: cal || from }));
 const VDOSE = Object.fromEntries(VDOSES.map(d => [d.id, d]));
 // Older app versions checked whole visits (v2 = everything at 2 months). Spread them onto the doses.
 const VAX_OLD = { v0: ["hepb1"], v0b: ["bcg1"], v1: ["hepb2"], v2: ["dtap1", "ipv1", "hib1", "pcv1", "rv1"], v4: ["dtap2", "ipv2", "hib2", "pcv2", "rv2"],
@@ -2970,26 +3011,39 @@ function setupGrow() {
 // ---------- Calendar (family doc: events.<id>, vax.<group>) ----------
 const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: ["아빠", "--c-docs"], baby: ["영웅이", "--c-feed"] };
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
-const CHECK_EV = [["c1", 0, 14, "1차 영유아검진", "생후 14~35일"], ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월"], ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월"], ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월"]];
-let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null;
+const CHECK_EV = WOONG.CHECK_EV;
+let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null, evEditId = null;
+// After tapping a date, slide down to that day's card unless it is already fully on screen.
+function showCalDay() {
+  const card = $("#calDayCard"); if (!card) return;
+  requestAnimationFrame(() => { const r = card.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) card.scrollIntoView({ block: "start", behavior: "smooth" }); });
+}
+const HEX = /^#[0-9a-f]{6}$/i;
+// Colors picked for an event. Without a text color, black or white is chosen so it stays readable on the background.
+const EV_BG = ["#E8534A", "#F28C38", "#F2C744", "#7BC67E", "#2E9C7A", "#3FA7D6", "#4A6FD8", "#8E6BD8", "#E27BB3", "#8A6D3B", "#6B7280", "#222222"];
+const EV_FG = ["#FFFFFF", "#111111", "#C0302A", "#1D4ED8", "#15803D", "#7C3AED"];
+function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+const evFg = e => e.fg || (e.bg ? (hexLight(e.bg) > .4 ? "#111111" : "#FFFFFF") : "");
+// Inline style for an event chip / dot: its own colors when picked, else the who color.
+const evStyle = (e, chip) => `--cc: ${e.bg || `var(${WHO_EV[e.who][1]})`}` + (chip && e.bg ? `; background: ${e.bg}` : "") + (chip && (e.bg || e.fg) ? `; color: ${evFg(e)}` : "");
 const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
 const parseYmd = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
 function readEvents(x) {
   const out = {};
   for (const [id, e] of Object.entries(x && typeof x === "object" ? x : {}))
-    if (e && ymdOk(e.d) && str(e.title, 60)) { out[id] = { d: e.d, t: /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "", title: str(e.title, 60), who: WHO_EV[e.who] ? e.who : "all" }; if (ymdOk(e.d2) && e.d2 > e.d) out[id].d2 = e.d2; }
+    if (e && ymdOk(e.d) && str(e.title, 60)) { out[id] = { d: e.d, t: /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "", title: str(e.title, 60), who: WHO_EV[e.who] ? e.who : "all" }; if (ymdOk(e.d2) && e.d2 > e.d) out[id].d2 = e.d2; if (HEX.test(e.bg || "")) out[id].bg = e.bg; if (HEX.test(e.fg || "")) out[id].fg = e.fg; if (str(e.m, 500)) out[id].m = str(e.m, 500); }
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
 // Kept inside the events map as events.shift = { a: a 주간 date, off, o: { dYYYYMMDD: label } }, so the security rules stay the same.
 // readEvents skips it because it has no date or title.
-const SHIFT_CYCLE = ["주간", "야간", "비번", "휴무"];
+const SHIFT_CYCLE = WOONG.SHIFT_CYCLE;
 const SHIFT_PICK = ["주간", "야간", "비번", "휴무", "연차", "초)주간", "초)야간", "지정근무", "병가", "휴가"];
-const SHIFT_ANCHOR = "2026-11-29";
+const SHIFT_ANCHOR = WOONG.SHIFT_ANCHOR;
 let shift = { a: SHIFT_ANCHOR, off: false, o: {} }, shiftPickOpen = false;
 const shKey = ds => "d" + ds.replace(/-/g, "");
 function readShift(x) {
@@ -3056,6 +3110,7 @@ async function evSave(id, e) {
   try { if (fam) await fam.update({ [`events.${id}`]: e }); else saveLocalEvents(); } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 async function evDelete(id) {
+  if (evEditId === id) evForm(null, false);
   delete events[id]; renderCal(); renderToday();
   try { if (fam) await fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete() }); else saveLocalEvents(); }
   catch { showBanner("일정을 지우지 못했어요. 인터넷 연결을 확인해 주세요."); }
@@ -3088,21 +3143,46 @@ const evsOn = (list, ds) => list.filter(e => evOverlaps(e, ds, ds)).sort((a, b) 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
 
-function evForm(ds, show) {
+// id = an existing event to change; without it a new event is added on ds.
+function evForm(ds, show, id) {
   const f = $("#evForm");
-  if (!show) { f.hidden = true; f.replaceChildren(); return; }
-  let who = "all";
+  if (!show) { f.hidden = true; f.replaceChildren(); evEditId = null; return; }
+  const old = id && events[id] ? events[id] : null; evEditId = old ? id : null;
+  if (old) ds = old.d;
+  let who = old ? old.who : "all", bg = old?.bg || "", fg = old?.fg || "";
   const seg = el("div", { class: "seg", role: "group", "aria-label": "누구 일정" });
   const drawSeg = () => seg.replaceChildren(...Object.entries(WHO_EV).map(([k, [n]]) => el("button", { type: "button", "aria-pressed": String(who === k), text: n, onclick: () => { who = k; drawSeg(); } })));
   drawSeg();
+  // Color pickers: a row of swatches, "기본" (who color / automatic text), and "직접" for any color.
+  const prev = el("span", { class: "evprev" });
+  const drawPrev = () => { const e = { who, bg, fg, title: "" }; prev.style.cssText = evStyle(e, true); prev.textContent = str($("#evTitle")?.value, 60) || "미리보기"; prev.classList.toggle("auto", !bg); };
+  const pal = (label, list, get, set) => {
+    const row = el("div", { class: "evpal", role: "group", "aria-label": label });
+    const draw = () => {
+      const cur = get(), custom = cur && !list.includes(cur.toUpperCase());
+      const pick = el("input", { type: "color", value: cur || list[0], "aria-label": label + " 직접 고르기" });
+      pick.addEventListener("input", () => { set(pick.value.toUpperCase()); drawPrev(); });
+      pick.addEventListener("change", draw);
+      row.replaceChildren(el("span", { class: "k", text: label }),
+        el("button", { type: "button", class: "auto", "aria-pressed": String(!cur), text: "기본", onclick: () => { set(""); draw(); drawPrev(); } }),
+        ...list.map(c => el("button", { type: "button", class: "sw", style: `background:${c}`, "aria-pressed": String(cur.toUpperCase() === c), "aria-label": c, onclick: () => { set(c); draw(); drawPrev(); } })),
+        el("label", { class: "sw own" + (custom ? " on" : ""), style: custom ? `background:${cur}` : "", title: "직접 고르기" }, pick, custom ? "" : "+"));
+    };
+    draw(); return row;
+  };
   f.replaceChildren(
-    el("label", { style: "grid-column: 1 / -1" }, "무슨 일정", el("input", { id: "evTitle", required: true, maxlength: "60", placeholder: "예: 산부인과 정기검진" })),
+    el("label", { style: "grid-column: 1 / -1" }, "무슨 일정", el("input", { id: "evTitle", required: true, maxlength: "60", placeholder: "예: 산부인과 정기검진", value: old ? old.title : "" })),
     el("label", {}, "시작일", el("input", { type: "date", id: "evDate", value: ds, required: true })),
-    el("label", { id: "evEndL", class: "lock" }, "마감일", el("input", { type: "date", id: "evEnd", value: ds, disabled: true })),
-    el("label", { class: "oneday" }, el("input", { type: "checkbox", id: "evOne", checked: true }), "하루 일정 (시작일만)"),
-    el("label", { style: "grid-column: 1 / -1" }, "시간 (선택)", el("input", { type: "time", id: "evTime" })),
-    seg, el("button", { class: "btn", type: "submit", text: "일정 저장" }));
+    el("label", { id: "evEndL", class: "lock" }, "마감일", el("input", { type: "date", id: "evEnd", value: old?.d2 || ds, disabled: true })),
+    el("label", { class: "oneday" }, el("input", { type: "checkbox", id: "evOne", checked: !old?.d2 }), "하루 일정 (시작일만)"),
+    el("label", { style: "grid-column: 1 / -1" }, "시간 (선택)", el("input", { type: "time", id: "evTime", value: old?.t || "" })),
+    el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
+    seg,
+    el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
+    old ? el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: "수정 저장" }))
+      : el("button", { class: "btn", type: "submit", text: "일정 저장" }));
   f.hidden = false;
+  $("#evTitle").addEventListener("input", drawPrev); drawPrev();
   const start = $("#evDate"), end = $("#evEnd"), one = $("#evOne");
   const addDay = (v, n) => { const x = parseYmd(v); x.setDate(x.getDate() + n); return ymd(x); };
   const sync = () => {
@@ -3112,14 +3192,16 @@ function evForm(ds, show) {
   one.addEventListener("change", () => { sync(); if (!one.checked) end.focus(); });
   start.addEventListener("change", sync);
   end.addEventListener("change", () => { if (ymdOk(end.value) && end.value <= start.value) { one.checked = true; sync(); } });
+  sync();
   f.onsubmit = e => {
     e.preventDefault();
-    const title = str($("#evTitle").value, 60), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
+    const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
-    evSave("e" + Date.now().toString(36), { d, ...(d2 ? { d2 } : {}), t: $("#evTime").value || "", title, who });
+    const saveId = evEditId || "e" + Date.now().toString(36), t = $("#evTime").value || "";
     calSel = d; evForm(null, false);
+    evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
   };
-  $("#evTitle").focus();
+  if (old) f.scrollIntoView({ block: "nearest", behavior: "smooth" }); else $("#evTitle").focus();
 }
 
 function renderCal() {
@@ -3136,10 +3218,10 @@ function renderCal() {
       if (i >= 35 && d.getMonth() !== m) break;
       const es = evsOn(list, ds), sh = shiftOn(ds), max = sh ? 3 : 4;
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
-        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); } },
+        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${sh.work ? "work" : "rest"}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
-        ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: `--cc: var(${WHO_EV[e.who][1]})`,
+        ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
           text: !e.d2 || ds === e.d || d.getDay() === 0 || d.getDate() === 1 ? e.title.replace(/^(💉|🩺) /, "") : "\u00a0" })),
         es.length > max ? el("span", { class: "cc more", text: `+${es.length - max + 1}` }) : null));
     }
@@ -3150,10 +3232,10 @@ function renderCal() {
     const rows = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
-      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); } },
+      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, style: "font-size:.72rem;padding:0 8px", text: "아빠 " + sh.l })) : null,
-          ...(es.length ? es.map(e => el("span", { style: `--cc: var(${WHO_EV[e.who][1]})` }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
+          ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
     }
     grid.replaceChildren(el("div", { class: "cal-w" }, rows));
   }
@@ -3170,13 +3252,15 @@ function renderCal() {
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
         fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
   $("#calDayTitle").textContent = fmtDay(sd) + (calSel === todayS ? " · 오늘" : "");
-  $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : ""), style: `--cc: var(${WHO_EV[e.who][1]})` },
+  $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
+    ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
     el("span", { class: "tm", text: e.d2 ? (calSel === e.d && e.t ? e.t : "종일") : e.t || "하루" }),
-    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
+    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), e.m ? el("span", { class: "evmemo", text: "📝 " + e.m }) : null, el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
     e.vax ? el("button", { type: "button", text: e.done ? "완료 취소" : "완료", disabled: !e.done && e.d > todayS, title: !e.done && e.d > todayS ? "그날이 되면 체크할 수 있어요" : null, onclick: () => vaxToggle(e.id) })
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
-      : el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } }))) : [el("p", { class: "note", text: "일정이 없어요." })]));
+      : el("span", { class: "evbtns" }, el("button", { type: "button", "aria-label": `${e.title} 고치기`, text: "고치기", onclick: () => { evDelAsk = null; evForm(null, true, e.id); renderCal(); } }),
+          el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } })))) : [el("p", { class: "note", text: "일정이 없어요." })]));
 }
 function setupCal() {
   document.querySelectorAll("#calView .seg.mini button").forEach(b => b.addEventListener("click", () => { calMode = b.dataset.m; calCursor = calSel ? parseYmd(calSel) : today0(); renderCal(); }));
@@ -3202,8 +3286,8 @@ function setupCal() {
 let todos = {}, todoDelAsk = null, todoOkAsk = null;
 // Finished items hide under a "끝낸 일 N개 보기" row; whether it is open is remembered on this phone only.
 const todoOpen = { T: false, L: false };
-// How each list is sorted on this phone: time (added order), name (가나다), hand (dragged order, shared via o).
-const TODO_SORT = [["time", "시간순"], ["name", "이름순"], ["hand", "직접"]];
+// How each list is sorted on this phone: time (added order), due (마감일 first, none last), name (가나다), hand (dragged order, shared via o).
+const TODO_SORT = [["time", "시간순"], ["due", "마감순"], ["name", "이름순"], ["hand", "직접"]];
 const todoSort = { T: "time", L: "time" };
 try { const x = JSON.parse(lsGet("yw.todoSort") || "{}"); for (const k of ["T", "L"]) if (TODO_SORT.some(([m]) => m === x[k])) todoSort[k] = x[k]; } catch {}
 function readTodos(x) {
@@ -3215,6 +3299,8 @@ function readTodos(x) {
     if (ymdOk(t.dt)) out[id].dt = t.dt;
     if (t.c === true) out[id].c = true;
     if (Number.isFinite(t.o)) out[id].o = t.o;
+    if (str(t.m, 500)) out[id].m = str(t.m, 500);
+    if (typeof t.tp === "string" && /^[\w-]{1,100}$/.test(t.tp)) out[id].tp = t.tp;
   }
   return out;
 }
@@ -3227,22 +3313,64 @@ async function todoWriteMany(ids) {
   try { if (fam) await fam.update(Object.fromEntries(ids.map(id => [`events.todo.${id}`, todos[id] || firebase.firestore.FieldValue.delete()]))); else saveLocalEvents(); }
   catch { showBanner("할 일을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function todoAdd(x, today) {
+// due = 마감일 (YYYY-MM-DD). It is stored as d, so the item sits in 할 일 until that day and then moves to 오늘 할 일 by itself.
+function todoAdd(x, today, tp, due) {
   x = str(x, 80); if (!x) return null;
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0());
+  todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
+  if (tp) todos[id].tp = tp;
+  if (today && ymdOk(due) && due < todos[id].d) todos[id].d = due;   // a 마감일 already passed: 오늘 할 일, marked 밀린 일 from that day
   renderTodos(); todoWrite(id); return id;
 }
 function todoSet(id, patch) {
   if (!todos[id]) return; Object.assign(todos[id], patch);
   if (todos[id].done) todos[id].dt = ymd(today0()); else delete todos[id].dt;
   renderTodos(); todoWrite(id);
+  if ("done" in patch && !todos[id].c) tipCheckSync(todos[id], todos[id].done);
+}
+// A home to-do that came from a tip (tp = tip id) ticks or unticks the same line in that tip.
+// Older ones without tp match a tip only when exactly one tip has that line.
+async function tipCheckSync(v, done) {
+  const has = t => (t.checklist || []).some(c => str(c.text, 80) === v.x && !!c.done !== done);
+  let t = v.tp ? tips.find(x => x.id === v.tp) : null;
+  if (!t && !v.tp) { const m = tips.filter(has); if (m.length === 1) t = m[0]; }
+  if (!t || !has(t) || !tipsCol) return;
+  const next = t.checklist.map(c => str(c.text, 80) === v.x ? { ...c, done } : c);
+  try { await tipsCol.doc(t.id).update({ checklist: next }); } catch { showBanner("꿀팁 체크를 맞추지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+// The other way: ticking a line inside a tip ticks its home to-do too (unticking brings it back).
+function todoFromTip(tipId, text, done) {
+  const x = str(text, 80), ids = Object.keys(todos).filter(id => !todos[id].c && todos[id].x === x && !!todos[id].done !== done);
+  const id = ids.find(i => todos[i].tp === tipId) || (done ? ids.find(i => !todos[i].tp) : null);
+  if (!id) return;
+  Object.assign(todos[id], { done }); if (done) todos[id].dt = ymd(today0()); else delete todos[id].dt;
+  renderTodos(); todoWrite(id);
 }
 function todoDel(id) { delete todos[id]; renderTodos(); todoWrite(id); }
+// A tip's to-do can be copied onto the home "할 일" list. Same text that is still open on home counts as already added.
+function todoOpenId(text) {
+  const x = str(text, 80);
+  return Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].x === x) || null;
+}
+function homeTodoBtn(text, tipId) {
+  const b = el("button", { type: "button", class: "tohome" });
+  const paint = () => {
+    const on = !!todoOpenId(text);
+    b.className = "tohome" + (on ? " on" : "");
+    b.textContent = on ? "홈에 있음 ✓" : "＋홈";
+    b.disabled = on;
+    b.setAttribute("aria-label", on ? `${text}: 이미 홈 할 일에 있어요` : `${text}: 홈 할 일에 넣기`);
+  };
+  b.onclick = () => {
+    if (!todoOpenId(text)) todoAdd(text, false, tipId);
+    paint();
+  };
+  paint(); return b;
+}
 // What each card shows. 오늘: dated items not yet done, plus ones finished today. 할 일: undated items, done ones last.
 function todoLists() {
   const t = ymd(today0()), all = Object.entries(todos).filter(([, v]) => !v.c).map(([id, v]) => ({ id, ...v }));
-  const by = mode => (a, b) => (a.done - b.done) || (mode === "name" ? a.x.localeCompare(b.x, "ko") : mode === "hand" ? (a.o ?? a.at) - (b.o ?? b.at) : 0) || (a.at - b.at);
+  const by = mode => (a, b) => (a.done - b.done) || (mode === "due" ? (a.d || "9999").localeCompare(b.d || "9999") : mode === "name" ? a.x.localeCompare(b.x, "ko") : mode === "hand" ? (a.o ?? a.at) - (b.o ?? b.at) : 0) || (a.at - b.at);
   return {
     today: all.filter(v => v.d && v.d <= t && !v.done).sort(by(todoSort.T)),
     later: all.filter(v => (!v.d || v.d > t) && !v.done).sort(by(todoSort.L)),
@@ -3253,17 +3381,27 @@ function todoLists() {
 }
 // Today's calendar events show on top of 오늘 할 일. They come from the calendar each day, so tomorrow they are gone by themselves.
 // Checking one stores a small mark { c: true, d: today, done } in todos; vaccines and checkups use their real done mark instead.
-const calMarkId = e => ("k" + ymd(today0()).replace(/-/g, "") + String(e.id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
+// The mark is keyed by the day the event is done on: today, or its start day when it is still ahead (내일 items),
+// so a check made the day before is still there when the event moves up to 오늘 할 일.
+const calMarkDay = e => { const t = ymd(today0()); return e.d > t ? e.d : t; };
+const calMarkId = e => ("k" + calMarkDay(e).replace(/-/g, "") + String(e.id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
 function todayCalItems() {
   const t = ymd(today0());
   return allEvents().filter(e => evOverlaps(e, t, t) && (!e.vax || e.d === t))
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax ? !!e.done : !!todos[calMarkId(e)]?.done }));
 }
+// Events that start tomorrow show at the top of 나중에 할 일 with a 내일 badge. At midnight they become today's and move up by themselves.
+function tomorrowCalItems() {
+  const t0 = today0(), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  return allEvents().filter(e => e.d === tm)
+    .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
+    .map(e => ({ e, done: e.vax ? !!e.done : !!todos[calMarkId(e)]?.done, soon: true }));
+}
 async function calCheck(e, on) {
   if (e.vax) { if (!!e.done !== on) vaxToggle(e.id); return; }
   const id = calMarkId(e), t = ymd(today0());
-  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: t, done: true, dt: t, at: Date.now() }; else delete todos[id];
+  if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: calMarkDay(e), done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
 // Ticking a box first asks "다 했어요?" on the row so a stray tap does nothing; un-ticking a finished one is instant.
@@ -3272,12 +3410,54 @@ function todoOkRow(key, name, onYes) {
     el("button", { type: "button", class: "yes", "aria-label": `${name} 다 했어요`, text: "완료", onclick: () => { todoOkAsk = null; onYes(); } }),
     el("button", { type: "button", text: "취소", onclick: () => { todoOkAsk = null; renderTodos(); } }));
 }
-function calItem({ e, done }) {
+// A calendar event's memo, opened from 오늘 할 일. It is changed in the calendar, so both stay the same.
+function calMemoSheet(e) {
+  openSheet(e.title, el("div", { class: "todoform" }, el("span", { class: "lbl", text: "메모" }), el("p", { class: "calmemo", text: e.m }),
+    el("button", { type: "button", class: "btn ghost", text: "캘린더에서 고치기", onclick: () => { closeSheet(); calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, e.id); renderCal(); }, 80); } })));
+}
+// Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
+// Vaccines and checkups are made from the birthday, so they can only be ticked.
+function calItem({ e, done, soon }) {
   const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
-  return el("li", { class: done ? "done" : asking ? "asking" : "" }, cb, el("span", { class: "tx", text: asking ? `${name} 다 했어요?` : name }),
-    asking ? todoOkRow(key, e.title, () => calCheck(e, true)) : el("a", { class: "cal", href: "#cal", text: "캘린더" }));
+  if (asking) return el("li", { class: "asking" }, cb, el("span", { class: "tx", text: `${name} 다 했어요?` }), todoOkRow(key, e.title, () => calCheck(e, true)));
+  const own = !e.vax && !!events[e.id], label = txBody(name, !done && e.m, true);
+  return el("li", { class: done ? "done" : "" }, cb,
+    own || e.m ? el("button", { type: "button", class: "tx", "aria-label": `캘린더 일정 ${e.title} ${own ? "고치기" : "메모 보기"}`, onclick: () => own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
+      : el("a", { class: "tx", href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
+    soon ? el("span", { class: "duec", title: "내일 일정이에요. 내일 오늘 할 일로 옮겨져요", text: "내일" }) : null,
+    !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
+        el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } evDelete(e.id); } }),
+        el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
+      : el("button", { type: "button", class: "del", "aria-label": `${e.title} 지우기`, text: "×", onclick: () => { todoDelAsk = key; todoOkAsk = null; renderTodos(); } }));
+}
+// A row's title: 📅 in front for calendar events, a small 📝 right after the words when there is a memo.
+function txBody(text, memo, cal) {
+  return [cal ? el("span", { class: "ci", "aria-hidden": "true", text: "📅" }) : null, text,
+    memo ? el("span", { class: "memo", title: memo, "aria-hidden": "true", text: "📝" }) : null].filter(Boolean);
+}
+// The same kind of sheet as a to-do, for a calendar event: name, memo, day, time. Saving changes the calendar event.
+function calEditSheet(id) {
+  const v = events[id]; if (!v) return;
+  const inp = el("textarea", { rows: "2", maxlength: "60", "aria-label": "일정 이름", style: "min-height:0" }); inp.value = v.title;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 준비물, 주소, 물어볼 것", "aria-label": "메모" }); memo.value = v.m || "";
+  const date = el("input", { type: "date", "aria-label": "날짜", value: v.d, required: true }), time = el("input", { type: "time", "aria-label": "시간", value: v.t || "" });
+  const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo,
+    el("div", { class: "due" }, el("span", { text: v.d2 ? `날짜 (여러 날 일정이라 ${Math.round((parseYmd(v.d2) - parseYmd(v.d)) / 864e5) + 1}일 그대로 같이 옮겨져요)` : "날짜 · 시간 (캘린더에서도 같이 바뀌어요)" }), el("div", { class: "row" }, date, time)),
+    el("button", { class: "btn", type: "submit", text: "저장" }),
+    el("button", { type: "button", class: "btn ghost", text: "캘린더에서 더 고치기 (색·누구·여러 날)", onclick: () => { closeSheet(); calSel = v.d; calCursor = parseYmd(v.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, id); renderCal(); }, 80); } }));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const title = str(inp.value.replace(/\s*\n+\s*/g, " "), 60), d = date.value; if (!title || !ymdOk(d)) { (title ? date : inp).focus(); return; }
+    const cur = events[id]; if (!cur) { closeSheet(); return; }
+    const n = { ...cur, d, t: time.value || "", title }, m = str(memo.value, 500);
+    if (m) n.m = m; else delete n.m;
+    if (cur.d2) { const x = parseYmd(cur.d2); x.setDate(x.getDate() + Math.round((parseYmd(d) - parseYmd(cur.d)) / 864e5)); n.d2 = ymd(x); }
+    closeSheet(); evSave(id, n);
+  };
+  openSheet("캘린더 일정", f);
 }
 function todoItem(v, hand) {
   const asking = todoOkAsk === v.id;
@@ -3288,14 +3468,17 @@ function todoItem(v, hand) {
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
   if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, el("span", { class: "tx", text: `${v.x} 다 했어요?` }), todoOkRow(v.id, v.x, () => todoSet(v.id, { done: true })));
+  const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
-    old ? el("span", { class: "late", title: `${md(v.d)}부터 못 끝낸 일`, "aria-label": `${md(v.d)}부터 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
-    el("span", { class: "tx", text: v.x }),
+    v.done ? el("span", { class: "tx", text: v.x })
+      : el("button", { type: "button", class: "tx", "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...txBody(v.x, v.m)),
+    old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
+    future ? el("span", { class: "duec", title: `${md(v.d)} 마감 · 그날 오늘 할 일로 옮겨져요`, "aria-label": `${md(v.d)} 마감`, text: v.d === tmr ? "내일" : md(v.d) }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
-      : el("button", { type: "button", class: "del", "aria-label": `${v.x} 지우기`, text: "지우기", onclick: () => { todoDelAsk = v.id; renderTodos(); } }));
+      : el("button", { type: "button", class: "del", "aria-label": `${v.x} 지우기`, text: "×", onclick: () => { todoDelAsk = v.id; renderTodos(); } }));
 }
 // Drag by the ⠿ handle (mouse or finger). Rows move live; on release the list's order is saved as o = 0, 1, 2… for everyone.
 let todoDragging = false;
@@ -3326,8 +3509,8 @@ function todoDragStart(e, id) {
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
-  const L = todoLists(), cal = todayCalItems();
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "할 일이 없어요.", [], L.laterDone]]) {
+  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems();
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", cal.filter(c => !c.done), [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", soon.filter(c => !c.done), [...soon.filter(c => c.done), ...L.laterDone]]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.e ? calItem(x) : todoItem(x, false);
@@ -3337,7 +3520,7 @@ function renderTodos() {
       ...(open ? doneList.map(item) : []),
       ...(open && k === "L" ? [el("li", { class: "clrdone" }, todoDelAsk === "done:L"
         ? el("span", { class: "delask" }, el("span", { class: "tx", text: `끝낸 일 ${nDone}개를 지울까요?` }),
-            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
+            el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.filter(v => !v.e).map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
             el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     $(k === "T" ? "#todoSortT" : "#todoSort").replaceChildren(...TODO_SORT.map(([m, nm]) => el("button", { type: "button", "aria-pressed": String(todoSort[k] === m), text: nm,
@@ -3347,8 +3530,180 @@ function renderTodos() {
 function todoListText() {
   const L = todoLists(), f = l => l.filter(v => !v.done).map(v => "· " + v.x).join("\n");
   const c = todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`).join("\n");
-  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n할 일\n${f(L.later) || "· 없어요"}`;
+  const g = l => l.map(v => `· ${v.x}${v.d && v.d > ymd(today0()) ? ` (${md(v.d)} 마감)` : ""}`).join("\n");
+  const s = tomorrowCalItems().map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (내일, 캘린더)`).join("\n");
+  return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${[s, g(L.later.filter(v => !v.done))].filter(Boolean).join("\n") || "· 없어요"}`;
 }
+// ---------- 아침 알림 (웹 푸시) ----------
+// Every morning a GitHub Actions job (.github/workflows/morning-push.yml, scripts/morning-push.mjs) reads the family doc
+// and sends today's 할 일·일정·근무 to each phone that turned this on. Both live inside the events map so the rules stay the same:
+// events.pushKey = { x, y, d } is the family's VAPID key pair (made by the first phone), events.push.<id> = { ep, p, a, at, dev, h, sent } one phone
+// (h = "HH:MM" Korea time it wants the message, sent = the day the job last sent it).
+let pushKey = null, pushSubs = {}, pushChecked = false, pushReady = false, pushDelAsk = null;
+const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushId = () => /^p[a-z0-9]{6,20}$/.test(lsGet("yw.pushId")) ? lsGet("yw.pushId") : "";
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+const k43 = v => typeof v === "string" && /^[A-Za-z0-9_-]{43}$/.test(v);
+function readPushKey(x) { return x && k43(x.x) && k43(x.y) && k43(x.d) ? { x: x.x, y: x.y, d: x.d } : null; }
+function readPushSubs(x) {
+  const o = {};
+  for (const [id, s] of Object.entries(x && typeof x === "object" ? x : {})) if (/^p[a-z0-9]{6,20}$/.test(id) && s && typeof s.ep === "string") o[id] = s;
+  return o;
+}
+const pushAppKey = k => { const x = unb64u(k.x), y = unb64u(k.y), out = new Uint8Array(65); out[0] = 4; out.set(x, 1); out.set(y, 33); return out; };
+const pushOn = () => !!(pushId() && pushSubs[pushId()] && pushOk() && Notification.permission === "granted");
+const devName = () => { const u = navigator.userAgent; return (isIOS() ? "아이폰" : /Android/.test(u) ? "안드로이드" : "컴퓨터") + (/SamsungBrowser/.test(u) ? " 삼성인터넷" : ""); };
+// The first phone makes the key; a transaction keeps two phones from making two different keys at once.
+async function ensurePushKey() {
+  if (pushKey) return pushKey;
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const j = await crypto.subtle.exportKey("jwk", kp.privateKey), mine = { x: j.x, y: j.y, d: j.d };
+  pushKey = await firebase.firestore().runTransaction(async tx => {
+    const cur = readPushKey((await tx.get(fam)).data()?.events?.pushKey);
+    if (cur) return cur;
+    tx.update(fam, { "events.pushKey": mine }); return mine;
+  });
+  return pushKey;
+}
+// Subscribes (or re-subscribes when the key changed) and saves this phone's address on the family doc.
+async function pushSubscribe() {
+  const reg = await navigator.serviceWorker.ready, key = await ensurePushKey(), want = b64u(pushAppKey(key));
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && (!sub.options?.applicationServerKey || b64u(sub.options.applicationServerKey) !== want)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushAppKey(key) });
+  const j = sub.toJSON(), id = pushId() || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const old = pushSubs[id], rec = { ...(old || {}), ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, dev: devName(), h: pushTime() };
+  // Field by field, so the morning job's "sent" mark on the same phone is never overwritten.
+  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h)
+    await fam.update(Object.fromEntries(Object.entries({ ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() }).map(([k, v]) => [`events.push.${id}.${k}`, v])));
+  lsSet("yw.pushId", id); pushSubs[id] = rec;
+  // Same phone saved twice (its stored id was lost, e.g. site data cleared): drop the older copies so it gets one message, not two.
+  const dup = Object.keys(pushSubs).filter(x => x !== id && pushSubs[x].ep === rec.ep);
+  if (dup.length) { await fam.update(Object.fromEntries(dup.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()]))); dup.forEach(x => delete pushSubs[x]); }
+}
+// When this phone wants it, "HH:MM" Korea time. Kept on the phone too, so turning it off and on again keeps the time.
+const hhmmOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "");
+const pushTime = () => hhmmOk(pushSubs[pushId()]?.h) ? pushSubs[pushId()].h : hhmmOk(lsGet("yw.pushTime")) ? lsGet("yw.pushTime") : "07:00";
+async function pushSetTime(v) {
+  if (!hhmmOk(v)) return;
+  lsSet("yw.pushTime", v);
+  const id = pushId();
+  if (id && pushSubs[id] && fam) { await fam.update({ [`events.push.${id}.h`]: v }); pushSubs[id].h = v; }
+}
+const timeText = v => { const [h, m] = v.split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`; };
+async function pushEnable() {
+  if (!fam) throw new Error("가족 코드가 있어야 알림을 받을 수 있어요. 아래 '가족 공유'에서 가족 코드를 먼저 만들어 주세요.");
+  // Ask first, straight from the tap: iPhone only shows the question when it comes right from a button press.
+  const perm = await Notification.requestPermission();
+  lsSet("yw.pushOff", "");
+  if (perm !== "granted") throw new Error(perm === "denied"
+    ? "알림이 막혀 있어요. 휴대폰 설정 → 알림에서 이 앱(또는 브라우저)의 알림을 허용한 뒤 다시 눌러 주세요."
+    : "알림 허용을 누르지 않아서 켜지 못했어요. 다시 눌러 주세요.");
+  await pushSubscribe();
+}
+// Turning off is remembered on the phone first, so a weak connection or closing the app halfway can never turn it back on.
+async function pushDisable() {
+  const id = pushId();
+  lsSet("yw.pushId", ""); lsSet("yw.pushOff", "1");
+  let ep = "";
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); ep = sub?.endpoint || ""; await sub?.unsubscribe(); } catch {}
+  const ids = Object.keys(pushSubs).filter(x => x === id || (ep && pushSubs[x].ep === ep));
+  ids.forEach(x => delete pushSubs[x]);
+  if (ids.length && fam) await fam.update(Object.fromEntries(ids.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()])));
+}
+// On each app start: if this phone had it on, quietly fix a changed or lost subscription.
+// Runs once per app start. If the phone blocked notifications the push service drops the address and the morning job cleans it up.
+async function pushCheck() {
+  if (pushChecked || !fam) return; pushChecked = true;
+  if (!pushOk()) return;
+  try {
+    // Turned off here (or never turned on): never sign up again by itself. Finish an off that did not reach the server.
+    if (!pushId()) {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (lsGet("yw.pushOff") && sub) {
+        const ids = Object.keys(pushSubs).filter(x => pushSubs[x].ep === sub.endpoint);
+        await sub.unsubscribe().catch(() => {});
+        if (ids.length) { ids.forEach(x => delete pushSubs[x]); await fam.update(Object.fromEntries(ids.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()]))); }
+      }
+      return;
+    }
+    if (Notification.permission === "granted") await pushSubscribe();
+  } catch {}
+}
+// Exactly what the job will send (same woong-data.js digest), built from what this phone sees now.
+function pushPreview() {
+  return WOONG.digest({ events: { ...events, shift, todo: todos }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" }, ymd(today0()));
+}
+function pushBlock() {
+  const st = el("p", { class: "note", id: "pushSt", role: "status" });
+  const box = el("div", { class: "blk" }, el("h4", { text: "알림" }));
+  const say = (m, err) => { st.textContent = m; st.style.color = err ? "var(--danger)" : ""; };
+  const draw = () => {
+    const on = pushOn();
+    const kids = [el("p", { class: "note", text: "정한 시간에 오늘 할 일, 오늘 일정, 아빠 근무를 알림으로 띄워 줘요. 앱을 닫아 둬도 와요. 휴대폰마다 따로 켜고 시간도 따로 정해요." })];
+    if (!pushOk() || (isIOS() && !isStandalone())) {
+      kids.push(el("p", { class: "note", text: isIOS()
+        ? "아이폰은 사파리에서 공유 버튼 → '홈 화면에 추가'로 앱을 깔고, 홈 화면의 영웅이노트 아이콘으로 연 다음 여기서 켜 주세요. (iOS 16.4 이상)"
+        : "이 브라우저는 알림을 받을 수 없어요. 크롬이나 삼성인터넷에서 열어 주세요." }));
+    } else if (!fam) {
+      kids.push(el("p", { class: "note", text: "가족 코드를 만든 뒤에 켤 수 있어요." }));
+    } else {
+      const sw = el("input", { type: "checkbox", id: "pushChk", role: "switch" }); sw.checked = on;
+      sw.onchange = async () => {
+        sw.disabled = true; say(sw.checked ? "켜는 중이에요…" : "끄는 중이에요…");
+        try {
+          if (sw.checked) { await pushEnable(); say(`켜졌어요. 매일 ${timeText(pushTime())}에 와요. '미리 보기'로 지금 모양을 볼 수 있어요.`); }
+          else { await pushDisable(); say("이 휴대폰은 알림을 받지 않아요."); }
+          draw();
+        } catch (err) { sw.checked = !sw.checked; sw.disabled = false; say(err?.message && /[가-힣]/.test(err.message) ? err.message : "바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true); }
+      };
+      const tm = el("input", { type: "time", id: "pushTime", value: pushTime(), step: "900", "aria-label": "알림 받을 시간" });
+      tm.onchange = async () => {
+        if (!hhmmOk(tm.value)) { tm.value = pushTime(); return; }
+        try { await pushSetTime(tm.value); say(on ? `이제 매일 ${timeText(tm.value)}에 와요.` : `${timeText(tm.value)}로 정했어요. 알림을 켜면 이 시간에 와요.`); draw(); }
+        catch { tm.value = pushTime(); say("시간을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+      };
+      kids.push(
+        el("label", { class: "check", for: "pushChk" }, sw, el("span", { text: "이 휴대폰에서 알림 받기" })),
+        el("label", { class: "field", for: "pushTime" }, el("span", { text: "받을 시간" }), tm),
+        el("p", { class: "note", text: "15분 단위로 확인해서 보내요. 정한 시간보다 몇 분에서 15분쯤 늦게 올 수 있어요." }));
+      if (on) kids.push(el("div", { class: "actions" }, el("button", { class: "btn ghost", type: "button", text: "미리 보기", onclick: async () => {
+        try { const m = pushPreview(); await (await navigator.serviceWorker.ready).showNotification(m.title, { body: m.body, tag: "yw-today", icon: "icon-192.png", badge: "icon-192.png", data: { url: m.url } }); say("지금 알림이 떴을 거예요. 정한 시간에는 이런 모양으로 와요."); }
+        catch { say("미리 보기를 띄우지 못했어요.", true); }
+      } })));
+      // Last time the job sent to this phone. More than 2 days quiet while it is on means the sender stopped.
+      const me = pushSubs[pushId()];
+      if (on && me) {
+        const t = ymd(today0()), last = ymdOk(me.sent) ? me.sent : "", since = last || (me.at ? ymd(new Date(+me.at)) : t);
+        const quiet = Math.round((parseYmd(t) - parseYmd(since)) / 864e5);
+        kids.push(el("p", { class: "note", text: last ? `마지막으로 알림 보낸 날: ${dotYmd(last)}` : "아직 보낸 알림이 없어요. 정한 시간이 지나면 와요." }));
+        if (quiet > 2) kids.push(el("p", { class: "note", style: "color:var(--danger)", text: `알림이 ${quiet}일째 안 갔어요. 멈춘 것 같아요. GitHub 저장소 → Actions → '오늘 할 일 알림'이 꺼져 있으면 켜 주시고, 가족 코드를 바꿨다면 시크릿 WOONG_FAMILY 도 바꿔 주세요.` }));
+      }
+      const list = Object.entries(pushSubs);
+      if (list.length) kids.push(el("p", { class: "note", text: "알림 받는 휴대폰" }), el("ul", { class: "pushdevs" }, ...list.map(([id, x]) => {
+        const mine = id === pushId(), asking = pushDelAsk === id;
+        return el("li", {},
+          el("span", { text: `${x.dev || "휴대폰"}${mine ? " (이 휴대폰)" : ""} · ${timeText(hhmmOk(x.h) ? x.h : "07:00")}` }),
+          asking ? el("span", { class: "okask" },
+              el("button", { type: "button", class: "yes", text: "지울게요", onclick: async () => {
+                pushDelAsk = null;
+                try { if (mine) await pushDisable(); else { await fam.update({ [`events.push.${id}`]: firebase.firestore.FieldValue.delete() }); delete pushSubs[id]; } say("목록에서 지웠어요."); }
+                catch { say("지우지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+                draw();
+              } }),
+              el("button", { type: "button", text: "취소", onclick: () => { pushDelAsk = null; draw(); } }))
+            : el("button", { type: "button", class: "del", text: "지우기", "aria-label": `${x.dev || "휴대폰"} 알림 지우기`, onclick: () => { pushDelAsk = id; draw(); } }));
+      })));
+      kids.push(el("p", { class: "note", style: "font-size:.78rem", text: "알림은 GitHub 가 보내요. 시크릿 WOONG_FAMILY 의 가족 코드로 보내니, 가족 코드를 바꾸면 그것도 바꿔야 해요. 저장소에 60일 동안 아무 변화가 없으면 GitHub 가 알림 작업을 멈추고 메일을 보내요. 그러면 Actions 탭에서 다시 켜 주세요." }));
+    }
+    box.replaceChildren(box.firstChild, ...kids, st);
+  };
+  draw(); return box;
+}
+
 // Finished 오늘 할 일 stop showing the next day. Finished to-dos leave storage 60 days after they were done
 // (backups made before then still have them).
 // Calendar check marks from earlier days go too. Runs at most once a day per phone.
@@ -3360,18 +3715,52 @@ function todoPrune() {
     if ((v.c && v.d < t) || (v.done && (v.dt || v.d || (v.at ? ymd(new Date(v.at)) : t)) < cut)) { delete todos[id]; gone.push(id); }
   todoWriteMany(gone);
 }
-// One add form for both lists: type it, then pick where it goes.
+// 마감일 picker shared by the add and edit forms. Empty = no 마감일.
+function dueField(val) {
+  const t = today0(), inDays = n => ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n));
+  // Any day works, past ones too: a 마감일 that has already passed puts it on 오늘 할 일 with the red 밀린 일 mark.
+  const date = el("input", { type: "date", "aria-label": "마감일", value: ymdOk(val) ? val : "" });
+  const quick = (nm, v) => el("button", { type: "button", text: nm, onclick: () => { date.value = v; } });
+  const box = el("div", { class: "due" }, el("span", { text: "마감일 (그날 오늘 할 일로 옮겨져요. 지난 날짜면 밀린 일로)" }),
+    el("div", { class: "row" }, date, quick("내일", inDays(1)), quick("없음", "")));
+  return { box, get: () => ymdOk(date.value) ? date.value : "" };
+}
+// One add form for both lists: type it, then pick where it goes. 할 일 can get a 마감일.
 function todoAddForm(today) {
   let where = today;
   const inp = el("input", { type: "text", id: "todoNew", maxlength: "80", placeholder: "예: 기저귀 사기", autocomplete: "off", "aria-label": "할 일 적기" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "어디에 넣을까요" });
-  const draw = () => seg.replaceChildren(...[[true, "오늘 할 일"], [false, "할 일"]].map(([v, nm]) =>
-    el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } })));
+  const due = dueField("");
+  const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "나중에 할 일"]].map(([v, nm]) =>
+    el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; };
   draw();
-  const f = el("form", { class: "todoform" }, inp, seg, el("button", { class: "btn", type: "submit", text: "추가" }));
-  f.onsubmit = e => { e.preventDefault(); if (todoAdd(inp.value, where)) closeSheet(); else inp.focus(); };
+  const f = el("form", { class: "todoform" }, inp, seg, due.box, el("button", { class: "btn", type: "submit", text: "추가" }));
+  f.onsubmit = e => { e.preventDefault(); const d = where ? "" : due.get(), now = ymd(today0()); if (todoAdd(inp.value, where || (!!d && d <= now), null, d)) closeSheet(); else inp.focus(); };
   openSheet("할 일 추가", f);
   setTimeout(() => inp.focus(), 50);
+}
+// Tap a to-do's text to rename it, write a memo, set/change/clear its 마감일, or move it between 오늘 / 나중에.
+function todoEditForm(id) {
+  const v = todos[id]; if (!v) return;
+  const t = ymd(today0()), onToday = !!v.d && v.d <= t;
+  const inp = el("textarea", { rows: "2", maxlength: "80", "aria-label": "할 일 이름", style: "min-height:0" }); inp.value = v.x;
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 산후복대 사이즈, 유축기 브랜드 물어보기", "aria-label": "메모" }); memo.value = v.m || "";
+  const due = dueField(v.d);
+  const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo, due.box,
+    el("button", { class: "btn", type: "submit", text: "저장" }),
+    onToday ? el("button", { type: "button", class: "btn ghost", text: "오늘 말고 나중에 할 일로 빼기", onclick: () => { save(""); } })
+      : el("button", { type: "button", class: "btn ghost", text: "오늘 할 일로 옮기기", onclick: () => { save(t); } }));
+  const save = d => {
+    const x = str(inp.value.replace(/\s*\n+\s*/g, " "), 80); if (!x) { inp.focus(); return; }
+    const cur = todos[id]; if (!cur) { closeSheet(); return; }
+    cur.x = x; if (d) cur.d = d; else delete cur.d;
+    const m = str(memo.value, 500); if (m) cur.m = m; else delete cur.m;
+    closeSheet(); renderTodos(); todoWrite(id);
+  };
+  // Clearing the 마감일 of something on 오늘 할 일 keeps it there for today, without the 밀린 일 date.
+  f.onsubmit = e => { e.preventDefault(); save(due.get() || (onToday ? t : "")); };
+  openSheet("할 일", f);
 }
 function setupTodos() {
   $("#todoAddT").addEventListener("click", () => todoAddForm(true));
@@ -3382,6 +3771,43 @@ function setupTodos() {
   setInterval(tick, 60e3); document.addEventListener("visibilitychange", tick);
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
+// "기저귀 사기 할 일에 넣어" says neither 오늘 nor a day: ask where it goes instead of guessing.
+function todoAsk(items) {
+  const name = items.length === 1 ? `'${items[0]}'` : `${items.length}개를`, act = (today, due) => items.map(x => ({ type: "todo", x, today, due }));
+  const t0 = today0(), tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  return { reply: `${name} 어디에 넣을까요?`, ask: [
+    { label: "오늘 할 일", say: /오늘/, actions: act(true, ""), reply: "오늘 할 일에 넣었어요." },
+    { label: "나중에 할 일", say: /나중|그냥|마감\s*없/, actions: act(false, ""), reply: "나중에 할 일에 넣었어요." },
+    { label: "내일 마감", say: /내일/, actions: act(false, tmr), reply: "나중에 할 일에 넣고 마감일은 내일이에요." },
+    { label: "마감일 고르기", date: true, make: d => ({ actions: act(d <= ymd(today0()), d), reply: `마감일 ${fmtDay(parseYmd(d))}로 넣었어요.` }) },
+  ] };
+}
+// Finds a 마감일 in a to-do request and returns it with the phrase cut out. due = "" when there is none.
+function todoDueFrom(s) {
+  const DAY = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|\\d{1,2}\\s*일|오늘|어제|그제|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
+  const re = new RegExp(`(?:마감\\s*(?:일|날짜)?\\s*(?:은|는|이|:)?\\s*${DAY}\\s*(?:까지|이야|이에요|로|으로)?|${DAY}\\s*(?:까지|마감))\\s*[.,]?`);
+  // Without 까지/마감 a plain day still counts ("내일 청소할거야", "금요일에 장보기"), but not a bare "5일" (could be "3일 동안").
+  const BARE = "(\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일|\\d{1,2}\\s*\\/\\s*\\d{1,2}|오늘(?!\\s*(?:에|로)?\\s*할\\s*일)|내일|모레|글피|(?:이번\\s*주|다음\\s*주|담주)?\\s*[월화수목금토일]요일)";
+  let m = s.match(re), w = m && (m[1] || m[2]);
+  if (!m && (m = s.match(new RegExp(`(?:^|(?<=\\s))${BARE}(?:에는|에|엔)?(?=[\\s.,!]|$)`)))) w = m[1];
+  if (!m) return { due: "", rest: s };
+  w = w.replace(/\s+/g, " ").trim(); const t0 = today0();
+  let due = "";
+  const wd = w.match(/(이번 ?주|다음 ?주|담주)? ?([월화수목금토일])요일/);
+  if (wd) {
+    const want = "일월화수목금토".indexOf(wd[2]), now = t0.getDay();
+    let add = wd[1] && /다음|담/.test(wd[1]) ? 7 - now + want : (want - now + 7) % 7;
+    if (wd[1] && /이번/.test(wd[1]) && want < now) add = want - now;   // already past this week: keep it (shows as 밀린 일)
+    due = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + add));
+  } else due = parseDays(w)[0] || "";
+  return { due, rest: (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").trim() };
+}
+// "산후조리원 확인(산후복대, 유축기)" stays one to-do: a piece is glued back while a bracket is still open.
+function joinBrackets(out, part) {
+  const open = t => (t.match(/[(\[{（「『<]/g) || []).length - (t.match(/[)\]}）」』>]/g) || []).length;
+  if (out.length && open(out[out.length - 1]) > 0) out[out.length - 1] += ", " + part; else out.push(part);
+  return out;
+}
 function todoCommand(s) {
   let m;
   // Baby-care words ("수유 했어", "대변 기록 완료") are records, not to-dos, unless it was clearly a purchase.
@@ -3392,13 +3818,36 @@ function todoCommand(s) {
     if (hit) return { reply: "체크했어요.", actions: [{ type: "todo_done", id: hit[0] }] };
   }
   if (!/할\s*일|투두/.test(s)) return null;
-  const today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(s);
+  // 마감일: "12월3일까지", "마감일은 12/3", "내일까지", "금요일까지". It is taken out of the text before the items are read.
+  const dd = todoDueFrom(s); s = dd.rest;
+  // The line that says "할 일에 … 넣어" is the request. Other lines are a list under it ("1. 흉터연고 상담\n2. 조리원 확인"),
+  // one to-do per line, or just talk around it ("내일 청소할거야.") when the request line already names the to-dos.
+  const all = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
+  let ci = all.findIndex(x => /할\s*일|투두/.test(x) && /추가|넣어|등록|적어/.test(x)); if (ci < 0) ci = 0;
+  const head = all[ci] || "", others = all.filter((_, i) => i !== ci);
+  const bullet = /^\s*(?:\d{1,2}\s*[.)．]|[-•·*▪︎○●☐✓]|\(\d{1,2}\))\s*/;
+  const strip = x => x.replace(bullet, "").trim();
+  const headItems = /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head) && !/^(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)\S*\s*(?:해\s*)?(?:줘|주세요)?[.!~:：]*$/.test(head.replace(/^(?:나중에\s*)/, ""));
+  const listed = (headItems ? others.filter(x => bullet.test(x)) : others).map(strip).filter(Boolean);
+  let today = /오늘\s*할\s*일|오늘\s*(?:에|로)?\s*할/.test(head);
+  let due = dd.due; if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+  const later = /나중에|언젠가|천천히|여유\s*있을\s*때/.test(head);
+  const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
+  if (listed.length && !headItems && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
+    const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
+    if (!today && !due && !later) return todoAsk(items);
+    return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
+  }
+  s = head;
   m = s.match(/(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)(?:\s*해)?(?:\s*줘|\s*주세요)?\s*[:：]?\s*(.+)$/);
   if (m && /^(?:해|줘|주세요|요|해\s*줘|해\s*주세요)[.!~]*$/.test(m[1].trim())) m = null;
   m = m || s.match(/^(.+?)\s*(?:을|를)?\s*(?:오늘\s*)?(?:할\s*일|투두)\s*(?:에|로|목록에)?\s*(?:추가|넣어|등록|적어)/);
+  m = m || s.match(/(?:할\s*일|투두)\s*(?:에|로|목록에)\s*(.+?)\s*(?:을|를)?\s*(?:추가|넣어|등록|적어)/);   // "오늘 할 일에 분유 주문 추가해줘"
   if (m) {
-    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
-    if (items.length) return { reply: `${today ? "오늘 할 일" : "할 일"}에 넣었어요.`, actions: items.map(x => ({ type: "todo", x, today })) };
+    const items = m[1].replace(/\s*(?:해\s*줘|해\s*주세요|해줘|해)\s*$/, "").split(/\s*(?:,|、|그리고)\s*/).reduce(joinBrackets, []).map(x => str(x.trim(), 80)).filter(Boolean).slice(0, 10);
+    items.push(...listed.map(x => str(x, 80)).filter(x => x && !items.includes(x)));
+    if (items.length && !today && !due && !later) return todoAsk(items.slice(0, 10));
+    if (items.length) return { reply: say(items.slice(0, 10).length), actions: items.slice(0, 10).map(x => ({ type: "todo", x, today, due })) };
   }
   if (/알려|뭐|보여|목록|남은|\?|있어/.test(s)) return { reply: todoListText() };
   return null;
@@ -3451,14 +3900,29 @@ function renderToday() {
 
 let botLog = [], botBusy = false;
 const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "유축 100ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
-function saveBot() { lsSet("yw.bot", JSON.stringify(botLog.slice(-40).map(m => ({ r: m.r, x: m.x, done: m.done })))); }
+// The chat lives only in memory, so reloading the page starts a fresh conversation.
+// Answer a question card: run that option's actions and turn the card into the usual "done + 되돌리기" message.
+function askPick(m, o) {
+  const r = execActions(o.actions);
+  m.ask = null; m.x = [o.reply || "했어요.", r.note].filter(Boolean).join(" "); m.done = r.done; m.undo = r.undo; drawBot();
+}
+function askButtons(m) {
+  const wrap = el("div", { class: "asks", role: "group", "aria-label": "고르기" });
+  const draw = picking => wrap.replaceChildren(...(picking
+    ? (() => { const d = el("input", { type: "date", "aria-label": "마감일" }); setTimeout(() => d.focus(), 30);
+        return [d, el("button", { type: "button", text: "넣기", onclick: () => { if (ymdOk(d.value)) askPick(m, m.ask.find(o => o.date).make(d.value)); else d.focus(); } }),
+          el("button", { type: "button", text: "취소", onclick: () => draw(false) })]; })()
+    : m.ask.map(o => el("button", { type: "button", text: o.label, onclick: () => o.date ? draw(true) : askPick(m, o) }))));
+  draw(false); return wrap;
+}
 function drawBot() {
   const box = $("#botMsgs");
   const kids = botLog.map(m => m.r === "u" ? el("div", { class: "qm", text: m.x })
     : el("div", { class: "am" }, el("span", { text: m.x }),
+        m.ask ? askButtons(m) : null,
         (m.done || []).length ? el("span", { class: "done", text: "✓ " + m.done.join("\n✓ ") }) : null,
-        m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); saveBot(); drawBot(); } }) : null));
-  if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botLog = []; saveBot(); drawBot(); } }));
+        m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); drawBot(); } }) : null));
+  if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botLog = []; drawBot(); } }));
   if (botBusy) kids.push(el("div", { class: "am" }, el("div", { class: "working" }, el("span", { class: "spin" }), el("span", { text: "생각하는 중이에요…" }))));
   box.replaceChildren(...kids); box.scrollTop = box.scrollHeight;
 }
@@ -3612,10 +4076,16 @@ function botPrompt(text) {
 - 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"} 잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
 - 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
 - 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}
-- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":오늘 할 일이면 true 아니면 false}, 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
+- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
+  홈의 할 일은 두 칸이야: 오늘 할 일(날짜가 지나도 못 한 일은 '밀린 일' 표시를 달고 여기 남아), 나중에 할 일.
+  today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
+  "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
+  목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
 - 날짜나 시간이 애매하면 가장 그럴듯하게 정하고 reply에 어떻게 정했는지 적어.
+- 하지만 어떻게 할지 정말 갈리는 경우(예: 할 일을 넣으라는데 오늘인지 나중인지, 날짜 말이 없음)에는 actions를 비우고 reply에 짧은 질문, "ask"에 2~4개 선택지를 줘:
+  "ask":[{"label":"버튼 글자 12자 이내","reply":"고르면 보여줄 말","actions":[그 선택지일 때 할 actions]}]
 
 [일정·예방접종]
 ${evs}
@@ -3624,7 +4094,7 @@ ${evs}
 ${days}
 
 [할 일 (id 내용 상태)]
-${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? " (오늘 할 일)" : ""}`).join("\n") || "(없음)"}
+${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? (v.d > ymd(t0) ? ` (나중에 할 일, 마감 ${v.d})` : v.d < ymd(t0) ? ` (오늘 할 일, ${v.d}부터 밀린 일)` : " (오늘 할 일)") : " (나중에 할 일)"}`).join("\n") || "(없음)"}
 
 [최근 72시간 체온·투약·병원]
 ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5).slice(0, 20).map(e => `${ymd(e.at)} ${e.t} ${healthDesc(e)}`).join("\n") || "(없음)"}
@@ -3633,9 +4103,9 @@ ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5
 ${VDOSES.filter(d => ymd(vDate(d.from)) <= ymd(babyDate(24, 0))).map(d => `${d.id} ${vName(d)} ${ymd(vDate(d.from))} ${V_ST[vStatus(d)] || "예정"}${ymdOk(vaxDone[d.id]) ? " " + vaxDone[d.id] : ""}`).join("\n")}
 ${shift.off ? "" : `\n[아빠 교대근무 (주간→야간→비번→휴무 4조 2교대)]\n${[...Array(21)].map((_, i) => { const ds = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)), sh = shiftOn(ds); return `${ds} ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n")}\n`}
 ${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
-JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[]}`;
+JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[],"ask":[]}`;
 }
-function execActions(acts) {
+function execActions(acts, said) {
   const done = [], undos = [];
   for (const a of Array.isArray(acts) ? acts.slice(0, 31) : []) {
     if (a?.type === "care" && CARE_K[a.k]) {
@@ -3658,8 +4128,11 @@ function execActions(acts) {
       const prev = shiftSet(a.date, a.label), date = a.date; undos.push(() => shiftSet(date, prev));
       const sh = shiftOn(date); done.push(`${fmtDay(parseYmd(date))} 아빠 ${sh.l}${sh.chg ? "" : " (원래 순서)"}`);
     } else if (a?.type === "todo" && str(a.x, 80)) {
-      const id = todoAdd(a.x, a.today === true); if (!id) continue;
-      undos.push(() => todoDel(id)); done.push(`${a.today === true ? "오늘 할 일" : "할 일"}: ${todos[id].x}`);
+      // "오늘 할 일" only when the parent said 오늘 (Gemini sometimes guesses it); a 마감일 of today or earlier also lands there.
+      let today = a.today === true && (said == null || /오늘/.test(said)), due = ymdOk(a.due) ? a.due : "";
+      if (due && due <= ymd(today0())) today = true; else if (today) due = "";
+      const id = todoAdd(a.x, today, null, due); if (!id) continue;
+      undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감)` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
       const id = a.id; todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
     } else if (a?.type === "event" && ymdOk(a.date) && str(a.title, 60)) {
@@ -3675,20 +4148,38 @@ function execActions(acts) {
   return { done, undo: undos.length ? () => undos.forEach(f => f()) : null, note };
 }
 async function runBot(text) {
-  text = str(text, 300); if (!text || botBusy) return;
-  botLog.push({ r: "u", x: text }); $("#botIn").value = "";
+  text = str(text, 600); if (!text || botBusy) return;
+  botLog.push({ r: "u", x: text }); $("#botIn").value = ""; fitBotIn();
+  // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
+  const q = [...botLog].reverse().find(m => m.r === "a");
+  if (q?.ask) {
+    const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
+    if (o) { botLog.pop(); askPick(q, o); return; }
+    q.ask = null;   // something else was said: the question is dropped
+  }
   const local = localCommand(text);
-  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); saveBot(); drawBot(); return; }
-  if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); saveBot(); drawBot(); return; }
+  if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask }); drawBot(); return; }
+  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
+  if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
   botBusy = true; $("#botBtn").disabled = true; drawBot();
   try {
-    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } });
+    // The assistant starts with Flash (it thinks before answering by default) and only falls back to Flash-Lite when Flash's free allowance is gone.
+    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
-    const r = execActions(out?.actions);
+    const ask = Array.isArray(out?.ask) ? out.ask.filter(o => str(o?.label, 20) && Array.isArray(o.actions)).slice(0, 4)
+      .map(o => ({ label: str(o.label, 20), reply: str(o.reply, 200), actions: o.actions.slice(0, 31) })) : [];
+    if (ask.length >= 2 && !(Array.isArray(out?.actions) && out.actions.length)) { botLog.push({ r: "a", x: str(out?.reply, 800) || "어떻게 할까요?", ask }); return; }
+    const r = execActions(out?.actions, text);
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
-  } catch (e) { botLog.push({ r: "a", x: errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.") }); }
-  finally { botBusy = false; $("#botBtn").disabled = false; saveBot(); drawBot(); }
+  } catch (e) {
+    // Say why: the known reasons have their own sentence; otherwise show what Google (or the app) said, shortened.
+    const why = ERR[e?.code] || /^quota_/.test(e?.code || "") ? "" : String(e?.message || e?.code || e || "").split("\n").pop().slice(0, 160);
+    console.warn("bot error", e);
+    const msg = e?.code === "upload" ? "제미나이에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요." : errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.");
+    botLog.push({ r: "a", x: msg + (why ? ` (이유: ${why})` : "") });
+  }
+  finally { botBusy = false; $("#botBtn").disabled = false; drawBot(); }
 }
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
@@ -3706,7 +4197,7 @@ function setupBotMic() {
     rec.onresult = e => {
       let interim = ""; finalTxt = "";
       for (const r of e.results) { if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; }
-      inp.value = (finalTxt + interim).trim();
+      inp.value = (finalTxt + interim).trim(); fitBotIn();
     };
     rec.onerror = e => {
       failed = true;
@@ -3714,7 +4205,7 @@ function setupBotMic() {
         : e.error === "no-speech" ? "말소리가 들리지 않았어요. 마이크 버튼을 누르고 다시 말해 주세요."
         : e.error === "network" ? "음성인식은 인터넷 연결이 필요해요."
         : e.error === "aborted" ? "" : "음성인식이 되지 않았어요. 키보드의 마이크로 말해 보세요.";
-      if (msg) { botLog.push({ r: "a", x: msg }); saveBot(); drawBot(); }
+      if (msg) { botLog.push({ r: "a", x: msg }); drawBot(); }
     };
     rec.onend = () => {
       rec = null; btn.classList.remove("on"); btn.setAttribute("aria-label", "말로 하기"); inp.placeholder = "무엇이든 말해 보세요";
@@ -3725,11 +4216,17 @@ function setupBotMic() {
     btn.classList.add("on"); btn.setAttribute("aria-label", "그만 듣기"); inp.value = ""; inp.placeholder = "듣고 있어요… 말해 보세요";
   });
 }
+// Grow the input with its lines, up to the CSS max-height (for browsers without field-sizing).
+function fitBotIn() { const t = $("#botIn"); if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 140) + "px"; }
 function setupBot() {
-  try { botLog = (JSON.parse(lsGet("yw.bot") || "[]") || []).filter(m => m && (m.r === "u" || m.r === "a") && typeof m.x === "string"); } catch { botLog = []; }
-  $("#botChips").replaceChildren(...BOT_CHIPS.map(t => el("button", { type: "button", text: t, onclick: () => { $("#botIn").value = t; $("#botIn").focus(); } })));
+  botLog = []; try { localStorage.removeItem("yw.bot"); } catch {}   // drop the conversation older versions kept
+  $("#botChips").replaceChildren(...BOT_CHIPS.map(t => el("button", { type: "button", text: t, onclick: () => { $("#botIn").value = t; fitBotIn(); $("#botIn").focus(); } })));
   $("#botForm").addEventListener("submit", e => { e.preventDefault(); runBot($("#botIn").value); });
-  $("#botIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); runBot($("#botIn").value); } });
+  // Phones: the keyboard's Enter adds a new line and the 보내기 button sends.
+  // Computers: Enter sends and Shift+Enter adds a new line.
+  const touch = matchMedia("(pointer: coarse)").matches;
+  $("#botIn").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); runBot($("#botIn").value); } });
+  $("#botIn").addEventListener("input", fitBotIn);
   // Example chips show only while the box is in use, so the home stays compact.
   const box = $("#botBox");
   $("#botIn").addEventListener("focus", () => box.classList.add("open"));
@@ -3773,11 +4270,17 @@ async function maybeHandleShare() {
 }
 
 // App icon shortcuts (manifest "shortcuts"): ./?go=feed|pee|poop|today
+// From the notification: home, scrolled to 오늘 할 일.
+function goTodo() {
+  if (location.hash) { location.hash = ""; } else showView();
+  setTimeout(() => $("#todoListT")?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+}
 function handleShortcut() {
   const go = new URLSearchParams(location.search).get("go");
   if (!go) return;
   const q = new URLSearchParams(location.search); q.delete("go");
   const rest = q.toString();
+  if (go === "todo") { history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "")); goTodo(); return; }
   if (go === "today") {
     calMode = "month"; calCursor = today0(); calSel = ymd(today0());
     history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#cal");
@@ -3805,9 +4308,14 @@ async function boot() {
   handleShortcut();
   window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
   if (location.hash === "#all") history.replaceState(null, "", location.pathname + location.search);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // A tapped notification on an app that is already open asks to show 오늘 할 일.
+    navigator.serviceWorker.addEventListener("message", e => { if (e.data?.go === "todo") goTodo(); });
+  }
   renderDday(); render();
-  $("#setBtn").addEventListener("click", openSettings);
+  // The gear opens settings; pressed again it goes back to where you were.
+  $("#setBtn").addEventListener("click", () => { if (curView() !== "set") return openSettings(); location.hash = setFrom; });
   if (!hasFirebase()) {
     startLocal();
     if (window.FIREBASE_CONFIG && !window.firebase) showBanner("공유 저장소에 연결하지 못해서 지금은 이 휴대폰에만 저장돼요. 인터넷 연결을 확인하고 새로고침해 주세요.");
