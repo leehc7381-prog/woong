@@ -166,6 +166,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .am { justify-self: start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; display: grid; gap: 6px; }
 .bot .done { font-size: .78rem; color: var(--accent); font-weight: 700; }
 .bot .am .toggle { justify-self: start; }
+.bot .mic { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--accent); display: grid; place-items: center; padding: 0; }
+.bot .mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: micPulse 1.2s ease-in-out infinite; }
+@keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 45%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -553,6 +556,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="ask-chips" id="botChips"></div>
       <form id="botForm" class="ask-row">
         <textarea id="botIn" rows="1" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+        <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
         <button class="btn" id="botBtn" type="submit">보내기</button>
       </form>
     </section>
@@ -3686,6 +3690,41 @@ async function runBot(text) {
   } catch (e) { botLog.push({ r: "a", x: errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.") }); }
   finally { botBusy = false; $("#botBtn").disabled = false; saveBot(); drawBot(); }
 }
+// Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
+// which then goes through runBot like typed text. No Gemini call is used for the transcription.
+function setupBotMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("#botMic"), inp = $("#botIn");
+  if (!SR) return; // Unsupported browser: no mic button; the keyboard's own mic still works.
+  btn.hidden = false;
+  let rec = null, finalTxt = "", failed = false;
+  const stop = () => { try { rec?.stop(); } catch {} };
+  btn.addEventListener("click", () => {
+    if (rec) { stop(); return; }
+    if (botBusy) return;
+    finalTxt = ""; failed = false;
+    rec = new SR(); rec.lang = "ko-KR"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      let interim = ""; finalTxt = "";
+      for (const r of e.results) { if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; }
+      inp.value = (finalTxt + interim).trim();
+    };
+    rec.onerror = e => {
+      failed = true;
+      const msg = e.error === "not-allowed" || e.error === "service-not-allowed" ? "마이크 사용이 막혀 있어요. 휴대폰 설정에서 이 앱(또는 브라우저)의 마이크를 허용해 주세요."
+        : e.error === "no-speech" ? "말소리가 들리지 않았어요. 마이크 버튼을 누르고 다시 말해 주세요."
+        : e.error === "network" ? "음성인식은 인터넷 연결이 필요해요."
+        : e.error === "aborted" ? "" : "음성인식이 되지 않았어요. 키보드의 마이크로 말해 보세요.";
+      if (msg) { botLog.push({ r: "a", x: msg }); saveBot(); drawBot(); }
+    };
+    rec.onend = () => {
+      rec = null; btn.classList.remove("on"); btn.setAttribute("aria-label", "말로 하기"); inp.placeholder = "무엇이든 말해 보세요";
+      const t = finalTxt.trim() || (!failed ? inp.value.trim() : "");
+      if (t) runBot(t);
+    };
+    try { rec.start(); } catch { rec = null; return; }
+    btn.classList.add("on"); btn.setAttribute("aria-label", "그만 듣기"); inp.value = ""; inp.placeholder = "듣고 있어요… 말해 보세요";
+  });
+}
 function setupBot() {
   try { botLog = (JSON.parse(lsGet("yw.bot") || "[]") || []).filter(m => m && (m.r === "u" || m.r === "a") && typeof m.x === "string"); } catch { botLog = []; }
   $("#botChips").replaceChildren(...BOT_CHIPS.map(t => el("button", { type: "button", text: t, onclick: () => { $("#botIn").value = t; $("#botIn").focus(); } })));
@@ -3695,6 +3734,7 @@ function setupBot() {
   const box = $("#botBox");
   $("#botIn").addEventListener("focus", () => box.classList.add("open"));
   document.addEventListener("pointerdown", e => { if (!box.contains(e.target)) box.classList.remove("open"); });
+  setupBotMic();
   drawBot();
 }
 
