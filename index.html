@@ -3012,6 +3012,7 @@ function renderHealth(ageDays, born) {
 // ---------- 약봉투로 약 등록 (family doc growth.meds.{id}) ----------
 // A photo of the pharmacy bag goes to Gemini once to read the medicine, dose and schedule; the photo itself is never kept.
 // The saved medicine then logs a dose with one tap. Fever reducers inside it still count toward medStatus() and its warnings.
+const MED_MAX_N = 30;
 const MED_FV = { acet: "아세트아미노펜", ibu: "이부프로펜", dexi: "덱시부프로펜" };
 function readMedP(m) {
   if (!m || typeof m !== "object") return null;
@@ -3154,6 +3155,8 @@ function medEditSheet(id, p, fromPhoto) {
     const v = k => $("#mp" + k).value;
     const np = readMedP({ ...p, nm: v("nm"), ds: v("ds"), per: v("per"), tm: v("tm"), from: v("from"), days: v("days"), memo: v("memo"), fv: v("fv"), at: p.at || Date.now() });
     if (!np) { $("#mpnm").focus(); return; }
+    // Each medicine is at most about 1KB. A cap keeps the family doc far from Firestore's 1MB limit.
+    if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
     closeSheet(); saveMedP(id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), np);
   };
   openSheet(id ? "약 정보 고치기" : fromPhoto ? "약봉투에서 읽은 약" : "약 직접 등록", f);
