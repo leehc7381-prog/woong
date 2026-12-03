@@ -219,6 +219,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .am .asks { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
 .bot .am .asks button { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
 .bot .am .asks input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
+.bot .inbox { flex: 1; min-width: 0; position: relative; display: flex; }
+.bot .inbox textarea { padding-right: 40px !important; }
+.bot .cam { position: absolute; right: 4px; bottom: 4px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -690,10 +693,12 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
       <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
       <div class="ask-chips" id="botChips"></div>
       <form id="botForm" class="ask-row">
-        <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+        <div class="inbox">
+          <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+          <button type="button" class="cam" id="botCam" aria-label="약봉투 사진으로 약 등록" title="약봉투 사진으로 약 등록"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.2 4a1 1 0 0 0-.8.4L7 6H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2l-1.4-1.6a1 1 0 0 0-.8-.4H9.2zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
+          <input type="file" id="botMedIn" accept="image/*" hidden>
+        </div>
         <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
-        <button type="button" class="mic" id="botMed" aria-label="약봉투 사진으로 약 등록" title="약봉투 사진으로 약 등록"><span aria-hidden="true" style="font-size:1.15rem">💊</span></button>
-        <input type="file" id="botMedIn" accept="image/*" hidden>
         <button class="btn" id="botBtn" type="submit">보내기</button>
       </form>
     </section>
@@ -4673,8 +4678,8 @@ async function runBot(text) {
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
 function setupBotMic() {
-  // 💊 next to the chat box: take or pick a pharmacy-bag photo (the phone offers camera or gallery) and register the medicine.
-  $("#botMed").addEventListener("click", () => $("#botMedIn").click());
+  $("#botCam").addEventListener("click", () => $("#botMedIn").click());
+  // Camera icon inside the chat box: take or pick a pharmacy-bag photo (the phone offers camera or gallery) and register the medicine.
   $("#botMedIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("#botMic"), inp = $("#botIn");
   if (!SR) return; // Unsupported browser: no mic button; the keyboard's own mic still works.
