@@ -5,7 +5,8 @@ name: 오늘 할 일 알림
 
 on:
   schedule:
-    # 15분마다 돌면서 시간이 된 휴대폰에만 보내요. (공개 저장소라 Actions 사용량은 무료예요)
+    # 15분마다 돌라고 해도 GitHub 는 실제로 2시간쯤마다 돌려요. 그래서 스크립트가 다음 3시간 안의 알림은
+    # 그 시각까지 기다렸다가 보내요. (공개 저장소라 Actions 사용량은 무료예요)
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
@@ -21,6 +22,7 @@ on:
 permissions:
   contents: read
 
+# 한 번에 하나만. 앞 실행이 기다리는 중이면 새 실행은 그 뒤에 줄 서요 (하루 한 번은 sent 기록이 막아요).
 concurrency:
   group: morning-push
   cancel-in-progress: false
@@ -28,12 +30,12 @@ concurrency:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 330
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       - run: npm install --no-save --no-audit --no-fund web-push@3.6.7
       - run: node scripts/morning-push.mjs
         env:
