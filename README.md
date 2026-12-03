@@ -5,7 +5,7 @@
 ## 구성
 - `index.html`: 앱 전체 (빌드 과정 없음)
 - `firebase-config.js`: Firebase 웹 설정 (공개 값)
-- `firestore.rules`: Firestore 보안 규칙. Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요.
+- `firestore.rules`: Firestore 보안 규칙(2단계). Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요. 기록을 새 방식으로 옮긴 뒤 **예전 사본이 정리된 다음**(앱 설정 → 백업 아래 "예전 사본 정리 끝")에 게시해요. 그 전에는 `firestore-step1.rules`. 자세한 건 `docs/storage-plan.md`.
 - `manifest.webmanifest`, `icon-*.png`: 홈 화면 앱 설정
 
 ## 데이터

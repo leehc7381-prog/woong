@@ -1049,7 +1049,7 @@ function showView() {
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
-  if (v === "grow") renderGrow(); if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
+  if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
@@ -1812,6 +1812,10 @@ function settingsBody() {
     el("div", { class: "blk" },
       el("h4", { text: "백업" }),
       el("p", { class: "note", text: "꿀팁, 수유·대소변·잠 기록, 발달 체크, 일정·접종, 생일을 파일로 저장하거나 불러올 수 있어요." }),
+      // Tells whoever manages Firebase when the 2단계 rules (firestore.rules) may go live: only after the old copy is gone.
+      fam && logsOn ? el("p", { class: "note", text: legacyLeft()
+        ? `기록 저장소: 새 방식. 예전 사본은 ${(() => { const d = new Date((+famData.logsMovedAt || Date.now()) + MOVE_KEEP); return `${d.getMonth() + 1}월 ${d.getDate()}일`; })()}쯤 앱이 정리해요. 정리된 뒤에 2단계 보안 규칙을 게시해요.`
+        : "기록 저장소: 새 방식, 예전 사본 정리 끝 (2단계 보안 규칙을 게시해도 돼요)." }) : null,
       el("div", { class: "actions" },
         el("button", { class: "btn ghost", text: "백업 파일 저장", onclick: exportBackup }),
         el("button", { class: "btn ghost", text: "백업 불러오기", onclick: () => importIn.click() })),
@@ -2315,7 +2319,6 @@ const monthOfDay = dk => `${dk.slice(1, 5)}-${dk.slice(5, 7)}`;
 const monthOfDate = d => ymd(d).slice(0, 7);
 const monthShift = (m, n) => monthOfDate(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1));
 const LOGS_MAX = 4;                  // months listened to at once (this month and last month always)
-const MOVE_GRACE = 36e5;             // phone clocks differ: ids stamped up to an hour before the move may be newer
 const MOVE_KEEP = 30 * 864e5;        // the old family-doc copy stays this long after the move
 let logsOn = false, famData = {}, legacyRaw = {};
 const logMonths = new Map();         // "YYYY-MM" -> { raw, ready, used, unsub }
@@ -2369,12 +2372,16 @@ async function allLogs(source) {
   snap.docs.forEach(d => { for (const [dk, day] of careDays(d.data()?.care)) out[dk] = { ...(out[dk] || {}), ...day }; });
   return out;
 }
-// After the move, a record deleted here may still sit in the old copy. Tidy it there too when the rules allow it,
-// so it is not picked up again as a record an old app version wrote.
+// After the move, a record deleted here may still sit in the old copy. Tidy it there too when the rules allow it
+// (the 2단계 rules only allow removing the old copy as a whole, so this may be refused: that is fine, see GONE).
 function legacyForget(day, id) {
-  if (legacyRaw[day]?.[id] && idTime(id) >= (+famData.logsMovedAt || 0) - MOVE_GRACE)
-    fam.update({ [`care.${day}.${id}`]: FV().delete() }).catch(() => {});
+  if (legacyRaw[day]?.[id]) fam.update({ [`care.${day}.${id}`]: FV().delete() }).catch(() => {});
 }
+// While the old copy exists, a deleted record leaves this small mark in logs instead of nothing. Any record id found
+// in logs (mark or not) is never copied back from the old copy, on any phone, so a deleted record cannot come back.
+// readCare() skips the mark because "x" is not a record kind.
+const GONE = { k: "x" };
+const legacyLeft = () => !!famData && "care" in famData;
 const SAVE_FAIL = "기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", DEL_FAIL = "기록을 지우지 못했어요. 인터넷 연결을 확인해 주세요.";
 function careLocal(fn) { fn(care); if (olderCare) fn(olderCare); renderGrow(); renderToday(); }
 async function careSave(day, id, e) {
@@ -2389,7 +2396,11 @@ async function careDelete(day, id) {
   careLocal(c => { if (c[day]) delete c[day][id]; });
   try {
     if (!fam) lsSet("yw.care", JSON.stringify(care));
-    else if (logsOn) { const p = logRef(monthOfDay(day)).update({ [`care.${day}.${id}`]: FV().delete() }); legacyForget(day, id); await p; }
+    else if (logsOn) {
+      const p = legacyLeft() ? logRef(monthOfDay(day)).set({ care: { [day]: { [id]: GONE } } }, { mergeFields: [recPath(day, id)] })
+        : logRef(monthOfDay(day)).update({ [`care.${day}.${id}`]: FV().delete() });
+      legacyForget(day, id); await p;
+    }
     else await fam.update({ [`care.${day}.${id}`]: FV().delete() });
   } catch { alertBanner(DEL_FAIL); }
 }
@@ -2462,14 +2473,16 @@ function askBackupBeforeMove() {
     sheetOnClose = finish;
   });
 }
-// While the old copy is kept: records an old app version wrote there after the move are copied into logs.
+// While the old copy is kept: any record there whose id is not in logs is copied into logs. No time check: a phone that
+// was offline for hours, or whose clock is wrong, may have written it long "before" the move. Deleted records leave
+// a GONE mark in logs, so they are not copied back.
 let straggling = false;
 const straggleSeen = new Set();
 async function straggle() {
   if (!fam || !logsOn || straggling) return;
-  const movedAt = +famData.logsMovedAt || 0, cands = [];
+  const cands = [];
   for (const [d, day] of careDays(legacyRaw)) for (const [id, e] of Object.entries(day)) {
-    if (idTime(id) < movedAt - MOVE_GRACE || straggleSeen.has(id)) continue;
+    if (straggleSeen.has(id)) continue;
     const x = logMonths.get(monthOfDay(d));
     if (x && !x.ready) return;                       // wait for that month, then look again
     if (x && Object.values(x.raw).some(dd => dd && dd[id])) continue;
@@ -2495,8 +2508,8 @@ async function dropLegacy() {
   try {
     const legacy = (await me.get({ source: "server" })).data()?.care;
     if (!legacy) return;
-    const late = [];   // records that may have been written after the move
-    for (const [d, day] of careDays(legacy)) for (const [id, e] of Object.entries(day)) if (idTime(id) >= movedAt - MOVE_GRACE) late.push([d, id, e]);
+    const late = [];   // every record in the old copy must be in logs (or marked deleted there) before it goes
+    for (const [d, day] of careDays(legacy)) for (const [id, e] of Object.entries(day)) late.push([d, id, e]);
     let have = idsOf(await allLogs("server"));
     const add = {};
     for (const [d, id, e] of late) if (!have.has(id)) ((add[monthOfDay(d)] ||= {})[d] ||= {})[id] = e;
@@ -2513,11 +2526,11 @@ async function careForBackup() {
   if (!fam) return care;
   let logs = {};
   try { logs = await allLogs("server"); } catch (e) { if (logsOn) throw e; }
-  const out = {}, have = idsOf(logs), movedAt = +famData.logsMovedAt || 0;
-  for (const [d, day] of careDays(logs)) out[d] = { ...day };
+  const out = {}, have = idsOf(logs);
+  for (const [d, day] of careDays(logs)) for (const [id, e] of Object.entries(day)) if (e?.k !== GONE.k) (out[d] ||= {})[id] = e;
+  // Anything in the old copy that logs does not have yet (deleted ones are in logs as GONE, so they stay out).
   for (const [d, day] of careDays(legacyRaw)) for (const [id, e] of Object.entries(day)) {
     if (have.has(id)) continue;
-    if (logsOn && idTime(id) < movedAt - MOVE_GRACE) continue;   // moved and checked, then deleted by the family
     (out[d] ||= {})[id] = e;
   }
   return out;
@@ -2623,8 +2636,15 @@ function careEdit(r) {
   if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
   if (k === "poop") kids.push(chips("색깔", POOP_C, "c", true), chips("모양", POOP_X, "tx", false));
   if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", inp("ceV", { type: "number", min: "34", max: "43", step: "0.1", inputmode: "decimal", value: r.v || "", required: true })));
-  if (k === "med") kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
-    el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
+  if (k === "med") {
+    // Same age warnings as the 건강 tab form: fever medicine under 3 months, ibuprofen under 6 months.
+    const warn = el("p", { class: "warnbox", role: "note", style: "grid-column: 1 / -1" });
+    const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
+    const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
+    kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
+      el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
+    check();
+  }
   if (k === "hosp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
     el("label", { style: "grid-column: 1 / -1" }, "왜 갔나요 · 들은 말 (선택)", inp("ceS", { type: "text", maxlength: "120", value: r.memo || "" })));
   kids.push(el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: closeSheet }),
@@ -2891,13 +2911,18 @@ const HEALTH_SRCS = [
   ["미국소아과학회(AAP) · 열이 날 때 소아과에 연락할 때", "https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx"],
   ["미국소아과학회(AAP) · 열과 아기", "https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/Fever-and-Your-Baby.aspx"],
 ];
-let olderBusy = false;
-async function loadOlderCare() {
+let olderBusy = false, olderAt = 0;
+// First load shows "불러오는 중". After that it is fetched again quietly when the 기록 tab opens or a minute has passed,
+// so a past record the other parent fixed shows up here too.
+async function loadOlderCare(quiet) {
   if (olderBusy || !fam) return;
-  olderBusy = true; renderGrow();
-  try { olderCare = await allLogs(); } catch { alertBanner("이전 기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  olderBusy = true; if (!quiet) renderGrow();
+  const me = fam;
+  try { const got = await allLogs(); if (fam === me && (olderCare || !quiet)) { olderCare = got; olderAt = Date.now(); } }
+  catch { olderAt = Date.now(); if (!quiet) alertBanner("이전 기록을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }
   olderBusy = false; renderGrow();
 }
+const olderRefresh = force => { if (olderCare && fam && (force || Date.now() - olderAt > 6e4)) loadOlderCare(true); };
 // Open months as they are now, older months from the one-time fetch.
 function historyCare() {
   if (!olderCare) return care;
@@ -2906,6 +2931,7 @@ function historyCare() {
   return { ...readCare(old), ...care };
 }
 function renderHealth(ageDays, born) {
+  olderRefresh(false);
   const cut = Date.now() - 72 * 36e5;
   const temps = careEntries(["temp"]).filter(e => e.v), meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare()), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
   const lt = temps[0], lm = meds[0], ms = medStatus(), nx = ms.nx;
@@ -2923,7 +2949,7 @@ function renderHealth(ageDays, born) {
   $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, healthDesc(e))) : [emptyS("기록 없음")]));
   // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
   $("#hHosp").replaceChildren(...(hosp.length ? hosp.slice(0, olderCare ? 200 : 10).map(e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null))) : [emptyS(olderCare || !fam || !logsOn ? "기록 없음" : "최근 두 달은 기록 없음")]),
-    ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: loadOlderCare })] : []));
+    ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
   // Gaps between the last 8 poops (7 gaps), newest first.
   const gaps = poops.slice(0, 8).map((e, i, a) => i + 1 < a.length ? { at: e.at, m: Math.round((e.at - a[i + 1].at) / 6e4) } : null).filter(Boolean);
   if (gaps.length) {
@@ -3940,7 +3966,10 @@ function joinBrackets(out, part) {
 function todoCommand(s) {
   let m;
   // Baby-care words ("수유 했어", "대변 기록 완료") are records, not to-dos, unless it was clearly a purchase.
-  const careSay = /수유|분유|모유|유축|소변|대변|쉬\s*했|응가|기저귀|잠|재웠|깼|체온|열\s*(?:나|재)|해열제|투약|약\s*(?:먹|줬)|목욕|트림|먹였|ml|mL/.test(s) && !/샀어|챙겼어|주문/.test(s);
+  // A sentence that starts with an open to-do's name ("기저귀 사기 다 했어") is about that to-do.
+  const s0 = s.replace(/\s+/g, "");
+  const startsTodo = Object.values(todos).some(v => !v.c && !v.done && v.x && v.x.replace(/\s+/g, "").length >= 2 && s0.startsWith(v.x.replace(/\s+/g, "")));
+  const careSay = !startsTodo && /수유|분유|모유|유축|소변|대변|쉬\s*했|응가|기저귀|잠|재웠|깼|체온|열\s*(?:나|재)|해열제|투약|약\s*(?:먹|줬)|목욕|트림|먹였|ml|mL/.test(s) && !/샀어|챙겼어|주문|사기|사러|구매|챙기기/.test(s);
   if (!careSay && Object.keys(todos).length && (m = s.match(/^(.+?)\s*(?:다\s*)?(?:했어|했음|했다|완료|끝났어|끝냈어|체크|샀어|챙겼어)/)) && !/알려|뭐|보여/.test(s)) {
     const q = m[1].replace(/(?:오늘\s*)?할\s*일\s*(?:중에|에서)?/, "").replace(/\s*(?:은|는|을|를)$/, "").trim();
     const hit = q.length >= 2 && Object.entries(todos).find(([, v]) => !v.c && !v.done && (v.x.includes(q) || q.includes(v.x)));
@@ -4008,10 +4037,18 @@ function careSummary(d) {
   const pumps = list.filter(e => e.k === "pump");
   return { feeds: feeds.length, ml, pee: n("pee"), poop: n("poop"), sleep: sl, last, any: list.length > 0, pump: pumps.length, pumpMl: pumps.reduce((s, e) => s + e.ml, 0) };
 }
+// While this month's records are still coming, the home summary shows "…" instead of numbers that may be too low.
+// After 3 seconds it shows what this phone has, and says so.
+let todayWait = 0, todayWaitT = null;
 function renderToday() {
   const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
   const t0 = today0(), c = careSummary(t0);
+  syncMonths();
+  const loading = !monthReady(monthOfDate(t0)) || !monthReady(monthShift(monthOfDate(t0), -1));
+  if (!loading) todayWait = 0;
+  else if (!todayWait) { todayWait = Date.now(); clearTimeout(todayWaitT); todayWaitT = setTimeout(renderToday, 3100); }
+  const slow = loading && Date.now() - todayWait >= 3000, dots = loading && !slow;
   let ago = "";
   const lf = lastFeedAt();
   if (lf) { const mins = Math.round((Date.now() - lf) / 6e4); ago = `마지막 수유 ${mins >= 60 ? Math.floor(mins / 60) + "시간 " : ""}${mins % 60}분 전`; }
@@ -4022,9 +4059,11 @@ function renderToday() {
         // Date in its own column, so a long title wraps under the title, not under the date.
         ...(up.length ? up.flatMap(e => [el("div", { class: "dt", text: evRange(e) }), el("div", { text: e.title.replace(/^\S+ /, e.vax ? "" : "$&") })]) : [el("div", { class: "sh", text: "일정이 없어요" })]))),
     el("a", { class: "tcell", href: "#grow" }, el("span", { class: "k", text: "오늘 기록" }),
+      dots ? el("span", { class: "v", "aria-busy": "true" }, el("div", { text: "수유 …" }), el("div", { text: "소변 … · 대변 …" })) :
       el("span", { class: "v" }, el("div", { text: `수유 ${c.feeds}번${c.ml ? ` · ${c.ml}ml` : ""}` }), el("div", { text: `소변 ${c.pee} · 대변 ${c.poop}` }), c.pump ? el("div", { text: `유축 ${c.pump}번${c.pumpMl ? ` · ${c.pumpMl}ml` : ""}` }) : null,
         (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
-        el("div", { text: ago || (c.any ? "" : "아직 기록이 없어요") }))));
+        el("div", { text: ago || (c.any ? "" : "아직 기록이 없어요") }),
+        slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
 }
 
 let botLog = [], botBusy = false, botRun = 0, botLast = { t: "", at: 0 };
