@@ -107,7 +107,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .th.ph { display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--accent)) 16%, var(--surface)); color: var(--cc, var(--accent)); font-family: var(--f-display); font-size: 1.5rem; }
 .fav .th.ph { font-size: 2rem; }
 .more-stage { justify-self: start; }
-.tabs { display: grid; grid-template-columns: 44px 1fr 1fr 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: 44px repeat(4, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 .today { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; }
@@ -380,9 +380,16 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .recform .btn.ghost { background: none; border: 1px solid var(--line); color: var(--ink); }
 .rec .warn { color: var(--danger); }
 .gpane { display: grid; gap: 16px; min-width: 0; }
-.gsub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.gsub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 .gsub a { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .86rem; }
 .gsub a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.gsub .bd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .7rem; line-height: 18px; vertical-align: 1px; }
+.vxnext { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); }
+.vxnext .ic { font-size: 1.4rem; }
+.vxnext b { display: block; font-size: .92rem; }
+.vxnext small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.4; word-break: keep-all; }
+.vxnext small.late { color: var(--danger); font-weight: 700; }
+.vxnext .go { color: var(--accent); font-weight: 700; font-size: .84rem; white-space: nowrap; }
 #gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #gHealth > section > .warnbox, #hAlert { margin: 0; font-size: .84rem; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--ink); }
@@ -701,7 +708,8 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
-    <a href="#grow" class="tab" id="tabGrow">발달</a>
+    <a href="#grow" class="tab" id="tabGrow">기록</a>
+    <a href="#health" class="tab" id="tabHealth">건강</a>
     <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
   </nav>
@@ -787,8 +795,8 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 
   <div id="growView" class="view" hidden>
     <div class="grow-h"><h2 id="growTitle">영웅이 기록</h2><small id="growSub"></small></div>
-    <nav class="gsub" aria-label="발달 보기">
-      <a href="#grow" id="gsRec">기록</a><a href="#grow/health" id="gsHealth">건강</a><a href="#grow/vax" id="gsVax">예방접종</a>
+    <nav class="gsub" id="healthNav" aria-label="건강 보기" hidden>
+      <a href="#health" id="gsHealth">🌡️ 체온·투약·병원</a><a href="#health/vax" id="gsVax">💉 예방접종</a>
     </nav>
 
     <div class="gpane" id="gRec">
@@ -839,6 +847,7 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
         <form id="hForm" class="recform" hidden></form>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
       </section>
+      <section class="gcard"><a class="vxnext" id="hVax" href="#health/vax"></a></section>
       <section class="gcard">
         <div class="gcard-h"><h3>🌡️ 체온</h3><small>최근 72시간</small></div>
         <div class="tchart" id="hTempChart"></div>
@@ -1114,13 +1123,15 @@ function renderList() {
   }
 }
 
-const growSub = () => location.hash === "#grow/health" ? "health" : location.hash === "#grow/vax" ? "vax" : "rec";
-function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
+// 기록 tab = #grow, 건강 tab = #health (+ #health/vax). Old #grow/health, #grow/vax links still work.
+const growSub = () => { const h = location.hash; return h === "#health/vax" || h === "#grow/vax" ? "vax" : h === "#health" || h.startsWith("#health/") || h === "#grow/health" ? "health" : "rec"; };
+function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") || h === "#health" || h.startsWith("#health/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
-  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  const tv = v === "grow" && growSub() !== "rec" ? "health" : v;
+  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
@@ -2801,11 +2812,14 @@ function renderGrow() {
   if (curView() !== "grow") return;
   const t = today0(), ageDays = Math.round((t - birth()) / 864e5), born = ageDays >= 0, nowM = ageDays / 30.4375;
   $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
-  $("#growTitle").textContent = born ? `영웅이 생후 ${ageDays + 1}일` : "영웅이 기록";
   const sub = growSub();
-  for (const [id, pane, k] of [["#gsRec", "#gRec", "rec"], ["#gsHealth", "#gHealth", "health"], ["#gsVax", "#gVax", "vax"]]) {
+  $("#growTitle").textContent = sub !== "rec" ? "영웅이 건강" : born ? `영웅이 생후 ${ageDays + 1}일` : "영웅이 기록";
+  $("#healthNav").hidden = sub === "rec"; $("#gRec").hidden = sub !== "rec";
+  for (const [id, pane, k] of [["#gsHealth", "#gHealth", "health"], ["#gsVax", "#gVax", "vax"]]) {
     $(pane).hidden = sub !== k; if (sub === k) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current");
   }
+  const vxDue = VDOSES.filter(d => ["now", "late"].includes(vStatus(d)) && d.kind !== "o").length;
+  $("#gsVax").replaceChildren("💉 예방접종", vxDue ? el("span", { class: "bd", "aria-label": `맞을 것 ${vxDue}개`, text: String(vxDue) }) : "");
   if (sub === "health") return renderHealth(ageDays, born);
   if (sub === "vax") return renderVax(born);
   renderCare(ageDays, born);
@@ -3015,6 +3029,16 @@ function historyCare() {
 }
 function renderHealth(ageDays, born) {
   olderRefresh(false);
+  { // 예방접종 한 줄: 놓친 것 > 지금 맞을 것 > 다음 예정
+    const nat = VDOSES.filter(d => d.kind !== "o").sort((a, b) => vDate(a.from) - vDate(b.from));
+    const late = nat.filter(d => vStatus(d) === "late"), now = nat.filter(d => vStatus(d) === "now"), next = nat.find(d => ["soon", "later"].includes(vStatus(d)));
+    const nm = list => list.slice(0, 3).map(vName).join(", ") + (list.length > 3 ? ` 외 ${list.length - 3}개` : "");
+    const line = late.length ? el("small", { class: "late", text: `놓친 접종 ${late.length}개: ${nm(late)}` })
+      : now.length ? el("small", { text: `지금 맞을 때: ${nm(now)}` })
+      : next ? el("small", { text: `다음: ${nm(nat.filter(d => +vDate(d.from) === +vDate(next.from) && !["done", "skip"].includes(vStatus(d))))} · ${dotYmd(ymd(vDate(next.from)))}부터` })
+      : el("small", { text: "국가예방접종을 모두 마쳤어요" });
+    $("#hVax").replaceChildren(el("span", { class: "ic", "aria-hidden": "true", text: "💉" }), el("span", {}, el("b", { text: "예방접종" }), line), el("span", { class: "go", text: "전체 보기 ›" }));
+  }
   const cut = Date.now() - 72 * 36e5;
   const temps = careEntries(["temp"]).filter(e => e.v), meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare()), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
   const lt = temps[0], lm = meds[0], ms = medStatus(), nx = ms.nx;
@@ -3216,7 +3240,7 @@ function medEditSheet(id, p, fromPhoto) {
     if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
     closeSheet(); saveMedP(id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), np);
     // Registered from the home chat: say where it went and how to log a dose.
-    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 발달 → 건강 탭에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
+    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 건강 탭에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
   };
   openSheet(id ? "약 정보 고치기" : fromPhoto ? "약봉투에서 읽은 약" : "약 직접 등록", f);
 }
@@ -4545,7 +4569,7 @@ function localCommand(s) {
     const open = x => !ymdOk(vaxDone[x.id]) && vaxDone[x.id] !== "skip" && vDate(x.from) <= now;   // only doses whose time has come
     for (const [v, re] of VK) if (re.test(rest)) { const d = VDOSES.find(x => x.v === v && (nn ? x.n === +nn[1] && vDate(x.from) <= now : open(x))); if (d) ids.push(d.id); }
     if (!ids.length && mo) ids = VDOSES.filter(x => x.kind === "n" && x.from[0] === +mo[1] && !x.from[1] && open(x)).map(x => x.id);
-    if (!ids.length) return { reply: `아직 맞을 때가 안 됐거나 이미 체크된 접종이에요.${birthDate ? "" : " 지금은 예정일 기준이라, 태어났으면 설정에서 생일을 먼저 넣어 주세요."} 발달 → 예방접종에서 확인할 수 있어요.` };
+    if (!ids.length) return { reply: `아직 맞을 때가 안 됐거나 이미 체크된 접종이에요.${birthDate ? "" : " 지금은 예정일 기준이라, 태어났으면 설정에서 생일을 먼저 넣어 주세요."} 건강 → 예방접종에서 확인할 수 있어요.` };
     if (ids.length) acts.push({ type: "vax", ids, date: today });
   }
   if (/분유|수유|모유|유축|맘마|젖/.test(rest) && /유축/.test(rest) && !/먹였|먹임|먹었|수유|맘마|줬/.test(rest)) {
@@ -5094,7 +5118,7 @@ function alarmSheet() {
     cur));
   upd();
 }
-// 발달 탭 기록 카드: the feeding alarm button and the one set now.
+// 기록 탭 기록 카드: the feeding alarm button and the one set now.
 function renderAlarmBar() {
   const box = $("#alarmBar"); if (!box) return;
   const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() ? gcalCfg.feed : null;
