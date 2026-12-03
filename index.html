@@ -4343,8 +4343,10 @@ const evAlarmOk = e => !!e && (e.t ? new Date(parseYmd(e.d).getTime() + (+e.t.sl
 const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 function pad2(n) { return String(n).padStart(2, "0"); }
 // "영웅이 영웅이 태어나는날" → "영웅이 태어나는날" for calendar titles.
-// Calendar titles always start with "[영웅이]", so deleting by title can never touch the family's own events (e.g. "병원 예약").
-const alTitle = l => `[${AL_LABEL}] ${l.replace(new RegExp(`^${AL_LABEL} `), "")}`.replace(/\|/g, " ");
+// Calendar titles always start with "[영웅이]" and end with the alarm's day and time, e.g. "[영웅이] 병원 · 12/15 9:00".
+// Deleting matches that whole title, so it never touches the family's own events, nor the same name on another day.
+const alTitle = (l, at) => { const d = new Date(at);
+  return `[${AL_LABEL}] ${l.replace(new RegExp(`^${AL_LABEL} `), "")} · ${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${pad2(d.getMinutes())}`.replace(/\|/g, " "); };
 const alKo = d => `${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
 const alWhen = at => { const d = new Date(at), t0 = today0(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
   return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alKo(d)}`; };
@@ -4433,7 +4435,7 @@ async function gcalApi(tok, method, path, body) {
 function gcalEvent(at, label) {
   let tz = "Asia/Seoul"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch {}
   const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`; };
-  return { summary: alTitle(label), description: `영웅이 육아노트에서 맞춘 알람이에요.\n${location.origin + location.pathname}`,
+  return { summary: alTitle(label, at), description: `영웅이 육아노트에서 맞춘 알람이에요.\n${location.origin + location.pathname}`,
     start: { dateTime: iso(at), timeZone: tz }, end: { dateTime: iso(at + 10 * 6e4), timeZone: tz },
     reminders: { useDefault: false, overrides: [{ method: "popup", minutes: 0 }] } };
 }
@@ -4491,14 +4493,14 @@ function gcalSetup(back) {
 // as an event with an alert at its start, through a third shortcut "영웅이 일정" (input "YYYY-MM-DD HH:MM|title").
 function iCalAdd(at, label, done) {
   if (!lsGet("yw.scEvReady")) { evShortcutGuide(() => iCalAdd(at, label, done)); return; }
-  const d = new Date(at), txt = `${ymd(d)} ${alHm(d)}|${alTitle(label)}`;
+  const d = new Date(at), txt = `${ymd(d)} ${alHm(d)}|${alTitle(label, at)}`;
   location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EV)}&input=text&text=${encodeURIComponent(txt)}`;
   done(true);
 }
 // Removing it again: a fourth shortcut finds calendar events whose title contains the input and deletes them.
-function iCalDel(label, done) {
-  if (!lsGet("yw.scEvDelReady")) { evDelShortcutGuide(() => iCalDel(label, done)); return; }
-  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(alTitle(label))}`;
+function iCalDel(label, at, done) {
+  if (!lsGet("yw.scEvDelReady")) { evDelShortcutGuide(() => iCalDel(label, at, done)); return; }
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(alTitle(label, at))}`;
   done(true);
 }
 function evDelShortcutGuide(then) {
@@ -4509,7 +4511,7 @@ function evDelShortcutGuide(then) {
     el("ol", {},
       li("단축어 앱에서 ", b("+"), " 를 누르고 이름을 ", b(SC_EVDEL), " 로 바꿔요."),
       li("검색에 ", b("캘린더"), " 를 쓰고 ", b("캘린더 이벤트 찾기"), " 를 넣어요."),
-      li(b("필터 추가"), " 를 누르고 ", b("제목"), " · ", b("다음을 포함"), " · ", b("단축어 입력"), " 으로 맞춰요. (값 칸을 길게 눌러 '단축어 입력'을 골라요) 앱이 넣는 일정은 제목이 모두 ", b("[영웅이]"), " 로 시작해서, 원래 있던 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
+      li(b("필터 추가"), " 를 누르고 ", b("제목"), " · ", b("다음을 포함"), " · ", b("단축어 입력"), " 으로 맞춰요. (값 칸을 길게 눌러 '단축어 입력'을 골라요) 앱이 넣는 일정은 제목이 ", b("[영웅이] 병원 · 12/15 9:00"), " 처럼 날짜·시각까지 붙어서, 원래 있던 일정이나 다른 날 같은 이름 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
       li("그 아래에 ", b("이벤트 제거"), " (또는 이벤트 삭제) 를 넣어요. 지울 이벤트는 위에서 찾은 ", b("캘린더 이벤트"), " 로 저절로 잡혀요."),
       li("오른쪽 위 완료.")),
     el("p", { class: "note", text: "지울 때마다 '삭제할까요?'가 뜨면: 아이폰 설정 → 앱 → 단축어 → 고급 → '확인 없이 삭제 허용'을 켜 주세요. 끝나면 맨 아래 가로 막대를 오른쪽으로 쓸어 이 앱으로 돌아와요." }),
@@ -4655,7 +4657,7 @@ function alarmSheet(kind, ev) {
             if (x.via === "here") { inAlarmDel(x.label); upd(); return; }
             if (x.via === "ical") {
               if (x.at <= Date.now() || !isIOS()) { alShare(w, "ical", x.label, 0).then(upd); if (x.at > Date.now()) msg.textContent = "목록에서 지웠어요. 아이폰 캘린더에서 그 일정을 지워 주세요."; return; }
-              iCalDel(x.label, () => { alShare(w, "ical", x.label, 0).then(upd); msg.textContent = "아이폰 캘린더에서도 지웠어요."; }); return; }
+              iCalDel(x.label, x.at, () => { alShare(w, "ical", x.label, 0).then(upd); msg.textContent = "아이폰 캘린더에서도 지웠어요."; }); return; }
             if (x.via === "cal") { gcalDel(x, t => { msg.textContent = t; }, upd); return; }
             if (x.at <= Date.now()) { alShare(w, "ph", x.label, 0).then(upd); return; }
             phoneAlarmOff(x.label, ok => { alShare(w, "ph", x.label, 0).then(upd);
