@@ -607,9 +607,14 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 .twit.on { color: var(--ink); font-weight: 800; }
 .twsep { position: relative; font-weight: 800; font-size: 1.2rem; color: var(--ink); }
 .twunit { position: relative; font-size: .8rem; color: var(--muted); margin-left: -2px; }
-/* One-line wheel for the record forms: only the picked time shows, swipe up/down on it to change. */
-.twheel.compact { height: 44px; border-color: var(--line); } .twheel.compact::before { top: 4px; height: 36px; }
-.twheel.compact .twcol { height: 44px; } .twheel.compact .twpad { height: 4px; } .twheel.compact .twit { font-size: 1.05rem; }
+/* Record-form wheels: three rows, the picked one in a soft band in the middle, the others fading out. */
+.twheel.compact { height: 108px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2, var(--surface)); gap: 2px; padding: 0 8px; }
+.twheel.compact::before { top: 36px; height: 36px; left: 8px; right: 8px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.numw .twcol { width: 64px; flex-basis: 64px; } .numw .twunit { margin-left: 2px; }
+.twheel.compact .twcol { height: 108px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.twheel.compact .twpad { height: 36px; }
+.twheel.compact .twit { font-size: 1.05rem; } .twheel.compact .twit.on { font-size: 1.3rem; color: var(--accent); }
+.twheel.compact .twunit { font-size: .78rem; font-weight: 700; } .twheel.compact .twsep { color: var(--accent); }
 .recform label { align-content: start; }
 .evalsec { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
 .evalsec .evalh { display: flex; justify-content: space-between; align-items: center; }
@@ -2560,15 +2565,18 @@ function careForm(k) {
   const tIn = timeWheel({ compact: true, id: "cfT", value: k === "poop" && prevT ? prevT : now, "aria-label": "시간" });
   const kids = [];
   if (k === "feed") {
-    const amt = el("input", { type: "number", id: "cfA", min: "0", max: k === "feed" && feedType === "breast" ? "180" : "400", step: feedType === "breast" ? "1" : "5", inputmode: "numeric", placeholder: feedType === "breast" ? "15" : "80" });
+    // Starts at the last feeding of the same kind, so most times it is just "기록하기".
+    const lastSame = careEntries(["feed"]).find(e => (e.ft || "formula") === feedType), br = feedType === "breast";
+    const amt = numWheel({ id: "cfA", max: br ? 180 : 400, step: br ? 1 : 5, unit: br ? "분" : "ml", value: (br ? lastSame?.min : lastSame?.ml) || (br ? 15 : 80), "aria-label": br ? "몇 분" : "몇 ml" });
     kids.push(el("div", { class: "seg", role: "group", "aria-label": "수유 종류" }, Object.entries(FEED_T).map(([id, nm]) =>
       el("button", { type: "button", "aria-pressed": String(feedType === id), text: nm, onclick: () => { feedType = id; careForm("feed"); } }))),
       el("label", {}, feedType === "breast" ? "몇 분 먹었나요" : "몇 ml 먹었나요", amt), el("label", {}, "시간", tIn));
   } else if (k === "pump") {
     kids.push(el("div", { class: "seg", role: "group", "aria-label": "어느 쪽" }, Object.entries(PUMP_SIDE).map(([id, nm]) =>
       el("button", { type: "button", "aria-pressed": String(pumpSide === id), text: nm, onclick: () => { const a = $("#cfA")?.value, m = $("#cfM")?.value; pumpSide = id; careForm("pump"); $("#cfA").value = a || ""; $("#cfM").value = m || ""; } }))),
-      el("label", {}, "몇 ml 나왔나요", el("input", { type: "number", id: "cfA", min: "0", max: "400", step: "5", inputmode: "numeric", placeholder: "100" })),
-      el("label", {}, "몇 분 했나요 (선택)", el("input", { type: "number", id: "cfM", min: "0", max: "120", step: "1", inputmode: "numeric", placeholder: "15" })),
+      ...(() => { const lp = careEntries(["pump"])[0]; return [
+        el("label", {}, "몇 ml 나왔나요", numWheel({ id: "cfA", max: 400, step: 5, unit: "ml", value: lp?.ml || 100, "aria-label": "몇 ml" })),
+        el("label", {}, "몇 분 했나요 (선택)", numWheel({ id: "cfM", max: 120, step: 1, unit: "분", value: lp?.min || 0, "aria-label": "몇 분" }))]; })(),
       el("label", { style: "grid-column: 1 / -1" }, "시간", tIn));
   } else if (k === "sleep") {
     const st = timeWheel({ compact: true, id: "cfS", value: isToday ? hm(new Date(Date.now() - 36e5)) : "13:00", "aria-label": "잠든 시간" });
@@ -2615,7 +2623,6 @@ function careForm(k) {
     careSave(dayKey(careDay), newCareId(), entry); careForm(null);
     if (k === "feed" && careDay.getTime() === today0().getTime()) careFlash("수유를 기록했어요.", el("button", { type: "button", class: "albtn", text: "⏰ 다음 수유 알림 맞추기", onclick: () => alarmSheet() }));
   };
-  if (k === "feed" || k === "pump") $("#cfA").focus?.();
 }
 // Change a saved record: time, date, amount and details. A new date moves it (to another month too).
 function careEdit(r) {
@@ -2632,11 +2639,11 @@ function careEdit(r) {
   const kids = [el("label", {}, k === "sleep" ? "잠든 날짜" : "날짜", inp("ceD", { type: "date", value: d0, max: ymd(new Date()), required: true })),
     el("label", {}, k === "sleep" ? "잠든 시간" : "시간", timeWheel({ compact: true, id: "ceT", value: r.t, "aria-label": "시간" }))];
   if (k === "feed") kids.push(seg("수유 종류", FEED_T, "ft"),
-    el("label", {}, "ml (분유·유축 모유)", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
-    el("label", {}, "분 (직접 수유)", inp("ceM", { type: "number", min: "0", max: "180", step: "1", inputmode: "numeric", value: r.min || "" })));
+    el("label", {}, "ml (분유·유축 모유)", numWheel({ id: "ceA", max: 400, step: 5, unit: "ml", value: r.ml || 0, "aria-label": "ml" })),
+    el("label", {}, "분 (직접 수유)", numWheel({ id: "ceM", max: 180, step: 1, unit: "분", value: r.min || 0, "aria-label": "분" })));
   if (k === "pump") kids.push(seg("어느 쪽", PUMP_SIDE, "side"),
-    el("label", {}, "ml", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
-    el("label", {}, "분 (선택)", inp("ceM", { type: "number", min: "0", max: "120", step: "1", inputmode: "numeric", value: r.min || "" })));
+    el("label", {}, "ml", numWheel({ id: "ceA", max: 400, step: 5, unit: "ml", value: r.ml || 0, "aria-label": "ml" })),
+    el("label", {}, "분 (선택)", numWheel({ id: "ceM", max: 120, step: 1, unit: "분", value: r.min || 0, "aria-label": "분" })));
   if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ compact: true, id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
   if (k === "poop") kids.push(chips("색깔", POOP_C, "c", true), chips("모양", POOP_X, "tx", false));
   if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", inp("ceV", { type: "number", min: "34", max: "43", step: "0.1", inputmode: "decimal", value: r.v || "", required: true })));
@@ -3140,6 +3147,33 @@ function timeWheel(a = {}) {
   Object.defineProperty(box, "value", { get: () => { if (!quiet) { clearTimeout(tmr); read(); } return `${pad2(h)}:${pad2(m)}`; },
     set: v => { const x = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); if (!x) return; h = Math.min(23, +x[1]); m = Math.min(60 - step, Math.round(Math.min(59, +x[2]) / step) * step); place(); } });
   box.value = a.value || "09:00";
+  return box;
+}
+// The same one-line wheel for a number (ml, 분): 0 … max in steps. .value is the number as text, like a number input.
+function numWheel(a = {}) {
+  const step = Math.max(1, +a.step || 1), max = Math.max(step, +a.max || 100), IT = 36, n = Math.floor(max / step) + 1;
+  const box = el("div", { class: "twheel compact numw", role: "group", "aria-label": a["aria-label"] || "숫자", ...(a.id ? { id: a.id } : {}) });
+  let v = 0, quiet = false, tmr = 0;
+  const col = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": a["aria-label"] || "숫자", "aria-valuemin": "0", "aria-valuemax": String(max) },
+    el("div", { class: "twpad" }), ...Array.from({ length: n }, (_, i) => el("div", { class: "twit", text: String(i * step) })), el("div", { class: "twpad" }));
+  box.append(col, el("span", { class: "twunit", text: a.unit || "" }));
+  const mark = () => { [...col.querySelectorAll(".twit")].forEach((x, i) => x.classList.toggle("on", i * step === v)); col.setAttribute("aria-valuenow", String(v)); col.setAttribute("aria-valuetext", `${v}${a.unit || ""}`); };
+  const place = () => { quiet = true; col.scrollTop = (v / step) * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
+  const read = () => {
+    if (quiet || !box.offsetHeight) return;
+    const nv = Math.min(max, Math.max(0, Math.round(col.scrollTop / IT) * step));
+    if (nv !== v) { v = nv; mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }
+  };
+  col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
+  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; col.scrollTo({ top: [...col.querySelectorAll(".twit")].indexOf(it) * IT, behavior: "smooth" }); });
+  col.addEventListener("keydown", e => {
+    const pg = Math.max(1, Math.round(10 / step) * (step >= 5 ? 1 : 1)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
+    e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
+  });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (box.offsetHeight) place(); }); ro.observe(box); }
+  Object.defineProperty(box, "value", { get: () => { if (!quiet) { clearTimeout(tmr); read(); } return String(v); },
+    set: x => { const nv = Math.round((+x || 0) / step) * step; v = Math.min(max, Math.max(0, nv)); place(); } });
+  box.value = a.value || 0;
   return box;
 }
 function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
