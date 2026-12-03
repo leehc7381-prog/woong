@@ -633,6 +633,10 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 /* Record-form wheels: three rows, the picked one in a soft band in the middle, the others fading out. */
 .twheel.compact { height: 108px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2, var(--surface)); gap: 2px; padding: 0 8px; }
 .twheel.compact::before { top: 36px; height: 36px; left: 8px; right: 8px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.twheel input.wtype, .recform .twheel input.wtype { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 96px; padding: 6px 8px; font-size: 1.1rem; text-align: center; border: 2px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.dosew .twcol:first-child { width: 88px; flex-basis: 88px; } .dosew .twcol:last-child { width: 72px; flex-basis: 72px; } .dosew .twit { white-space: nowrap; }
+.dosebox { display: grid; gap: 6px; }
+.dosenote { margin: 0; font-size: .76rem; color: var(--muted); line-height: 1.5; }
 .numw .twcol { width: 64px; flex-basis: 64px; } .numw .twunit { margin-left: 2px; } .numw.wide .twcol { width: 84px; flex-basis: 84px; }
 .twheel.compact .twcol { height: 108px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .twheel.compact .twpad { height: 36px; }
@@ -2678,7 +2682,7 @@ function careEdit(r) {
     const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
     const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
-      el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medClass(r.nm) && (!r.ds || doseMl(r.ds) !== null) ? doseWheel("ceS", doseMl(r.ds)) : inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
+      el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("ceS", r.ds || "", medClass(r.nm) ? "ml" : "포")));
     check();
   }
   if (k === "hosp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
@@ -2696,7 +2700,7 @@ function careEdit(r) {
     if (k === "sleep") { const w = $("#ceW").value; if (!/^\d{2}:\d{2}$/.test(w)) return; let dur = toM(w) - toM(t); if (dur <= 0) dur += 1440; e.min = dur; }
     if (k === "poop") { if (st.c) e.c = st.c; if (st.tx) e.tx = st.tx; }
     if (k === "temp") { const v = Math.round(+$("#ceV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; const dw = $("#ceS"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
+    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.ds = str($("#ceS").value, 20); }
     if (k === "hosp") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.memo = str($("#ceS").value, 120); }
     closeSheet();
     careMove(day0, "d" + d.replace(/-/g, ""), r.id, e);
@@ -2805,10 +2809,6 @@ const MEDS = {
   ibu: ["해열제 (이부프로펜)", 6, "nsaid", "부루펜 등, 생후 6개월부터"],
   dexi: ["해열제 (덱시부프로펜)", 6, "nsaid", "맥시부펜 등, 생후 6개월부터"],
 };
-// Fever-medicine dose wheel: 0.5ml steps, the first row means "not written". ds stays text like "3.5ml".
-const doseMl = ds => { const m = /^\s*(\d+(?:\.\d+)?)\s*ml\s*$/i.exec(ds || ""); return m && +m[1] <= 20 && (+m[1] * 2) % 1 === 0 ? +m[1] : null; };
-const doseWheel = (id, ml) => numWheel({ id, min: 0, max: 20, step: 0.5, unit: "ml", value: ml || 0, zero: "안 적음", "aria-label": "얼마나 (ml)" });
-const doseRead = w => { const v = +w.value; return v > 0 ? `${v}ml` : ""; };
 function medClass(nm) {
   nm = nm || "";
   if (/아세트아미노펜|타이레놀|세토펜/.test(nm)) return "acet";
@@ -2892,7 +2892,7 @@ function healthForm(k) {
     const lt = careEntries(["temp"]).find(e => e.v);
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온", numWheel({ id: "hfV", min: 34, max: 43, step: 0.1, unit: "°C", value: lt?.v || 36.8, "aria-label": "체온" })));
   } else if (k === "med") {
-    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "", wasW = $("#hfDs")?.classList.contains("numw");
+    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
     const ps = medPresets().filter(p => !p.ended);
     if (ps.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "등록한 약 바로 기록" }, "약봉투로 등록한 약 (누르면 지금 시간으로 기록)",
       el("div", { class: "chips" }, ps.map(p => el("button", { type: "button", text: `💊 ${p.nm}${p.ds ? " " + p.ds : ""}`, onclick: () => { healthForm(null); medGive(p.id, true); } })))));
@@ -2903,10 +2903,9 @@ function healthForm(k) {
     const mw = medSel === "other" ? "" : under3m() ? MED_3M : MEDS[medSel][2] === "nsaid" && under6m() ? MED_6M : "";
     if (mw) kids.push(el("p", { class: "warnbox", role: "note", text: mw }));
     else kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 유산균, 비타민D, 감기약", value: other, required: true })));
-    // 해열제 is given in ml, so it gets the wheel; 다른 약 (포, 방울, 알…) keeps free text.
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medSel === "other"
-      ? el("input", { type: "text", id: "hfDs", maxlength: "20", placeholder: "예: 1포, 2방울", value: wasW ? "" : keep })
-      : doseWheel("hfDs", wasW ? +keep : doseMl(careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds))));
+    // Number wheel + unit wheel for every medicine. 해열제 starts at the last dose given (or ml).
+    const lastDs = medSel === "other" ? "" : careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds;
+    kids.push(el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("hfDs", keep || lastDs || "", medSel === "other" ? "포" : "ml")));
   } else {
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 우리소아청소년과", required: true })),
       el("label", { style: "grid-column: 1 / -1" }, "왜 갔나요 · 들은 말 (선택)", el("input", { type: "text", id: "hfMemo", maxlength: "120", placeholder: "예: 1차 영유아검진, 콧물 · 3일 뒤 다시" })));
@@ -2921,7 +2920,7 @@ function healthForm(k) {
     if (!ymdOk(d) || !/^\d{2}:\d{2}$/.test(t) || d > ymd(new Date())) return;
     const e = { k, t, ft: "", ml: 0, min: 0 };
     if (k === "temp") { const v = Math.round(+$("#hfV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; const dw = $("#hfDs"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
+    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; e.ds = str($("#hfDs").value, 20); }
     if (k === "hosp") { e.nm = str($("#hfNm").value, 30); if (!e.nm) return; e.memo = str($("#hfMemo").value, 120); }
     healthForm(null);
     careSave("d" + d.replace(/-/g, ""), newCareId(), e);
@@ -3148,7 +3147,7 @@ function medEditSheet(id, p, fromPhoto) {
   const f = el("form", { class: "recform medform" },
     fromPhoto ? el("p", { class: "note full", style: "margin:0", text: "약봉투에서 읽은 내용이에요. 틀린 곳이 있으면 고친 뒤 저장해 주세요." }) : null,
     el("label", { class: "full" }, "부를 이름", inp("nm", { maxlength: "20", placeholder: "예: 감기약", required: true })),
-    el("label", {}, "한 번에 먹이는 양", inp("ds", { maxlength: "20", placeholder: "예: 1포, 3ml" })),
+    el("div", { class: "pick full" }, "한 번에 먹이는 양", doseInput("mpds", p.ds, "포")),
     el("label", {}, "하루 몇 번", inp("per", { type: "number", min: "1", max: "8", inputmode: "numeric", placeholder: "3" })),
     el("label", { class: "full" }, "언제 먹이나요", inp("tm", { maxlength: "40", placeholder: "예: 아침·점심·저녁 식후 30분" })),
     el("label", {}, "조제일", inp("from", { type: "date", max: ymd(new Date()) })),
@@ -3339,6 +3338,16 @@ function timeWheel(a = {}) {
   box.value = a.value || "09:00";
   return box;
 }
+// Tapping the picked number on a wheel opens the keyboard to type it instead (faster for big or odd numbers).
+function wheelType(box, cur, commit, col) {
+  if (box.querySelector(".wtype")) return;
+  const done = ok => { const v = String(inp.value).replace(",", "."); inp.remove(); if (ok && v.trim() !== "" && isFinite(+v)) commit(+v); };
+  const inp = el("input", { class: "wtype", type: "number", inputmode: "decimal", step: "any", value: cur, "aria-label": "숫자 직접 입력",
+    onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } if (e.key === "Escape") { inp.value = ""; inp.blur(); } },
+    onblur: () => done(true) });
+  if (col) inp.style.left = `${col.offsetLeft + col.offsetWidth / 2}px`;
+  box.append(inp); inp.focus(); inp.select?.();
+}
 // The same wheel for a number (ml, 분, °C): min … max in steps (step may be 0.1). .value is the number as text, like a number input.
 // zero: label shown for the min row (e.g. "안 적음"), so the min can mean "nothing picked".
 function numWheel(a = {}) {
@@ -3357,7 +3366,9 @@ function numWheel(a = {}) {
     if (ni !== i) { i = ni; mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }
   };
   col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
-  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; col.scrollTo({ top: [...col.querySelectorAll(".twit")].indexOf(it) * IT, behavior: "smooth" }); });
+  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; const k = [...col.querySelectorAll(".twit")].indexOf(it);
+    if (k === i) return wheelType(box, i === 0 && a.zero ? "" : fmt(at(i)), v => { box.value = Math.min(max, Math.max(min, v)); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }, col);
+    col.scrollTo({ top: k * IT, behavior: "smooth" }); });
   col.addEventListener("keydown", e => {
     const pg = Math.max(1, Math.round(n / 10)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
     e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
@@ -3367,6 +3378,55 @@ function numWheel(a = {}) {
     set: x => { i = Math.min(n - 1, Math.max(0, Math.round(((+x || min) - min) / step))); place(); } });
   box.value = a.value ?? min;
   return box;
+}
+// Dose = number wheel + unit wheel (ml, 포, 정, 방울…). .value is text like "3.5ml" ("" when 안 적음), so ds stays a short string.
+// A dose that doesn't fit (e.g. "1포 + 시럽 4ml" read off a pharmacy bag) is kept as it is until a wheel is turned.
+const DOSE_UNITS = ["ml", "cc", "포", "정", "알", "캡슐", "방울", "mg", "g", "mcg", "스푼", "회", "개", "매", "L"];
+const DOSE_NUMS = [0.25, 0.5, 0.75, ...Array.from({ length: 39 }, (_, i) => 1 + i * 0.5), 25, 30, 40, 50, 60, 75, 80, 100, 120, 125, 150, 160, 200, 250, 300, 400, 500];
+function doseParse(ds) {
+  const m = /^\s*(\d+(?:\.\d+)?|\d+\s*\/\s*\d+)\s*([^\d\s]+)\s*$/.exec(ds || ""); if (!m) return null;
+  const u = DOSE_UNITS.find(x => x.toLowerCase() === m[2].toLowerCase()); if (!u) return null;
+  const n = m[1].includes("/") ? m[1].split("/").map(Number).reduce((a, b) => a / b) : +m[1];
+  return n > 0 && n <= 9999 ? { n: Math.round(n * 100) / 100, u } : null;
+}
+function wheelCol(labels, aria, onPick, onTapPicked) {
+  const IT = 36;
+  const col = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": aria },
+    el("div", { class: "twpad" }), ...labels.map(t => el("div", { class: "twit", text: t })), el("div", { class: "twpad" }));
+  let i = 0, quiet = false, tmr = 0;
+  const mark = () => { [...col.querySelectorAll(".twit")].forEach((x, k) => x.classList.toggle("on", k === i)); col.setAttribute("aria-valuetext", labels[i]); };
+  const place = () => { quiet = true; col.scrollTop = i * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
+  const read = () => {
+    if (quiet || !col.offsetHeight) return;
+    const ni = Math.min(labels.length - 1, Math.max(0, Math.round(col.scrollTop / IT)));
+    if (ni !== i) { i = ni; mark(); onPick(); }
+  };
+  col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
+  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; const k = [...col.querySelectorAll(".twit")].indexOf(it);
+    if (k === i && onTapPicked) return onTapPicked();
+    col.scrollTo({ top: k * IT, behavior: "smooth" }); });
+  col.addEventListener("keydown", e => {
+    const n = labels.length, pg = Math.max(1, Math.round(n / 10)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
+    e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
+  });
+  return { col, place, get: () => { if (!quiet) { clearTimeout(tmr); read(); } return i; }, set: k => { i = Math.max(0, Math.min(labels.length - 1, k)); } };
+}
+function doseInput(id, ds, unit) {
+  const p = doseParse(ds), nums = [...DOSE_NUMS];
+  if (p && !nums.includes(p.n)) { nums.push(p.n); nums.sort((a, b) => a - b); }
+  let orig = !p && str(ds, 20) ? str(ds, 20) : "";
+  const note = el("p", { class: "dosenote", hidden: !orig, text: orig ? `약봉투에는 '${orig}'(이)라고 적혀 있어요. 그대로 두면 이대로 저장되고, 휠을 돌리면 바뀌어요.` : "" });
+  const changed = () => { if (orig) { orig = ""; note.hidden = true; } box.dispatchEvent(new Event("change", { bubbles: true })); };
+  const nc = wheelCol(["안 적음", ...nums.map(String)], "양 (가운데 숫자를 누르면 직접 입력)", changed, () => wheelType(box, nc.get() ? String(nums[nc.get() - 1]) : "", v => {
+    const n = Math.round(v * 100) / 100; if (!(n > 0 && n <= 9999)) return;
+    wrap.replaceWith(doseInput(id, `${n}${DOSE_UNITS[uc.get()]}`, unit));
+  }, nc.col)), uc = wheelCol(DOSE_UNITS, "단위", changed);
+  nc.set(p ? nums.indexOf(p.n) + 1 : 0); uc.set(Math.max(0, DOSE_UNITS.indexOf(p?.u || unit || "ml")));
+  const box = el("div", { class: "twheel compact numw dosew", role: "group", "aria-label": "얼마나", id }, nc.col, uc.col);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (box.offsetHeight) { nc.place(); uc.place(); } }); ro.observe(box); }
+  Object.defineProperty(box, "value", { get: () => { const ni = nc.get(), ui = uc.get(); return orig || (ni ? `${nums[ni - 1]}${DOSE_UNITS[ui]}` : ""); } });
+  const wrap = el("div", { class: "dosebox" }, box, note);
+  return wrap;
 }
 function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 const evFg = e => e.fg || (e.bg ? (hexLight(e.bg) > .4 ? "#111111" : "#FFFFFF") : "");
