@@ -3142,6 +3142,7 @@ async function evSave(id, e) {
   try { if (fam) await fam.update({ [`events.${id}`]: e }); else saveLocalEvents(); } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 async function evDelete(id) {
+  if (events[id]) evAlarmsOff(events[id]);
   if (evEditId === id) evForm(null, false);
   delete events[id]; renderCal(); renderToday();
   try { if (fam) await fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete() }); else saveLocalEvents(); }
@@ -4578,6 +4579,22 @@ let alCtx = null, alRinging = null, alBeep = 0;
 function alUnlock() { try { alCtx ||= new (window.AudioContext || window.webkitAudioContext)(); alCtx.resume?.(); } catch {} }
 const inAlarms = () => alList("yw.inAlarms");
 function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alShare(alMe(), "here", label, at); alarmTick(); }
+// Deleting an event turns off its alarms too: this phone's ones in Google Calendar / iPhone / the app, and the shared records of the other phone's
+// (its Google or iPhone calendar entry can only be removed from that phone, so the banner says so).
+function evAlarmsOff(e) {
+  const label = `${AL_LABEL} ${str(e.title, 30)}`, mine = alMe(), list = alLive().filter(a => a.label === label && a.at > Date.now());
+  if (!list.length) return;
+  let opened = false; const other = list.filter(a => a.who !== mine);
+  for (const a of list.filter(a => a.who === mine)) {
+    if (a.via === "here") inAlarmDel(label);
+    else if (a.via === "cal") gcalDel(a, t => showBanner(t), () => {});
+    else if (a.via === "ical" && isIOS() && !opened) { opened = true; iCalDel(label, a.at, () => alShare(mine, "ical", label, 0)); }
+    else if (a.via === "ph" && isIOS() && !opened) { opened = true; phoneAlarmOff(label, () => alShare(mine, "ph", label, 0)); }
+    else alShare(mine, a.via, label, 0);
+  }
+  for (const a of other) alShare(a.who, a.via, label, 0);
+  if (other.some(a => a.via !== "here")) showBanner(`${other.map(a => AL_WHO[a.who])[0]} 휴대폰에 맞춘 알람은 그 휴대폰 캘린더·시계에서 지워 주세요.`);
+}
 function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); alShare(alMe(), "here", label, 0); }
 function alarmTick() {
   const now = Date.now(), list = inAlarms();
