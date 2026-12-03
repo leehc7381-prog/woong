@@ -4398,7 +4398,9 @@ function phoneAlarmOff(label, done) {
 const GCID_RE = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 let gcalCidFam = "", gcalClient = null, gcalClientCid = "", gcalWait = null;
-const gcalCid = () => gcalCidFam || (GCID_RE.test(lsGet("yw.gcalCid")) ? lsGet("yw.gcalCid") : "");
+// The family's own OAuth web client (project woong-cb156, origin https://leehc7381-prog.github.io), so nobody has to paste it.
+const GCID_DEFAULT = "1060603646436-40r6pmle2u8o096sj22k93arh504ppp6.apps.googleusercontent.com";
+const gcalCid = () => gcalCidFam || (GCID_RE.test(lsGet("yw.gcalCid")) ? lsGet("yw.gcalCid") : "") || GCID_DEFAULT;
 function gcalTok() { try { const t = JSON.parse(lsGet("yw.gtok") || "{}"); return t.t && t.exp > Date.now() + 6e4 ? t.t : ""; } catch { return ""; } }
 // The Google sign-in script, loaded once when an alarm sheet opens so the tap itself can open Google's window right away.
 function gcalLoad() {
