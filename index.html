@@ -600,6 +600,17 @@ details.orig summary { cursor: pointer; color: var(--muted); font-size: .85rem; 
 details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 12px; max-height: 260px; overflow: auto; }
 .confirm { background: var(--surface); border: 1px solid var(--danger); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
 .note { font-size: .8rem; color: var(--muted); margin: 0; }
+.twheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 132px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
+.twheel::before { content: ""; position: absolute; left: 6px; right: 6px; top: 48px; height: 36px; border-radius: 8px; background: var(--accent-soft); pointer-events: none; }
+.twcol { position: relative; height: 132px; width: 52px; flex: 0 1 52px; min-width: 36px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; text-align: center; overscroll-behavior: contain; outline: none; }
+.twcol::-webkit-scrollbar { display: none; }
+.twcol:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+.twpad { height: 48px; }
+.twit { height: 36px; line-height: 36px; scroll-snap-align: center; font-size: 1.25rem; color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; }
+.twit.on { color: var(--ink); font-weight: 800; }
+.twsep { position: relative; font-weight: 800; font-size: 1.2rem; color: var(--ink); }
+.twunit { position: relative; font-size: .8rem; color: var(--muted); margin-left: -2px; }
+.banner.aldel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .banner.aldel span { flex: 1; } .banner.aldel button { white-space: nowrap; }
 .banner { font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 14px; color: var(--muted); }
 .banner.alert { color: var(--danger); border: 1px solid currentColor; cursor: pointer; }
 .banner.alert small { color: var(--muted); }
@@ -621,6 +632,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
   </header>
 
   <div class="banner" id="banner" hidden></div>
+  <div class="banner aldel" id="alDelBar" hidden></div>
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
@@ -2522,7 +2534,7 @@ function careForm(k) {
   const prevT = same ? $("#cfT")?.value : "";
   if (!same) poopSel = { c: "", tx: "" };
   const isToday = careDay.getTime() === today0().getTime(), now = isToday ? hm(new Date()) : "12:00";
-  const tIn = el("input", { type: "time", id: "cfT", value: k === "poop" && prevT ? prevT : now, required: true });
+  const tIn = timeWheel({ id: "cfT", value: k === "poop" && prevT ? prevT : now, "aria-label": "시간" });
   const kids = [];
   if (k === "feed") {
     const amt = el("input", { type: "number", id: "cfA", min: "0", max: k === "feed" && feedType === "breast" ? "180" : "400", step: feedType === "breast" ? "1" : "5", inputmode: "numeric", placeholder: feedType === "breast" ? "15" : "80" });
@@ -2536,7 +2548,7 @@ function careForm(k) {
       el("label", {}, "몇 분 했나요 (선택)", el("input", { type: "number", id: "cfM", min: "0", max: "120", step: "1", inputmode: "numeric", placeholder: "15" })),
       el("label", { style: "grid-column: 1 / -1" }, "시간", tIn));
   } else if (k === "sleep") {
-    const st = el("input", { type: "time", id: "cfS", value: isToday ? hm(new Date(Date.now() - 36e5)) : "13:00", required: true });
+    const st = timeWheel({ id: "cfS", value: isToday ? hm(new Date(Date.now() - 36e5)) : "13:00", "aria-label": "잠든 시간" });
     tIn.value = isToday ? now : "14:00";
     kids.push(el("label", {}, "잠든 시간", st), el("label", {}, "깬 시간", tIn));
   } else if (k === "poop") {
@@ -2595,14 +2607,14 @@ function careEdit(r) {
       onclick: e => { st[key] = st[key] === id ? "" : id; e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false")); if (st[key]) e.currentTarget.setAttribute("aria-pressed", "true"); } },
       sw ? el("span", { class: "sw", style: `--sw: ${v[1]}`, "aria-hidden": "true" }) : null, sw ? v[0] : v))));
   const kids = [el("label", {}, k === "sleep" ? "잠든 날짜" : "날짜", inp("ceD", { type: "date", value: d0, max: ymd(new Date()), required: true })),
-    el("label", {}, k === "sleep" ? "잠든 시간" : "시간", inp("ceT", { type: "time", value: r.t, required: true }))];
+    el("label", {}, k === "sleep" ? "잠든 시간" : "시간", timeWheel({ id: "ceT", value: r.t, "aria-label": "시간" }))];
   if (k === "feed") kids.push(seg("수유 종류", FEED_T, "ft"),
     el("label", {}, "ml (분유·유축 모유)", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
     el("label", {}, "분 (직접 수유)", inp("ceM", { type: "number", min: "0", max: "180", step: "1", inputmode: "numeric", value: r.min || "" })));
   if (k === "pump") kids.push(seg("어느 쪽", PUMP_SIDE, "side"),
     el("label", {}, "ml", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
     el("label", {}, "분 (선택)", inp("ceM", { type: "number", min: "0", max: "120", step: "1", inputmode: "numeric", value: r.min || "" })));
-  if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", inp("ceW", { type: "time", value: fromM(toM(r.t) + (r.min || 0)), required: true })));
+  if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
   if (k === "poop") kids.push(chips("색깔", POOP_C, "c", true), chips("모양", POOP_X, "tx", false));
   if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", inp("ceV", { type: "number", min: "34", max: "43", step: "0.1", inputmode: "decimal", value: r.v || "", required: true })));
   if (k === "med") kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
@@ -2808,7 +2820,7 @@ function healthForm(k) {
   const f = $("#hForm"); hOpen = k;
   document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
   if (!k) { f.hidden = true; f.replaceChildren(); return; }
-  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = el("input", { type: "time", id: "hfT", value: hm(now), required: true });
+  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = timeWheel({ id: "hfT", value: hm(now), "aria-label": "시간" });
   const kids = [];
   if (k === "temp") {
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", el("input", { type: "number", id: "hfV", min: "34", max: "43", step: "0.1", inputmode: "decimal", placeholder: "36.8", required: true })));
@@ -3052,8 +3064,42 @@ function showCalDay() {
 }
 const HEX = /^#[0-9a-f]{6}$/i;
 // Colors picked for an event. Without a text color, black or white is chosen so it stays readable on the background.
-const EV_BG = ["#E8534A", "#F28C38", "#F2C744", "#7BC67E", "#2E9C7A", "#3FA7D6", "#4A6FD8", "#8E6BD8", "#E27BB3", "#8A6D3B", "#6B7280", "#222222"];
-const EV_FG = ["#FFFFFF", "#111111", "#C0302A", "#1D4ED8", "#15803D", "#7C3AED"];
+// Five picks plus "직접 고르기" for each color row.
+const EV_BG = ["#E8534A", "#F2C744", "#2E9C7A", "#4A6FD8", "#E27BB3"];
+const EV_FG = ["#FFFFFF", "#111111", "#C0302A", "#1D4ED8", "#15803D"];
+// One time picker for the whole app: two scroll wheels, 0–23시 and 분. Acts like <input type=time>: .value is "HH:MM", fires input/change.
+function timeWheel(a = {}) {
+  const step = Math.max(1, +a.step || 1), IT = 36;
+  const box = el("div", { class: "twheel", role: "group", "aria-label": a["aria-label"] || "시간", ...(a.id ? { id: a.id } : {}) });
+  let h = 9, m = 0, quiet = false, tmr = 0;
+  const mk = (n, st, label) => { const c = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": label },
+    el("div", { class: "twpad" }), ...Array.from({ length: Math.ceil(n / st) }, (_, i) => el("div", { class: "twit", text: pad2(i * st) })), el("div", { class: "twpad" })); return c; };
+  const hc = mk(24, 1, "시"), mc = mk(60, step, "분");
+  box.append(hc, el("span", { class: "twunit", text: "시" }), el("span", { class: "twsep", text: ":" }), mc, el("span", { class: "twunit", text: "분" }));
+  const mark = () => {
+    [...hc.querySelectorAll(".twit")].forEach((x, i) => x.classList.toggle("on", i === h));
+    [...mc.querySelectorAll(".twit")].forEach((x, i) => x.classList.toggle("on", i * step === m));
+    hc.setAttribute("aria-valuenow", String(h)); hc.setAttribute("aria-valuetext", `${h}시`); mc.setAttribute("aria-valuenow", String(m)); mc.setAttribute("aria-valuetext", `${m}분`);
+  };
+  const place = () => { quiet = true; hc.scrollTop = h * IT; mc.scrollTop = (m / step) * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
+  const fire = () => { mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); };
+  const read = () => {
+    if (quiet) return;
+    const nh = Math.min(23, Math.max(0, Math.round(hc.scrollTop / IT))), nm = Math.min(60 - step, Math.max(0, Math.round(mc.scrollTop / IT) * step));
+    if (nh !== h || nm !== m) { h = nh; m = nm; fire(); }
+  };
+  for (const c of [hc, mc]) {
+    c.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
+    c.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; const i = [...c.querySelectorAll(".twit")].indexOf(it); c.scrollTo({ top: i * IT, behavior: "smooth" }); });
+    c.addEventListener("keydown", e => { const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); c.scrollTop += d * IT; });
+  }
+  // Wheels inside a hidden or not-yet-shown form can't scroll; place them once they get a size.
+  if (window.ResizeObserver) new ResizeObserver(() => { if (box.offsetHeight) place(); }).observe(box);
+  Object.defineProperty(box, "value", { get: () => `${pad2(h)}:${pad2(m)}`,
+    set: v => { const x = /^(\d{1,2}):(\d{2})/.exec(String(v || "")); if (!x) return; h = Math.min(23, +x[1]); m = Math.min(60 - step, Math.round(Math.min(59, +x[2]) / step) * step); place(); } });
+  box.value = a.value || "09:00";
+  return box;
+}
 function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 const evFg = e => e.fg || (e.bg ? (hexLight(e.bg) > .4 ? "#111111" : "#FFFFFF") : "");
 // Inline style for an event chip / dot: its own colors when picked, else the who color.
@@ -3067,7 +3113,7 @@ function readEvents(x) {
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); alarmsShared = readAlarms(ev?.alarm); gcalCidFam = GCID_RE.test(ev?.gcal?.cid || "") ? ev.gcal.cid : ""; if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); alarmsShared = readAlarms(ev?.alarm); gcalCidFam = GCID_RE.test(ev?.gcal?.cid || "") ? ev.gcal.cid : ""; if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); alDelCheck(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
@@ -3142,6 +3188,7 @@ async function evSave(id, e) {
   try { if (fam) await fam.update({ [`events.${id}`]: e }); else saveLocalEvents(); } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 async function evDelete(id) {
+  if (events[id]) evAlarmsOff(events[id]);
   if (evEditId === id) evForm(null, false);
   delete events[id]; renderCal(); renderToday();
   try { if (fam) await fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete() }); else saveLocalEvents(); }
@@ -3207,7 +3254,6 @@ function evForm(ds, show, id) {
     el("label", {}, "시작일", el("input", { type: "date", id: "evDate", value: ds, required: true })),
     el("label", { id: "evEndL", class: "lock" }, "마감일", el("input", { type: "date", id: "evEnd", value: old?.d2 || ds, disabled: true })),
     el("label", { class: "oneday" }, el("input", { type: "checkbox", id: "evOne", checked: !old?.d2 }), "하루 일정 (시작일만)"),
-    el("label", { style: "grid-column: 1 / -1" }, "시간 (선택)", el("input", { type: "time", id: "evTime", value: old?.t || "" })),
     el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
     seg,
     el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
@@ -3229,7 +3275,7 @@ function evForm(ds, show, id) {
     e.preventDefault();
     const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
-    const saveId = evEditId || "e" + Date.now().toString(36), t = $("#evTime").value || "";
+    const saveId = evEditId || "e" + Date.now().toString(36), t = (evEditId && events[evEditId]?.t) || "";   // the form has no time box any more; an old event keeps its time
     const wantAl = !!$("#evAl")?.checked;
     calSel = d; evForm(null, false);
     evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
@@ -3289,7 +3335,7 @@ function renderCal() {
   // While the add/edit form is open, the header shows only the date (and the alarm of the event being edited).
   const fo = !$("#evForm").hidden, ee = fo && evEditId ? events[evEditId] : null, ab = $("#calAlBtn");
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
-  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
+  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_ICON[a.via]} ${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
     ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); } else ab.hidden = true;
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
@@ -3482,9 +3528,9 @@ function calEditSheet(id) {
   const inp = el("textarea", { rows: "2", maxlength: "60", "aria-label": "일정 이름", style: "min-height:0" }); inp.value = v.title;
   inp.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
   const memo = el("textarea", { maxlength: "500", placeholder: "예: 준비물, 주소, 물어볼 것", "aria-label": "메모" }); memo.value = v.m || "";
-  const date = el("input", { type: "date", "aria-label": "날짜", value: v.d, required: true }), time = el("input", { type: "time", "aria-label": "시간", value: v.t || "" });
+  const date = el("input", { type: "date", "aria-label": "날짜", value: v.d, required: true });
   const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo,
-    el("div", { class: "due" }, el("span", { text: v.d2 ? `날짜 (여러 날 일정이라 ${Math.round((parseYmd(v.d2) - parseYmd(v.d)) / 864e5) + 1}일 그대로 같이 옮겨져요)` : "날짜 · 시간 (캘린더에서도 같이 바뀌어요)" }), el("div", { class: "row" }, date, time)),
+    el("div", { class: "due" }, el("span", { text: v.d2 ? `날짜 (여러 날 일정이라 ${Math.round((parseYmd(v.d2) - parseYmd(v.d)) / 864e5) + 1}일 그대로 같이 옮겨져요)` : "날짜 (캘린더에서도 같이 바뀌어요)" }), el("div", { class: "row" }, date)),
     el("button", { class: "btn", type: "submit", text: "저장" }),
     evAlarmOk(v) ? el("button", { type: "button", class: "btn ghost", text: "⏰ 이 일정 알람 맞추기", onclick: () => alarmSheet("ev", events[id] || v) }) : null,
     el("button", { type: "button", class: "btn ghost", text: "캘린더에서 더 고치기 (색·누구·여러 날)", onclick: () => { closeSheet(); calSel = v.d; calCursor = parseYmd(v.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, id); renderCal(); }, 80); } }));
@@ -3492,7 +3538,7 @@ function calEditSheet(id) {
     ev.preventDefault();
     const title = str(inp.value.replace(/\s*\n+\s*/g, " "), 60), d = date.value; if (!title || !ymdOk(d)) { (title ? date : inp).focus(); return; }
     const cur = events[id]; if (!cur) { closeSheet(); return; }
-    const n = { ...cur, d, t: time.value || "", title }, m = str(memo.value, 500);
+    const n = { ...cur, d, title }, m = str(memo.value, 500);
     if (m) n.m = m; else delete n.m;
     if (cur.d2) { const x = parseYmd(cur.d2); x.setDate(x.getDate() + Math.round((parseYmd(d) - parseYmd(cur.d)) / 864e5)); n.d2 = ymd(x); }
     closeSheet(); evSave(id, n);
@@ -3700,7 +3746,7 @@ function pushBlock() {
           draw();
         } catch (err) { sw.checked = !sw.checked; sw.disabled = false; say(err?.message && /[가-힣]/.test(err.message) ? err.message : "바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true); }
       };
-      const tm = el("input", { type: "time", id: "pushTime", value: pushTime(), step: "900", "aria-label": "알림 받을 시간" });
+      const tm = timeWheel({ id: "pushTime", value: pushTime(), step: 15, "aria-label": "알림 받을 시간" });
       tm.onchange = async () => {
         if (!hhmmOk(tm.value)) { tm.value = pushTime(); return; }
         try { await pushSetTime(tm.value); say(on ? `이제 매일 ${timeText(tm.value)}에 와요.` : `${timeText(tm.value)}로 정했어요. 알림을 켜면 이 시간에 와요.`); draw(); }
@@ -4369,22 +4415,22 @@ let alarmsShared = {};
 function readAlarms(x) {
   const o = {};
   for (const [k, a] of Object.entries(x && typeof x === "object" ? x : {}))
-    if (/^[a-z0-9]{3,24}$/.test(k) && a && AL_WHO[a.who] && +a.at > 0 && typeof a.label === "string" && AL_ICON[a.via]) o[k] = { who: a.who, at: +a.at, label: str(a.label, 40), via: a.via, ts: +a.ts || 0, ...(typeof a.g === "string" && /^[a-z0-9_-]{1,1024}$/i.test(a.g) ? { g: a.g } : {}) };
+    if (/^[a-z0-9]{3,24}$/.test(k) && a && AL_WHO[a.who] && +a.at > 0 && typeof a.label === "string" && AL_ICON[a.via]) o[k] = { who: a.who, at: +a.at, label: str(a.label, 40), via: a.via, ts: +a.ts || 0, ...(typeof a.g === "string" && /^[a-z0-9_-]{1,1024}$/i.test(a.g) ? { g: a.g } : {}), ...(a.del === 1 ? { del: 1 } : {}) };
   return o;
 }
 const alShared = () => fam ? alarmsShared : (() => { try { return readAlarms(JSON.parse(lsGet("yw.alarms") || "{}")); } catch { return {}; } })();
 // Alarms still worth showing: not more than an hour past.
-const alLive = () => Object.entries(alShared()).filter(([, a]) => a.at > Date.now() - 36e5).map(([k, a]) => ({ k, ...a })).sort((a, b) => a.at - b.at);
+const alLive = () => Object.entries(alShared()).filter(([, a]) => !a.del && a.at > Date.now() - 36e5).map(([k, a]) => ({ k, ...a })).sort((a, b) => a.at - b.at);
 const alKey = (who, via, label) => who + via + [...label].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-async function alShare(who, via, label, at, g) {
+async function alShare(who, via, label, at, g, del) {
   const k = alKey(who, via, label), old = Object.entries(alShared()).filter(([x, a]) => a.at < Date.now() - 36e5 && x !== k).map(([x]) => x);
-  const rec = at ? { who, at, label, via, ts: Date.now(), ...(g ? { g } : {}) } : null;
+  const rec = at ? { who, at, label, via, ts: Date.now(), ...(g ? { g } : {}), ...(del ? { del: 1 } : {}) } : null;
   if (fam) {
     if (rec) alarmsShared[k] = rec; else delete alarmsShared[k]; old.forEach(x => delete alarmsShared[x]);
     try { await fam.update({ [`events.alarm.${k}`]: rec || firebase.firestore.FieldValue.delete(), ...Object.fromEntries(old.map(x => [`events.alarm.${x}`, firebase.firestore.FieldValue.delete()])) }); }
     catch { showBanner("알람을 같이 보이게 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
   } else { const m = alShared(); if (rec) m[k] = rec; else delete m[k]; old.forEach(x => delete m[x]); lsSet("yw.alarms", Object.keys(m).length ? JSON.stringify(m) : ""); }
-  renderAlarmBar(); renderCal();
+  renderAlarmBar(); renderCal(); alDelCheck();
 }
 
 // --- phone clock app ---
@@ -4459,7 +4505,10 @@ function gcalAdd(at, label, say, done) {
       if (prev?.g) await gcalApi(tok, "DELETE", "/" + encodeURIComponent(prev.g)).catch(() => {});
       const ev = await gcalApi(tok, "POST", "", gcalEvent(at, label));
       await alShare(alMe(), "cal", label, at, ev.id);
-      say(`${alWhen(at)}에 울리게 구글 캘린더에 넣었어요. 앱을 닫아도 울려요.`);
+      // Say which Google account got it and link the event, so a calendar app showing another account (or not synced yet) is easy to spot.
+      const acct = typeof ev.organizer?.email === "string" && ev.organizer.email.includes("@") ? ev.organizer.email : "";
+      const link = typeof ev.htmlLink === "string" && /^https:\/\/(www\.)?google\.com\/calendar\//.test(ev.htmlLink) ? ev.htmlLink : "";
+      say(`${alWhen(at)}에 울리게 ${acct ? acct + " " : ""}구글 캘린더에 넣었어요.`, link);
     } catch (e) { say(e.message === "auth" ? "구글 연결이 끝났어요. 한 번 더 눌러 주세요." : "구글 캘린더에 넣지 못했어요. 인터넷 연결을 확인해 주세요."); }
     done();
   });
@@ -4507,24 +4556,29 @@ function iCalAdd(at, label, done) {
   done(true);
 }
 // Removing it again: a fourth shortcut finds calendar events whose title contains the input and deletes them.
-function iCalDel(label, at, done) {
-  if (!lsGet("yw.scEvDelReady")) { evDelShortcutGuide(() => iCalDel(label, at, done)); return; }
-  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(alTitle(label, at))}`;
+function iCalDel(label, at, done) { iCalDelMany([alTitle(label, at)], done); }
+// Several titles go in one run, one per line; the shortcut repeats for each line (needs the 반복 version of the shortcut, yw.scEvDel2).
+function iCalDelMany(titles, done) {
+  const many = titles.length > 1;
+  if (!lsGet("yw.scEvDelReady") || (many && !lsGet("yw.scEvDel2"))) { evDelShortcutGuide(() => iCalDelMany(titles, done), many); return; }
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(titles.join("\n"))}`;
   done(true);
 }
-function evDelShortcutGuide(then) {
+function evDelShortcutGuide(then, upgrade) {
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
   openSheet("아이폰 캘린더 알람 지우기 준비", el("div", { class: "todoform alguide" },
-    el("p", { class: "note", text: "앱에서 지우기를 누르면 아이폰 캘린더의 그 일정도 지워지게, 단축어 하나만 더 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요." }),
+    el("p", { class: "note", text: upgrade && lsGet("yw.scEvDelReady") ? "지울 알람이 여러 개라 한 번에 지우도록 단축어를 조금 고쳐야 해요. 이미 만든 단축어를 열고 아래처럼 '반복'으로 감싸 주세요. 한 번만 하면 돼요."
+      : "앱에서 지우기를 누르면 아이폰 캘린더의 그 일정도 지워지게, 단축어 하나만 더 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요. 여러 개도 한 번에 지워요." }),
     el("h3", { text: `④ "${SC_EVDEL}"` }),
     el("ol", {},
       li("단축어 앱에서 ", b("+"), " 를 누르고 이름을 ", b(SC_EVDEL), " 로 바꿔요."),
-      li("검색에 ", b("캘린더"), " 를 쓰고 ", b("캘린더 이벤트 찾기"), " 를 넣어요."),
-      li(b("필터 추가"), " 를 누르고 ", b("제목"), " · ", b("다음을 포함"), " · ", b("단축어 입력"), " 으로 맞춰요. (값 칸을 길게 눌러 '단축어 입력'을 골라요) 앱이 넣는 일정은 제목이 ", b("[영웅이] 병원 · 12/15 9:00"), " 처럼 날짜·시각까지 붙어서, 원래 있던 일정이나 다른 날 같은 이름 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
-      li("그 아래에 ", b("이벤트 제거"), " (또는 이벤트 삭제) 를 넣어요. 지울 이벤트는 위에서 찾은 ", b("캘린더 이벤트"), " 로 저절로 잡혀요."),
+      li("검색에 ", b("텍스트 분할"), " 을 넣어요. 텍스트는 ", b("단축어 입력"), ", 분할 기준은 ", b("새로운 줄"), " 이에요."),
+      li(b("각 항목을 반복"), " 을 넣어요. 목록은 ", b("분할된 텍스트"), " 예요."),
+      li("반복 안에 ", b("캘린더 이벤트 찾기"), " 를 넣고, ", b("필터 추가"), " → ", b("제목"), " · ", b("다음을 포함"), " · ", b("반복 항목"), " 으로 맞춰요. (값 칸을 길게 눌러 '반복 항목'을 골라요) 앱이 넣는 일정은 제목이 ", b("[영웅이] 병원 · 12/15 9:00"), " 처럼 날짜·시각까지 붙어서, 원래 있던 일정이나 다른 날 같은 이름 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
+      li("그 아래(반복 안)에 ", b("이벤트 제거"), " (또는 이벤트 삭제) 를 넣어요. 지울 이벤트는 위에서 찾은 ", b("캘린더 이벤트"), " 로 저절로 잡혀요."),
       li("오른쪽 위 완료.")),
     el("p", { class: "note", text: "지울 때마다 '삭제할까요?'가 뜨면: 아이폰 설정 → 앱 → 단축어 → 고급 → '확인 없이 삭제 허용'을 켜 주세요. 끝나면 맨 아래 가로 막대를 오른쪽으로 쓸어 이 앱으로 돌아와요." }),
-    el("button", { class: "btn", type: "button", text: "만들었어요", onclick: () => { lsSet("yw.scEvDelReady", "1"); closeSheet(); then?.(); } }),
+    el("button", { class: "btn", type: "button", text: "만들었어요", onclick: () => { lsSet("yw.scEvDelReady", "1"); lsSet("yw.scEvDel2", "1"); closeSheet(); then?.(); } }),
     el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet })));
 }
 function evShortcutGuide(then) {
@@ -4575,6 +4629,49 @@ let alCtx = null, alRinging = null, alBeep = 0;
 function alUnlock() { try { alCtx ||= new (window.AudioContext || window.webkitAudioContext)(); alCtx.resume?.(); } catch {} }
 const inAlarms = () => alList("yw.inAlarms");
 function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alShare(alMe(), "here", label, at); alarmTick(); }
+// Deleting an event turns off its alarms too: this phone's ones in Google Calendar / iPhone / the app, and the shared records of the other phone's
+// (its Google or iPhone calendar entry can only be removed from that phone, so the banner says so).
+function evAlarmsOff(e) {
+  const label = `${AL_LABEL} ${str(e.title, 30)}`, mine = alMe(), list = alLive().filter(a => a.label === label && a.at > Date.now());
+  if (!list.length) return;
+  let opened = false; const other = list.filter(a => a.who !== mine);
+  for (const a of list.filter(a => a.who === mine)) {
+    if (a.via === "here") inAlarmDel(label);
+    else if (a.via === "cal") gcalDel(a, t => showBanner(t), () => {});
+    else if (a.via === "ical" && isIOS() && !opened) { opened = true; iCalDel(label, a.at, () => alShare(mine, "ical", label, 0)); }
+    else if (a.via === "ph" && isIOS() && !opened) { opened = true; phoneAlarmOff(label, () => alShare(mine, "ph", label, 0)); }
+    else alShare(mine, a.via, label, 0);
+  }
+  // The other phone's alarm stays in the shared doc marked del: that phone removes it from its own calendar/clock the next time the app opens.
+  for (const a of other) alShare(a.who, a.via, label, a.at, a.g, true);
+  if (other.length) showBanner(`${AL_WHO[other[0].who]} 휴대폰 알람은 ${AL_WHO[other[0].who]}가 다음에 앱을 열 때 지워져요.`);
+}
+// Alarms the other parent deleted (with their event) that this phone set: in-app ones and Google ones (with a live token) go right away;
+// the rest wait for one tap on the bar, since Google sign-in and iPhone shortcuts need a tap.
+const alDelBusy = new Set();
+function alDelCheck() {
+  const bar = $("#alDelBar"); if (!bar) return;
+  const me = alMe(), now = Date.now();
+  const pend = Object.entries(alShared()).filter(([k, a]) => a.del && a.who === me && !alDelBusy.has(k)).map(([k, a]) => ({ k, ...a }));
+  const done = k => () => alDelBusy.delete(k);
+  for (const a of pend) {
+    if (a.at <= now) { alDelBusy.add(a.k); alShare(a.who, a.via, a.label, 0).finally(done(a.k)); }
+    else if (a.via === "here") { alDelBusy.add(a.k); alStore("yw.inAlarms", inAlarms().filter(x => x.label !== a.label)); alShare(a.who, "here", a.label, 0).finally(done(a.k)); }
+    else if (a.via === "cal" && (gcalTok() || !a.g)) { alDelBusy.add(a.k); gcalDel(a, () => {}, () => {}); }   // stays busy: a failed delete waits for the bar's tap
+  }
+  const rest = Object.values(alShared()).filter(a => a.del && a.who === me && a.at > now && (a.via === "cal" || a.via === "ical" || a.via === "ph"));
+  const next = rest.find(a => a.via === "cal") || (isIOS() ? rest[0] : null);
+  bar.hidden = !next; if (!next) { bar.replaceChildren(); return; }
+  if (next.via === "cal") gcalLoad();
+  bar.replaceChildren(el("span", { text: `🗑️ 지운 일정의 알람 ${rest.filter(a => a.via === next.via).length}개를 ${next.via === "cal" ? "구글 캘린더" : next.via === "ical" ? "아이폰 캘린더" : "시계 앱"}에서도 지울게요.` }),
+    el("button", { type: "button", class: "btn sm", text: "지우기", onclick: () => {
+      if (next.via === "cal") { const list = rest.filter(a => a.via === "cal");
+        gcalAuth(async (tok, err) => { if (!tok) { showBanner(gcalErr(err)); return; } for (const a of list) { try { await gcalApi(tok, "DELETE", "/" + encodeURIComponent(a.g)); } catch {} await alShare(a.who, "cal", a.label, 0); } }); }
+      else if (next.via === "ical") { const list = rest.filter(a => a.via === "ical");
+        iCalDelMany(list.map(a => alTitle(a.label, a.at)), () => list.forEach(a => alShare(a.who, "ical", a.label, 0))); }
+      else phoneAlarmOff(next.label, () => alShare(next.who, "ph", next.label, 0));
+    } }));
+}
 function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); alShare(alMe(), "here", label, 0); }
 function alarmTick() {
   const now = Date.now(), list = inAlarms();
@@ -4612,27 +4709,21 @@ function alarmSheet(kind, ev) {
     if (kind === "feed") { const base = lf && +lf + gap * 6e4 > Date.now() ? +lf : Date.now(); return Math.round((base + gap * 6e4) / 6e4) * 6e4; }
     return evAt() - (ev.t ? lead : 0) * 6e4;
   };
-  // Time picker made of buttons: day (오늘/내일/그날), 오전·오후, hour 1–12, minute, and ±10/30분. Easier than the phone's own time box.
+  // Time picker: day buttons (오늘/내일/그날), the 0–23시 scroll wheel, and ±10/30분.
   let pd = today0(), ph = 9, pm = 0;   // day (midnight), hour 0–23, minute
-  const pick = el("div", { class: "alpick" });
+  const pick = el("div", { class: "alpick" }), days0 = el("div", { class: "tsort", role: "group", "aria-label": "알람 날짜" });
+  const wheel = timeWheel({ "aria-label": "알람 시각" });
+  wheel.addEventListener("change", () => { const [h, m] = wheel.value.split(":").map(Number); ph = h; pm = m; upd(); });
   const setInputs = t => { const d = new Date(t); pd = new Date(d.getFullYear(), d.getMonth(), d.getDate()); ph = d.getHours(); pm = d.getMinutes(); drawPick(); };
   const at = () => new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime();
   function drawPick() {
     const t0 = today0(), days = [[t0, "오늘"], [new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1), "내일"]];
     if (kind === "ev") { const e0 = parseYmd(ev.d); if (e0 > days[1][0]) days.push([e0, `${e0.getMonth() + 1}/${e0.getDate()} (${DOW[e0.getDay()]})`]); }
     if (!days.some(([d]) => +d === +pd)) days.push([pd, `${pd.getMonth() + 1}/${pd.getDate()}`]);
-    const pm12 = ph >= 12, h12 = ph % 12 || 12;
-    const sel = (label, opts, cur, on) => { const s = el("select", { "aria-label": label }, ...opts.map(([v, n]) => el("option", { value: String(v), text: n })));
-      s.value = String(cur); s.onchange = () => on(+s.value); return s; };
-    const mins = Array.from({ length: 60 }, (_, i) => i);
     const bump = n => { const t = at() + n * 6e4; setInputs(t); upd(); };
-    pick.replaceChildren(
-      el("div", { class: "tsort", role: "group", "aria-label": "알람 날짜" }, ...days.map(([d, n]) => el("button", { type: "button", "aria-pressed": String(+d === +pd), text: n, onclick: () => { pd = d; drawPick(); upd(); } }))),
-      el("div", { class: "altime" },
-        el("div", { class: "seg ampm", role: "group", "aria-label": "오전 오후" }, ...[["오전", false], ["오후", true]].map(([n, v]) => el("button", { type: "button", "aria-pressed": String(pm12 === v), text: n,
-          onclick: () => { ph = (ph % 12) + (v ? 12 : 0); drawPick(); upd(); } }))),
-        sel("시", Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}시`]), h12, v => { ph = (v % 12) + (pm12 ? 12 : 0); drawPick(); upd(); }),
-        sel("분", mins.map(v => [v, `${pad2(v)}분`]), pm, v => { pm = v; drawPick(); upd(); })),
+    days0.replaceChildren(...days.map(([d, n]) => el("button", { type: "button", "aria-pressed": String(+d === +pd), text: n, onclick: () => { pd = d; drawPick(); upd(); } })));
+    if (wheel.value !== `${pad2(ph)}:${pad2(pm)}`) wheel.value = `${pad2(ph)}:${pad2(pm)}`;
+    if (!pick.firstChild) pick.append(days0, wheel,
       el("div", { class: "tsort albump", role: "group", "aria-label": "시간 조금 바꾸기" }, ...[[-30, "−30분"], [-10, "−10분"], [10, "+10분"], [30, "+30분"]].map(([n, t]) => el("button", { type: "button", text: t, onclick: () => bump(n) }))));
   }
   const chips = el("div", { class: "tsort", role: "group", "aria-label": kind === "feed" ? "수유 간격" : "언제 울릴까요" });
@@ -4656,7 +4747,7 @@ function alarmSheet(kind, ev) {
       : (isIOS() ? "📱 단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요. " : "") + "📅 버튼만 누르면 구글 캘린더에 정각 알림으로 들어가요. 앱을 닫아도 울려요.";
     const live = alLive(), me = alMe();
     whoSeg.replaceChildren(el("span", { class: "k", text: "이 휴대폰은" }), ...Object.entries(AL_WHO).map(([w, n]) => el("button", { type: "button", "aria-pressed": String(me === w), text: n,
-      onclick: () => { lsSet("yw.me", w); upd(); renderAlarmBar(); } })));
+      onclick: () => { lsSet("yw.me", w); upd(); renderAlarmBar(); alDelCheck(); } })));
     set.replaceChildren(...Object.entries(AL_WHO).flatMap(([w, n]) => {
       const mine = live.filter(x => x.who === w);
       return [el("span", { class: "lbl", text: `${n} 알람${w === me ? " (이 휴대폰)" : ""}` }),
@@ -4682,7 +4773,8 @@ function alarmSheet(kind, ev) {
   calBtn.onclick = () => { const a = at(); if (!a) return;
     if (!gcalCid()) { gcalSetup(() => alarmSheet(kind, ev)); return; }
     calBtn.disabled = true; msg.textContent = "구글 캘린더에 넣는 중이에요…";
-    gcalAdd(a, label, t => { msg.textContent = t; }, () => upd()); };
+    gcalAdd(a, label, (t, link) => { msg.replaceChildren(t, ...(link ? [" ", el("a", { href: link, target: "_blank", rel: "noopener", text: "구글 캘린더에서 확인" })] : []),
+      ...(link ? [el("br"), el("small", { text: "갤럭시 캘린더에 안 보이면: 캘린더 앱에서 화면을 아래로 당겨 새로고침하거나, 설정 › 계정 › 이 구글 계정 › 동기화에서 캘린더를 켜 주세요. 위 계정과 휴대폰의 구글 계정이 같아야 해요." })] : [])); }, () => upd()); };
   hereBtn.onclick = () => { const a = at(); if (!a) return; inAlarmAdd(a, label); msg.textContent = `${alWhen(a)}에 앱에서 울려요. 앱을 닫거나 화면이 꺼지면 울리지 않아요.`; upd(); };
   setInputs(calc()); drawChips(); if (gcalCid()) gcalLoad();
   openSheet(kind === "feed" ? "⏰ 다음 수유 알람" : "⏰ 일정 알람", el("div", { class: "todoform alsheet" },
@@ -4706,7 +4798,7 @@ function renderAlarmBar() {
     el("span", { class: "alnext" }, ...Object.entries(AL_WHO).map(([w, n]) => { const a = live.find(x => x.who === w);
       return el("span", { class: "alwho1" + (a ? " on" : "") }, el("b", { text: n }), " ", a ? `${AL_ICON[a.via]} ${alWhen(a.at)} ${a.label.replace(AL_LABEL + " ", "")}` : "꺼짐"); })));
 }
-setInterval(alarmTick, 15e3);
+setInterval(alarmTick, 15e3); setTimeout(alDelCheck, 1500);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) alarmTick(); });
 
 function handleShortcut() {
