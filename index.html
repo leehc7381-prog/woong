@@ -4492,17 +4492,17 @@ function shortcutGuide(then) {
     el("ol", {},
       step(1, "단축어 앱을 열고 오른쪽 위 ", el("b", { text: "+" }), " 를 눌러요."),
       step(2, "맨 위 이름을 눌러 ", el("b", { text: SC_SET }), " 로 바꿔요."),
-      step(3, "아래 검색에 ", el("b", { text: "알람" }), " 을 쓰고 ", el("b", { text: "알람 생성" }), " (Create Alarm) 을 눌러요."),
+      step(3, "아래 검색에 ", el("b", { text: "알람" }), " 을 쓰고 ", el("b", { text: "알람 추가" }), " 를 눌러요."),
       step(4, "파란 글씨 시간을 누르고 ", el("b", { text: "단축어 입력" }), " 을 골라요. 레이블은 ", el("b", { text: AL_LABEL }), " 으로 써요."),
       step(5, "오른쪽 위 완료.")),
     el("h3", { text: `② "${SC_OFF}"` }),
     el("ol", {},
       step(1, "다시 + 를 누르고 이름을 ", el("b", { text: SC_OFF }), " 로 바꿔요."),
-      step(2, el("b", { text: "모든 알람 가져오기" }), " (Get All Alarms) 를 넣어요."),
-      step(3, el("b", { text: "각 항목을 반복하기" }), " (Repeat with Each) 를 넣어요."),
-      step(4, "반복 안에 ", el("b", { text: "만약" }), " (If) 을 넣고, 반복 항목 → ", el("b", { text: "레이블" }), " → ", el("b", { text: "다음을 포함" }), " → ", el("b", { text: AL_LABEL }), " 으로 맞춰요."),
-      step(5, "만약 안에 ", el("b", { text: "알람 켜기/끄기" }), " (Toggle Alarm) 를 넣고 ", el("b", { text: "끄기" }), ", 알람은 ", el("b", { text: "반복 항목" }), " 을 골라요."),
-      step(6, "오른쪽 위 완료.")),
+      step(2, "검색에 ", el("b", { text: "알람" }), " → ", el("b", { text: "알람 찾기" }), " 를 넣어요."),
+      step(3, el("b", { text: "필터 추가" }), " 를 누르고 ", el("b", { text: "레이블" }), " · ", el("b", { text: "다음을 포함" }), " · ", el("b", { text: AL_LABEL }), " 으로 맞춰요."),
+      step(4, "그 아래에 ", el("b", { text: "알람 삭제" }), " 를 넣어요. 지울 알람은 위의 ", el("b", { text: "알람" }), " (알람 찾기 결과) 로 저절로 잡혀요."),
+      step(5, "오른쪽 위 완료.")),
+    el("p", { class: "note", text: "지울 때마다 '삭제할까요?'가 뜨면: 아이폰 설정 → 앱 → 단축어 → 고급 → '확인 없이 삭제 허용'을 켜 주세요." }),
     el("p", { class: "note", text: "앱에서 버튼을 누르면 단축어 앱이 잠깐 열렸다가 알람이 맞춰져요. 처음엔 '허용할까요?'를 물으면 허용을 눌러 주세요. 다 되면 아래로 홈 화면의 이 앱으로 돌아오면 돼요. 메뉴 이름이 조금 다르면 알려 주세요." }),
     el("button", { class: "btn", type: "button", text: "두 개 다 만들었어요", onclick: () => { lsSet("yw.scReady", "1"); closeSheet(); then?.(); } }),
     el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet }));
@@ -4563,7 +4563,7 @@ function alarmSheet(kind, ev) {
     const pm12 = ph >= 12, h12 = ph % 12 || 12;
     const sel = (label, opts, cur, on) => { const s = el("select", { "aria-label": label }, ...opts.map(([v, n]) => el("option", { value: String(v), text: n })));
       s.value = String(cur); s.onchange = () => on(+s.value); return s; };
-    const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), pm])].sort((a, b) => a - b);
+    const mins = Array.from({ length: 60 }, (_, i) => i);
     const bump = n => { const t = at() + n * 6e4; setInputs(t); upd(); };
     pick.replaceChildren(
       el("div", { class: "tsort", role: "group", "aria-label": "알람 날짜" }, ...days.map(([d, n]) => el("button", { type: "button", "aria-pressed": String(+d === +pd), text: n, onclick: () => { pd = d; drawPick(); upd(); } }))),
