@@ -544,6 +544,7 @@ button { cursor: pointer; }
 .ev.editing { background: var(--accent-soft); border-radius: 8px; }
 .ev .evbtns { display: flex; gap: 2px; }
 .ev .evbtns button { padding: 4px 6px; }
+.ev .evbtns button.x { font-size: 1.15rem; line-height: 1; padding: 3px 10px; }
 .evcolors { grid-column: 1 / -1; display: grid; gap: 8px; }
 .evpal, .evpv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .evpal .k, .evpv .k { width: 100%; font-size: .78rem; color: var(--muted); }
@@ -3210,6 +3211,9 @@ function evForm(ds, show, id) {
     el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
     seg,
     el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
+    (() => { const al = old ? evAlarms(old) : [];
+      return el("label", { class: "oneday evalarm", style: "grid-column: 1 / -1" }, el("input", { type: "checkbox", id: "evAl" }),
+        al.length ? `⏰ 저장하고 알람 바꾸기 (지금: ${al.map(a => `${AL_WHO[a.who]} ${alWhen(a.at)}`).join(", ")})` : "⏰ 저장하고 알람 맞추기"); })(),
     old ? el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: "수정 저장" }))
       : el("button", { class: "btn", type: "submit", text: "일정 저장" }));
   f.hidden = false;
@@ -3229,8 +3233,10 @@ function evForm(ds, show, id) {
     const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
     const saveId = evEditId || "e" + Date.now().toString(36), t = $("#evTime").value || "";
+    const wantAl = $("#evAl").checked;
     calSel = d; evForm(null, false);
     evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
+    if (wantAl) { if (evAlarmOk(events[saveId])) alarmSheet("ev", events[saveId]); else showBanner("이미 지난 일정이라 알람을 맞출 수 없어요."); }
   };
   if (old) f.scrollIntoView({ block: "nearest", behavior: "smooth" }); else $("#evTitle").focus();
 }
@@ -3290,9 +3296,8 @@ function renderCal() {
     e.vax ? el("button", { type: "button", text: e.done ? "완료 취소" : "완료", disabled: !e.done && e.d > todayS, title: !e.done && e.d > todayS ? "그날이 되면 체크할 수 있어요" : null, onclick: () => vaxToggle(e.id) })
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
-      : el("span", { class: "evbtns" }, evAlarmOk(e) ? el("button", { type: "button", "aria-label": `${e.title} 알람`, text: "⏰", onclick: () => alarmSheet("ev", e) }) : null,
-          el("button", { type: "button", "aria-label": `${e.title} 고치기`, text: "고치기", onclick: () => { evDelAsk = null; evForm(null, true, e.id); renderCal(); } }),
-          el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } })))) : [el("p", { class: "note", text: "일정이 없어요." })]));
+      : el("span", { class: "evbtns" }, evAlarms(e).length ? el("button", { type: "button", class: "al", "aria-label": `${e.title} 알람 바꾸기`, title: evAlarms(e).map(a => `${AL_WHO[a.who]} ${alWhen(a.at)}`).join(", "), text: "⏰", onclick: () => alarmSheet("ev", e) }) : null,
+          el("button", { type: "button", class: "x", "aria-label": `${e.title} 지우기`, text: "×", onclick: () => { evDelAsk = e.id; renderCal(); } })))) : [el("p", { class: "note", text: "일정이 없어요." })]));
 }
 function setupCal() {
   document.querySelectorAll("#calView .seg.mini button").forEach(b => b.addEventListener("click", () => { calMode = b.dataset.m; calCursor = calSel ? parseYmd(calSel) : today0(); renderCal(); }));
@@ -4339,6 +4344,8 @@ const SC_SET = "영웅이 알람", SC_OFF = "영웅이 알람 끄기", SC_EV = "
 const FEED_GAPS = [[120, "2시간"], [150, "2시간 반"], [180, "3시간"], [210, "3시간 반"], [240, "4시간"]];
 const EV_LEADS = [[0, "정각"], [10, "10분 전"], [30, "30분 전"], [60, "1시간 전"], [120, "2시간 전"]];
 // An event can get an alarm until it is over (its start time, or the end of its last day).
+// Alarms someone set for this event (matched by the label the alarm sheet gives it).
+const evAlarms = e => alLive().filter(a => a.at > Date.now() && a.label === `${AL_LABEL} ${str(e.title, 30)}`);
 const evAlarmOk = e => !!e && (e.t ? new Date(parseYmd(e.d).getTime() + (+e.t.slice(0, 2) * 60 + +e.t.slice(3)) * 6e4) > Date.now() : evEnd(e) >= ymd(today0()));
 const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 function pad2(n) { return String(n).padStart(2, "0"); }
@@ -4375,7 +4382,7 @@ async function alShare(who, via, label, at, g) {
     try { await fam.update({ [`events.alarm.${k}`]: rec || firebase.firestore.FieldValue.delete(), ...Object.fromEntries(old.map(x => [`events.alarm.${x}`, firebase.firestore.FieldValue.delete()])) }); }
     catch { showBanner("알람을 같이 보이게 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
   } else { const m = alShared(); if (rec) m[k] = rec; else delete m[k]; old.forEach(x => delete m[x]); lsSet("yw.alarms", Object.keys(m).length ? JSON.stringify(m) : ""); }
-  renderAlarmBar();
+  renderAlarmBar(); renderCal();
 }
 
 // --- phone clock app ---
