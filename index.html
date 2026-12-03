@@ -4335,13 +4335,15 @@ function goTodo() {
 // While the app is open it can also ring here (sound + vibration).
 // Each phone is 아빠 or 엄마 (yw.me). What each one set is shared in the family doc as events.alarm.<key> = { who, at, label, via: "ph" (iPhone clock) | "cal" (Google Calendar) | "here" (rings in the app), ts },
 // so both phones see 아빠 알람 / 엄마 알람. (Inside events like the push subs, so the rules stay the same; readEvents skips it.)
-const SC_SET = "영웅이 알람", SC_OFF = "영웅이 알람 끄기", AL_LABEL = "영웅이";
+const SC_SET = "영웅이 알람", SC_OFF = "영웅이 알람 끄기", SC_EV = "영웅이 일정", AL_LABEL = "영웅이";
 const FEED_GAPS = [[120, "2시간"], [150, "2시간 반"], [180, "3시간"], [210, "3시간 반"], [240, "4시간"]];
 const EV_LEADS = [[0, "정각"], [10, "10분 전"], [30, "30분 전"], [60, "1시간 전"], [120, "2시간 전"]];
 // An event can get an alarm until it is over (its start time, or the end of its last day).
 const evAlarmOk = e => !!e && (e.t ? new Date(parseYmd(e.d).getTime() + (+e.t.slice(0, 2) * 60 + +e.t.slice(3)) * 6e4) > Date.now() : evEnd(e) >= ymd(today0()));
 const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 function pad2(n) { return String(n).padStart(2, "0"); }
+// "영웅이 영웅이 태어나는날" → "영웅이 태어나는날" for calendar titles.
+const alTitle = l => l.replace(new RegExp(`^${AL_LABEL} (?=${AL_LABEL})`), "");
 const alKo = d => `${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
 const alWhen = at => { const d = new Date(at), t0 = today0(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
   return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alKo(d)}`; };
@@ -4349,7 +4351,7 @@ const alLeft = at => { const m = Math.round((at - Date.now()) / 6e4); if (m <= 0
 function alList(k) { try { const v = JSON.parse(lsGet(k) || "[]"); return Array.isArray(v) ? v.filter(a => a && +a.at && typeof a.label === "string") : []; } catch { return []; } }
 function alStore(k, list) { lsSet(k, list.length ? JSON.stringify(list.slice(-8)) : ""); }
 // Phone alarms this phone set, kept until an hour after they rang.
-const AL_WHO = { dad: "아빠", mom: "엄마" }, AL_ICON = { ph: "📱", here: "🔔", cal: "📅" };
+const AL_WHO = { dad: "아빠", mom: "엄마" }, AL_ICON = { ph: "📱", here: "🔔", cal: "📅", ical: "🗓️" };
 const alMe = () => AL_WHO[lsGet("yw.me")] ? lsGet("yw.me") : isIOS() ? "mom" : "dad";
 let alarmsShared = {};
 function readAlarms(x) {
@@ -4430,7 +4432,7 @@ async function gcalApi(tok, method, path, body) {
 function gcalEvent(at, label) {
   let tz = "Asia/Seoul"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch {}
   const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`; };
-  return { summary: `⏰ ${label}`, description: `영웅이 육아노트에서 맞춘 알람이에요.\n${location.origin + location.pathname}`,
+  return { summary: `⏰ ${alTitle(label)}`, description: `영웅이 육아노트에서 맞춘 알람이에요.\n${location.origin + location.pathname}`,
     start: { dateTime: iso(at), timeZone: tz }, end: { dateTime: iso(at + 10 * 6e4), timeZone: tz },
     reminders: { useDefault: false, overrides: [{ method: "popup", minutes: 0 }] } };
 }
@@ -4484,6 +4486,32 @@ function gcalSetup(back) {
     out,
     back ? el("button", { class: "btn ghost", type: "button", text: "알람 화면으로", onclick: back }) : null));
 }
+// iPhone clock alarms are only a time of day, so an alarm more than a day ahead goes into the iPhone's own Calendar
+// as an event with an alert at its start, through a third shortcut "영웅이 일정" (input "YYYY-MM-DD HH:MM|title").
+function iCalAdd(at, label, done) {
+  if (!lsGet("yw.scEvReady")) { evShortcutGuide(() => iCalAdd(at, label, done)); return; }
+  const d = new Date(at), txt = `${ymd(d)} ${alHm(d)}|⏰ ${alTitle(label).replace(/\|/g, " ")}`;
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EV)}&input=text&text=${encodeURIComponent(txt)}`;
+  done(true);
+}
+function evShortcutGuide(then) {
+  const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
+  openSheet("아이폰 캘린더 알람 준비", el("div", { class: "todoform alguide" },
+    el("p", { class: "note", text: "하루보다 먼 알람은 시계 대신 아이폰 '캘린더'에 알림 일정으로 넣어요. 단축어 하나만 더 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요." }),
+    el("h3", { text: `③ "${SC_EV}"` }),
+    el("ol", {},
+      li("단축어 앱에서 ", b("+"), " 를 누르고 이름을 ", b(SC_EV), " 으로 바꿔요."),
+      li("검색에 ", b("텍스트 분할"), " 을 넣어요. 텍스트는 ", b("단축어 입력"), ", 분할 기준은 ", b("사용자 설정"), " → ", b("|"), " (세로 막대) 를 써요."),
+      li(b("목록에서 항목 가져오기"), " 를 넣고 ", b("첫 번째 항목"), " 으로 둬요."),
+      li("다시 ", b("목록에서 항목 가져오기"), " 를 넣고 ", b("마지막 항목"), " 으로 바꿔요. 목록은 ", b("분할된 텍스트"), " 를 골라요."),
+      li(b("새로운 이벤트 추가"), " 를 넣어요. 제목은 ", b("마지막 항목"), " (4번), 시작·종료 날짜는 둘 다 ", b("첫 번째 항목"), " (3번) 을 골라요."),
+      li("같은 칸의 ", b("더 보기"), " 를 펴서 ", b("알림"), " 을 ", b("이벤트 시점"), " 으로 바꿔요."),
+      li("오른쪽 위 완료.")),
+    el("p", { class: "note", text: "단축어가 끝나면 화면 맨 아래 가로 막대를 오른쪽으로 쓸어서 이 앱으로 돌아오면 돼요." }),
+    el("p", { class: "note", text: "변수를 고를 땐 칸을 길게 누르거나 키보드 위 '변수 선택'을 누르면 돼요. 메뉴 이름이 다르면 화면을 찍어 보내 주세요." }),
+    el("button", { class: "btn", type: "button", text: "만들었어요", onclick: () => { lsSet("yw.scEvReady", "1"); closeSheet(); then?.(); } }),
+    el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet })));
+}
 function shortcutGuide(then) {
   const step = (n, ...t) => el("li", {}, ...t);
   const b = el("div", { class: "todoform alguide" },
@@ -4503,7 +4531,7 @@ function shortcutGuide(then) {
       step(4, "그 아래에 ", el("b", { text: "알람 삭제" }), " 를 넣어요. 지울 알람은 위의 ", el("b", { text: "알람" }), " (알람 찾기 결과) 로 저절로 잡혀요."),
       step(5, "오른쪽 위 완료.")),
     el("p", { class: "note", text: "지울 때마다 '삭제할까요?'가 뜨면: 아이폰 설정 → 앱 → 단축어 → 고급 → '확인 없이 삭제 허용'을 켜 주세요." }),
-    el("p", { class: "note", text: "앱에서 버튼을 누르면 단축어 앱이 잠깐 열렸다가 알람이 맞춰져요. 처음엔 '허용할까요?'를 물으면 허용을 눌러 주세요. 다 되면 아래로 홈 화면의 이 앱으로 돌아오면 돼요. 메뉴 이름이 조금 다르면 알려 주세요." }),
+    el("p", { class: "note", text: "앱에서 버튼을 누르면 단축어 앱이 잠깐 열렸다가 알람이 맞춰져요. 처음엔 '허용할까요?'를 물으면 허용을 눌러 주세요. 다 되면 화면 맨 아래 가로 막대를 오른쪽으로 쓸면 이 앱으로 바로 돌아와요. 메뉴 이름이 조금 다르면 알려 주세요." }),
     el("button", { class: "btn", type: "button", text: "두 개 다 만들었어요", onclick: () => { lsSet("yw.scReady", "1"); closeSheet(); then?.(); } }),
     el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet }));
   openSheet("아이폰 알람 준비 (한 번만)", b);
@@ -4585,11 +4613,11 @@ function alarmSheet(kind, ev) {
     const a = at(), far = a - Date.now() > 24 * 36e5, past = a && a <= Date.now();
     info.textContent = !a ? "날짜와 시간을 골라 주세요." : past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`;
     info.classList.toggle("bad", !a || past);
-    phoneBtn.disabled = !a || past || far; calBtn.disabled = !a || past;
-    phoneBtn.textContent = "📱 휴대폰 알람 맞추기";
+    phoneBtn.disabled = !a || past; calBtn.disabled = !a || past;
+    phoneBtn.textContent = far ? "🗓️ 아이폰 캘린더에 알람 넣기" : "📱 휴대폰 알람 맞추기";
     hereBtn.disabled = !a || past;
     hereBtn.textContent = inAlarms().some(x => x.label === label) ? "🔔 앱에서 울리기 (다시 맞추기)" : "🔔 앱을 켜 둔 동안 여기서 울리기";
-    hint.textContent = msg.textContent ? "" : isIOS() && far ? "아이폰 시계 알람은 하루 안의 시각만 맞출 수 있어요. 그날 다시 누르거나 구글 캘린더를 써 주세요."
+    hint.textContent = msg.textContent ? "" : isIOS() && far ? "하루보다 먼 알람이라 시계 대신 아이폰 캘린더에 알림 일정으로 넣어요. 그 시각에 알림이 울려요."
       : !gcalCid() ? (isIOS() ? "📱 단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요. " : "") + "📅 구글 캘린더는 처음 한 번 연결해야 해요. 버튼을 누르면 방법이 나와요."
       : !lsGet("yw.gok") ? (isIOS() ? "📱 단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요. " : "") + "📅 처음 한 번 구글 로그인 창이 떠요. 그다음부턴 버튼만 누르면 정각에 울리는 일정이 들어가요."
       : (isIOS() ? "📱 단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요. " : "") + "📅 버튼만 누르면 구글 캘린더에 정각 알림으로 들어가요. 앱을 닫아도 울려요.";
@@ -4601,8 +4629,9 @@ function alarmSheet(kind, ev) {
       return [el("span", { class: "lbl", text: `${n} 알람${w === me ? " (이 휴대폰)" : ""}` }),
         ...(mine.length ? mine.map(x => el("div", { class: "alrow" },
           el("span", { text: `${AL_ICON[x.via]} ${alWhen(x.at)} · ${x.label.replace(AL_LABEL + " ", "")}${x.at <= Date.now() ? " (지났어요)" : ""}` }),
-          w !== me ? null : el("button", { type: "button", text: x.at <= Date.now() || x.via === "cal" ? "지우기" : "끄기", onclick: () => {
+          w !== me ? null : el("button", { type: "button", text: x.at <= Date.now() || x.via === "cal" || x.via === "ical" ? "지우기" : "끄기", onclick: () => {
             if (x.via === "here") { inAlarmDel(x.label); upd(); return; }
+            if (x.via === "ical") { alShare(w, "ical", x.label, 0).then(upd); if (x.at > Date.now()) msg.textContent = "목록에서 지웠어요. 아이폰 캘린더에서도 그 일정을 지워 주세요."; return; }
             if (x.via === "cal") { gcalDel(x, t => { msg.textContent = t; }, upd); return; }
             if (x.at <= Date.now()) { alShare(w, "ph", x.label, 0).then(upd); return; }
             phoneAlarmOff(x.label, ok => { alShare(w, "ph", x.label, 0).then(upd);
@@ -4611,6 +4640,7 @@ function alarmSheet(kind, ev) {
     }));
   };
   phoneBtn.onclick = () => { const a = at(); if (!a) return; alUnlock();
+    if (a - Date.now() > 24 * 36e5) { iCalAdd(a, label, () => { alShare(alMe(), "ical", label, a).then(upd); msg.textContent = `${alWhen(a)} 아이폰 캘린더에 알람을 넣었어요.`; upd(); }); return; }
     phoneAlarmSet(a, label, ok => {
       if (ok) { alShare(alMe(), "ph", label, a).then(upd); msg.textContent = `${alWhen(a)} ${AL_WHO[alMe()]} 휴대폰 알람을 맞췄어요.`; }
       upd(); }); };
@@ -4627,6 +4657,7 @@ function alarmSheet(kind, ev) {
     pick, info,
     phoneBtn, calBtn, hereBtn, msg, hint, set,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 단축어 만드는 법 다시 보기", onclick: () => shortcutGuide(() => alarmSheet(kind, ev)) }) : null,
+    isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 캘린더 단축어 만드는 법", onclick: () => evShortcutGuide(() => alarmSheet(kind, ev)) }) : null,
     gcalCid() ? el("button", { type: "button", class: "linkbtn", text: "구글 캘린더 연결 설정", onclick: () => gcalSetup(() => alarmSheet(kind, ev)) }) : null));
   upd();
 }
