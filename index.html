@@ -153,6 +153,11 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .alwho { align-items: center; margin: 0; } .alwho .k { font-size: .8rem; color: var(--muted); font-weight: 700; margin-right: 4px; }
 .alsheet .tsort { flex-wrap: wrap; } .alsheet .tsort button { white-space: nowrap; padding: 5px 12px; font-size: .8rem; }
 .almsg { margin: 0; font-size: .86rem; font-weight: 700; color: var(--accent); } .almsg:empty { display: none; }
+.alpick { display: grid; gap: 10px; } .alpick .tsort { margin: 0; flex-wrap: wrap; }
+.altime { display: flex; gap: 8px; align-items: stretch; }
+.altime .ampm { flex: 1.3; grid-column: auto; } .altime .ampm button { font-size: .95rem; padding: 10px 0; }
+.altime select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; background: var(--surface-2); font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); text-align: center; }
+.albump button { flex: 1; }
 .alinfo { margin: 0; font-weight: 700; font-size: .95rem; } .alinfo.bad { color: var(--danger); }
 .alsheet .lbl, .alset .lbl { font-size: .8rem; color: var(--muted); font-weight: 700; }
 .alset { display: grid; gap: 6px; } .alset:empty { display: none; }
@@ -4335,8 +4340,9 @@ const EV_LEADS = [[0, "정각"], [10, "10분 전"], [30, "30분 전"], [60, "1�
 const evAlarmOk = e => !!e && (e.t ? new Date(parseYmd(e.d).getTime() + (+e.t.slice(0, 2) * 60 + +e.t.slice(3)) * 6e4) > Date.now() : evEnd(e) >= ymd(today0()));
 const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 function pad2(n) { return String(n).padStart(2, "0"); }
+const alKo = d => `${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
 const alWhen = at => { const d = new Date(at), t0 = today0(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
-  return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alHm(d)}`; };
+  return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alKo(d)}`; };
 const alLeft = at => { const m = Math.round((at - Date.now()) / 6e4); if (m <= 0) return "지났어요"; return `${m >= 60 ? Math.floor(m / 60) + "시간 " : ""}${m % 60 ? (m % 60) + "분 " : ""}뒤`; };
 function alList(k) { try { const v = JSON.parse(lsGet(k) || "[]"); return Array.isArray(v) ? v.filter(a => a && +a.at && typeof a.label === "string") : []; } catch { return []; } }
 function alStore(k, list) { lsSet(k, list.length ? JSON.stringify(list.slice(-8)) : ""); }
@@ -4434,7 +4440,7 @@ function alarmRing(a) {
   if (alRinging) alRinging.remove();
   const stop = () => { if (alRinging) alShare(alMe(), "here", a.label, 0); clearInterval(alBeep); alBeep = 0; try { navigator.vibrate?.(0); } catch {} alRinging?.remove(); alRinging = null; };
   alRinging = el("div", { class: "alring", role: "alertdialog", "aria-label": a.label },
-    el("div", { class: "big", "aria-hidden": "true", text: "⏰" }), el("b", { text: a.label }), el("span", { text: alHm(new Date(a.at)) }),
+    el("div", { class: "big", "aria-hidden": "true", text: "⏰" }), el("b", { text: a.label }), el("span", { text: alKo(new Date(a.at)) }),
     el("button", { class: "btn", type: "button", text: "알람 끄기", onclick: stop }));
   document.body.append(alRinging);
   const beep = () => {
@@ -4459,9 +4465,29 @@ function alarmSheet(kind, ev) {
     if (kind === "feed") { const base = lf && +lf + gap * 6e4 > Date.now() ? +lf : Date.now(); return Math.round((base + gap * 6e4) / 6e4) * 6e4; }
     return evAt() - (ev.t ? lead : 0) * 6e4;
   };
-  const date = el("input", { type: "date", "aria-label": "알람 날짜" }), time = el("input", { type: "time", "aria-label": "알람 시각" });
-  const setInputs = at => { const d = new Date(at); date.value = ymd(d); time.value = alHm(d); };
-  const at = () => { if (!ymdOk(date.value) || !/^\d{2}:\d{2}$/.test(time.value)) return 0; const d = parseYmd(date.value), [h, m] = time.value.split(":").map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(); };
+  // Time picker made of buttons: day (오늘/내일/그날), 오전·오후, hour 1–12, minute, and ±10/30분. Easier than the phone's own time box.
+  let pd = today0(), ph = 9, pm = 0;   // day (midnight), hour 0–23, minute
+  const pick = el("div", { class: "alpick" });
+  const setInputs = t => { const d = new Date(t); pd = new Date(d.getFullYear(), d.getMonth(), d.getDate()); ph = d.getHours(); pm = d.getMinutes(); drawPick(); };
+  const at = () => new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime();
+  function drawPick() {
+    const t0 = today0(), days = [[t0, "오늘"], [new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1), "내일"]];
+    if (kind === "ev") { const e0 = parseYmd(ev.d); if (e0 > days[1][0]) days.push([e0, `${e0.getMonth() + 1}/${e0.getDate()} (${DOW[e0.getDay()]})`]); }
+    if (!days.some(([d]) => +d === +pd)) days.push([pd, `${pd.getMonth() + 1}/${pd.getDate()}`]);
+    const pm12 = ph >= 12, h12 = ph % 12 || 12;
+    const sel = (label, opts, cur, on) => { const s = el("select", { "aria-label": label }, ...opts.map(([v, n]) => el("option", { value: String(v), text: n })));
+      s.value = String(cur); s.onchange = () => on(+s.value); return s; };
+    const mins = [...new Set([...Array.from({ length: 12 }, (_, i) => i * 5), pm])].sort((a, b) => a - b);
+    const bump = n => { const t = at() + n * 6e4; setInputs(t); upd(); };
+    pick.replaceChildren(
+      el("div", { class: "tsort", role: "group", "aria-label": "알람 날짜" }, ...days.map(([d, n]) => el("button", { type: "button", "aria-pressed": String(+d === +pd), text: n, onclick: () => { pd = d; drawPick(); upd(); } }))),
+      el("div", { class: "altime" },
+        el("div", { class: "seg ampm", role: "group", "aria-label": "오전 오후" }, ...[["오전", false], ["오후", true]].map(([n, v]) => el("button", { type: "button", "aria-pressed": String(pm12 === v), text: n,
+          onclick: () => { ph = (ph % 12) + (v ? 12 : 0); drawPick(); upd(); } }))),
+        sel("시", Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}시`]), h12, v => { ph = (v % 12) + (pm12 ? 12 : 0); drawPick(); upd(); }),
+        sel("분", mins.map(v => [v, `${pad2(v)}분`]), pm, v => { pm = v; drawPick(); upd(); })),
+      el("div", { class: "tsort albump", role: "group", "aria-label": "시간 조금 바꾸기" }, ...[[-30, "−30분"], [-10, "−10분"], [10, "+10분"], [30, "+30분"]].map(([n, t]) => el("button", { type: "button", text: t, onclick: () => bump(n) }))));
+  }
   const chips = el("div", { class: "tsort", role: "group", "aria-label": kind === "feed" ? "수유 간격" : "언제 울릴까요" });
   const drawChips = () => chips.replaceChildren(...(kind === "feed" ? FEED_GAPS : ev.t ? EV_LEADS : []).map(([v, n]) => el("button", { type: "button", "aria-pressed": String((kind === "feed" ? gap : lead) === v), text: n,
     onclick: () => { if (kind === "feed") { gap = v; lsSet("yw.feedGap", String(v)); } else { lead = v; lsSet("yw.evLead", String(v)); } drawChips(); setInputs(calc()); upd(); } })));
@@ -4497,7 +4523,6 @@ function alarmSheet(kind, ev) {
           } }))) : [el("div", { class: "alrow off" }, el("span", { text: "꺼져 있어요" }))])];
     }));
   };
-  date.addEventListener("input", upd); time.addEventListener("input", upd);
   phoneBtn.onclick = () => { const a = at(); if (!a) return; alUnlock();
     phoneAlarmSet(a, label, ok => {
       if (ok) { alShare(alMe(), "ph", label, a).then(upd); msg.textContent = `${alWhen(a)} ${AL_WHO[alMe()]} 휴대폰 알람을 맞췄어요.`; }
@@ -4512,7 +4537,7 @@ function alarmSheet(kind, ev) {
     kind === "feed" ? el("p", { class: "note", text: lf ? `마지막 수유 ${alWhen(+lf)}부터` : "수유 기록이 없어서 지금부터 계산해요." })
       : el("p", { class: "note", text: `${ev.title} · ${evRange(ev)}${ev.t ? " " + ev.t : " (시간 없는 일정이라 아침 9시로 잡았어요)"}` }),
     whoSeg, chips,
-    el("div", { class: "due" }, el("div", { class: "row" }, date, time)), info,
+    pick, info,
     phoneBtn, calBtn, hereBtn, msg, hint, set,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 단축어 만드는 법 다시 보기", onclick: () => shortcutGuide(() => alarmSheet(kind, ev)) }) : null));
   upd();
