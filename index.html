@@ -145,6 +145,23 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
 .todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
+.albar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -2px 2px 0; }
+.albtn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 700; box-shadow: var(--shadow); }
+.alnext { font-size: .78rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.alsheet .tsort { flex-wrap: wrap; } .alsheet .tsort button { white-space: nowrap; padding: 5px 12px; font-size: .8rem; }
+.almsg { margin: 0; font-size: .86rem; font-weight: 700; color: var(--accent); } .almsg:empty { display: none; }
+.alinfo { margin: 0; font-weight: 700; font-size: .95rem; } .alinfo.bad { color: var(--danger); }
+.alsheet .lbl, .alset .lbl { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.alset { display: grid; gap: 6px; } .alset:empty { display: none; }
+.alrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.alrow button { flex: none; border: 1px solid var(--line); background: none; color: var(--danger); border-radius: 999px; padding: 3px 10px; font-size: .78rem; }
+.linkbtn { border: 0; background: none; color: var(--accent); text-decoration: underline; font-size: .82rem; padding: 4px 0; justify-self: start; }
+.alguide h3 { margin: 4px 0 0; font-size: .95rem; } .alguide ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: .86rem; line-height: 1.5; }
+.alring { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 10px; background: var(--bg, #fff); color: var(--ink); text-align: center; padding: 24px; }
+.alring .big { font-size: 4rem; animation: alshake .5s infinite alternate; } .alring b { font-size: 1.3rem; } .alring span { font-size: 2rem; font-variant-numeric: tabular-nums; } .alring .btn { min-width: 200px; margin-top: 12px; font-size: 1.05rem; }
+@keyframes alshake { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .alring .big { animation: none; } }
+.saved-note .albtn { margin-left: 4px; }
 .calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .todos .memo { font-size: .7rem; margin-left: 4px; vertical-align: 1px; }
 .todos .ci { font-size: .78rem; margin-right: 5px; vertical-align: 1px; }
@@ -612,6 +629,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       </form>
     </section>
     <section class="today" id="today" aria-label="오늘"></section>
+    <div class="albar" id="alarmBar"></div>
     <section class="gcard todo" aria-label="오늘 할 일">
       <div class="gcard-h"><h3>오늘 할 일 <small id="todoCountT"></small></h3><button type="button" class="tadd" id="todoAddT">+ 추가</button></div>
       <div class="tsort" id="todoSortT" role="group" aria-label="오늘 할 일 정렬"></div>
@@ -2549,6 +2567,7 @@ function careForm(k) {
       }
     }
     careSave(dayKey(careDay), newCareId(), entry); careForm(null);
+    if (k === "feed" && careDay.getTime() === today0().getTime()) careFlash("수유를 기록했어요.", el("button", { type: "button", class: "albtn", text: "⏰ 다음 수유 알람 맞추기", onclick: () => alarmSheet("feed") }));
   };
   if (k === "feed" || k === "pump") $("#cfA").focus?.();
 }
@@ -2601,10 +2620,10 @@ function careEdit(r) {
 }
 // A short "saved" note under the care buttons (e.g. night sleep that went to the day before).
 let careFlashT = 0;
-function careFlash(msg) {
+function careFlash(msg, extra) {
   const n = $("#careFlash"); if (!n) return;
-  n.textContent = msg; n.hidden = false; clearTimeout(careFlashT);
-  careFlashT = setTimeout(() => { n.hidden = true; }, 8000);
+  n.replaceChildren(msg, ...(extra ? [" ", extra] : [])); n.hidden = false; clearTimeout(careFlashT);
+  careFlashT = setTimeout(() => { n.hidden = true; }, extra ? 20000 : 8000);
 }
 function renderCare(ageDays, born) {
   if (!careDay) careDay = today0();
@@ -3260,7 +3279,8 @@ function renderCal() {
     e.vax ? el("button", { type: "button", text: e.done ? "완료 취소" : "완료", disabled: !e.done && e.d > todayS, title: !e.done && e.d > todayS ? "그날이 되면 체크할 수 있어요" : null, onclick: () => vaxToggle(e.id) })
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
-      : el("span", { class: "evbtns" }, el("button", { type: "button", "aria-label": `${e.title} 고치기`, text: "고치기", onclick: () => { evDelAsk = null; evForm(null, true, e.id); renderCal(); } }),
+      : el("span", { class: "evbtns" }, evAlarmOk(e) ? el("button", { type: "button", "aria-label": `${e.title} 알람`, text: "⏰", onclick: () => alarmSheet("ev", e) }) : null,
+          el("button", { type: "button", "aria-label": `${e.title} 고치기`, text: "고치기", onclick: () => { evDelAsk = null; evForm(null, true, e.id); renderCal(); } }),
           el("button", { type: "button", "aria-label": `${e.title} 지우기`, text: "지우기", onclick: () => { evDelAsk = e.id; renderCal(); } })))) : [el("p", { class: "note", text: "일정이 없어요." })]));
 }
 function setupCal() {
@@ -3448,6 +3468,7 @@ function calEditSheet(id) {
   const f = el("form", { class: "todoform" }, inp, el("span", { class: "lbl", text: "메모" }), memo,
     el("div", { class: "due" }, el("span", { text: v.d2 ? `날짜 (여러 날 일정이라 ${Math.round((parseYmd(v.d2) - parseYmd(v.d)) / 864e5) + 1}일 그대로 같이 옮겨져요)` : "날짜 · 시간 (캘린더에서도 같이 바뀌어요)" }), el("div", { class: "row" }, date, time)),
     el("button", { class: "btn", type: "submit", text: "저장" }),
+    evAlarmOk(v) ? el("button", { type: "button", class: "btn ghost", text: "⏰ 이 일정 알람 맞추기", onclick: () => alarmSheet("ev", events[id] || v) }) : null,
     el("button", { type: "button", class: "btn ghost", text: "캘린더에서 더 고치기 (색·누구·여러 날)", onclick: () => { closeSheet(); calSel = v.d; calCursor = parseYmd(v.d); calMode = "month"; location.hash = "#cal"; setTimeout(() => { evForm(null, true, id); renderCal(); }, 80); } }));
   f.onsubmit = ev => {
     ev.preventDefault();
@@ -3882,7 +3903,7 @@ function careSummary(d) {
 }
 function renderToday() {
   const box = $("#today"); if (!box || curView() !== "home") return;
-  renderTodos();
+  renderTodos(); renderAlarmBar();
   const t0 = today0(), c = careSummary(t0);
   let ago = "";
   const lf = lastFeedAt();
@@ -4297,6 +4318,190 @@ function goTodo() {
   if (location.hash) { location.hash = ""; } else showView();
   setTimeout(() => $("#todoListT")?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
 }
+// ---------- 알람 (수유·일정) ----------
+// A web app can't ring by itself once it is closed, so a tap hands the time to the phone's own clock app:
+// iPhone runs a shortcut the family makes once ("영웅이 알람" / "영웅이 알람 끄기"), Android tries the clock app's SET_ALARM intent.
+// While the app is open it can also ring here (sound + vibration). Alarms set from this phone are listed on this phone only (yw.palarms).
+const SC_SET = "영웅이 알람", SC_OFF = "영웅이 알람 끄기", AL_LABEL = "영웅이";
+const FEED_GAPS = [[120, "2시간"], [150, "2시간 반"], [180, "3시간"], [210, "3시간 반"], [240, "4시간"]];
+const EV_LEADS = [[0, "정각"], [10, "10분 전"], [30, "30분 전"], [60, "1시간 전"], [120, "2시간 전"]];
+// An event can get an alarm until it is over (its start time, or the end of its last day).
+const evAlarmOk = e => !!e && (e.t ? new Date(parseYmd(e.d).getTime() + (+e.t.slice(0, 2) * 60 + +e.t.slice(3)) * 6e4) > Date.now() : evEnd(e) >= ymd(today0()));
+const isAndroid = () => /Android/.test(navigator.userAgent);
+const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+function pad2(n) { return String(n).padStart(2, "0"); }
+const alWhen = at => { const d = new Date(at), t0 = today0(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
+  return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alHm(d)}`; };
+const alLeft = at => { const m = Math.round((at - Date.now()) / 6e4); if (m <= 0) return "지났어요"; return `${m >= 60 ? Math.floor(m / 60) + "시간 " : ""}${m % 60 ? (m % 60) + "분 " : ""}뒤`; };
+function alList(k) { try { const v = JSON.parse(lsGet(k) || "[]"); return Array.isArray(v) ? v.filter(a => a && +a.at && typeof a.label === "string") : []; } catch { return []; } }
+function alStore(k, list) { lsSet(k, list.length ? JSON.stringify(list.slice(-8)) : ""); }
+// Phone alarms this phone set, kept until an hour after they rang.
+const phoneAlarms = () => alList("yw.palarms").filter(a => a.at > Date.now() - 36e5);
+
+// --- phone clock app ---
+function phoneAlarmSet(at, label, done) {
+  const d = new Date(at);
+  if (isIOS()) {
+    if (!lsGet("yw.scReady")) { shortcutGuide(() => phoneAlarmSet(at, label, done)); return; }
+    location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_SET)}&input=text&text=${encodeURIComponent(alHm(d))}`;
+    done(true); return;
+  }
+  if (isAndroid()) {
+    const url = `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${d.getHours()};i.android.intent.extra.alarm.MINUTES=${d.getMinutes()};`
+      + `S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(label)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+    tryIntent(url, done); return;
+  }
+  done(false);
+}
+function phoneAlarmOff(label, done) {
+  if (isIOS()) {
+    if (!lsGet("yw.scReady")) { shortcutGuide(() => phoneAlarmOff(label, done)); return; }
+    location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_OFF)}&input=text&text=${encodeURIComponent(AL_LABEL)}`;
+    done(true); return;
+  }
+  if (isAndroid()) {
+    tryIntent(`intent:#Intent;action=android.intent.action.DISMISS_ALARM;S.android.intent.extra.alarm.SEARCH_MODE=android.label;S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(label)};end`, done);
+    return;
+  }
+  done(false);
+}
+// Chrome opens the clock app only when it allows it; otherwise nothing happens. If the app is still in front after a moment, it didn't open.
+function tryIntent(url, done) {
+  let left = false;
+  const away = () => { if (document.hidden) left = true; }, blur = () => { left = true; };
+  document.addEventListener("visibilitychange", away); window.addEventListener("blur", blur);
+  try { location.href = url; } catch {}
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", away); window.removeEventListener("blur", blur);
+    if (!left) lsSet("yw.intentFail", "1"); else lsSet("yw.intentFail", "");
+    done(left);
+  }, 2000);
+}
+function shortcutGuide(then) {
+  const step = (n, ...t) => el("li", {}, ...t);
+  const b = el("div", { class: "todoform alguide" },
+    el("p", { class: "note", text: "아이폰은 '단축어' 앱으로 시계 알람을 맞춰요. 이 휴대폰에서 처음 한 번만 단축어 두 개를 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요." }),
+    el("h3", { text: `① "${SC_SET}"` }),
+    el("ol", {},
+      step(1, "단축어 앱을 열고 오른쪽 위 ", el("b", { text: "+" }), " 를 눌러요."),
+      step(2, "맨 위 이름을 눌러 ", el("b", { text: SC_SET }), " 로 바꿔요."),
+      step(3, "아래 검색에 ", el("b", { text: "알람" }), " 을 쓰고 ", el("b", { text: "알람 생성" }), " (Create Alarm) 을 눌러요."),
+      step(4, "파란 글씨 시간을 누르고 ", el("b", { text: "단축어 입력" }), " 을 골라요. 레이블은 ", el("b", { text: AL_LABEL }), " 으로 써요."),
+      step(5, "오른쪽 위 완료.")),
+    el("h3", { text: `② "${SC_OFF}"` }),
+    el("ol", {},
+      step(1, "다시 + 를 누르고 이름을 ", el("b", { text: SC_OFF }), " 로 바꿔요."),
+      step(2, el("b", { text: "모든 알람 가져오기" }), " (Get All Alarms) 를 넣어요."),
+      step(3, el("b", { text: "각 항목을 반복하기" }), " (Repeat with Each) 를 넣어요."),
+      step(4, "반복 안에 ", el("b", { text: "만약" }), " (If) 을 넣고, 반복 항목 → ", el("b", { text: "레이블" }), " → ", el("b", { text: "다음을 포함" }), " → ", el("b", { text: AL_LABEL }), " 으로 맞춰요."),
+      step(5, "만약 안에 ", el("b", { text: "알람 켜기/끄기" }), " (Toggle Alarm) 를 넣고 ", el("b", { text: "끄기" }), ", 알람은 ", el("b", { text: "반복 항목" }), " 을 골라요."),
+      step(6, "오른쪽 위 완료.")),
+    el("p", { class: "note", text: "앱에서 버튼을 누르면 단축어 앱이 잠깐 열렸다가 알람이 맞춰져요. 처음엔 '허용할까요?'를 물으면 허용을 눌러 주세요. 다 되면 아래로 홈 화면의 이 앱으로 돌아오면 돼요. 메뉴 이름이 조금 다르면 알려 주세요." }),
+    el("button", { class: "btn", type: "button", text: "두 개 다 만들었어요", onclick: () => { lsSet("yw.scReady", "1"); closeSheet(); then?.(); } }),
+    el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet }));
+  openSheet("아이폰 알람 준비 (한 번만)", b);
+}
+
+// --- ringing inside the app (only while it is open) ---
+let alCtx = null, alRinging = null, alBeep = 0;
+function alUnlock() { try { alCtx ||= new (window.AudioContext || window.webkitAudioContext)(); alCtx.resume?.(); } catch {} }
+const inAlarms = () => alList("yw.inAlarms");
+function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alarmTick(); }
+function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); renderAlarmBar(); }
+function alarmTick() {
+  const now = Date.now(), list = inAlarms();
+  // Ring once for an alarm that came due in the last 30 minutes; older ones (the app was closed) are just dropped.
+  const due = list.filter(a => a.at <= now), keep = list.filter(a => a.at > now);
+  if (due.length) { alStore("yw.inAlarms", keep); const d = due.filter(a => now - a.at < 30 * 6e4).pop(); if (d) alarmRing(d); }
+  renderAlarmBar();
+}
+function alarmRing(a) {
+  if (alRinging) alRinging.remove();
+  const stop = () => { clearInterval(alBeep); alBeep = 0; try { navigator.vibrate?.(0); } catch {} alRinging?.remove(); alRinging = null; };
+  alRinging = el("div", { class: "alring", role: "alertdialog", "aria-label": a.label },
+    el("div", { class: "big", "aria-hidden": "true", text: "⏰" }), el("b", { text: a.label }), el("span", { text: alHm(new Date(a.at)) }),
+    el("button", { class: "btn", type: "button", text: "알람 끄기", onclick: stop }));
+  document.body.append(alRinging);
+  const beep = () => {
+    try { navigator.vibrate?.([400, 200, 400]); } catch {}
+    try { if (!alCtx) return; alCtx.resume?.(); const t = alCtx.currentTime;
+      for (const s of [0, .3, .6]) { const o = alCtx.createOscillator(), g = alCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(alCtx.destination);
+        g.gain.setValueAtTime(.0001, t + s); g.gain.exponentialRampToValueAtTime(.4, t + s + .02); g.gain.exponentialRampToValueAtTime(.0001, t + s + .22); o.start(t + s); o.stop(t + s + .25); } } catch {}
+  };
+  beep(); clearInterval(alBeep); alBeep = setInterval(beep, 1500);
+  setTimeout(() => { if (alRinging) stop(); }, 5 * 6e4);
+}
+
+// --- the sheet ---
+// kind "feed": next feeding = last feeding + gap. kind "ev": an event's time minus a lead.
+function alarmSheet(kind, ev) {
+  let gap = +lsGet("yw.feedGap") || 180, lead = +lsGet("yw.evLead") || 30;
+  if (!FEED_GAPS.some(g => g[0] === gap)) gap = 180; if (!EV_LEADS.some(g => g[0] === lead)) lead = 30;
+  const lf = kind === "feed" ? lastFeedAt() : null;
+  const label = kind === "feed" ? `${AL_LABEL} 수유` : `${AL_LABEL} ${str(ev.title, 30)}`;
+  const evAt = () => { const [h, m] = (ev.t || "09:00").split(":").map(Number), d = parseYmd(ev.d); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(); };
+  const calc = () => {
+    if (kind === "feed") { const base = lf && +lf + gap * 6e4 > Date.now() ? +lf : Date.now(); return Math.round((base + gap * 6e4) / 6e4) * 6e4; }
+    return evAt() - (ev.t ? lead : 0) * 6e4;
+  };
+  const date = el("input", { type: "date", "aria-label": "알람 날짜" }), time = el("input", { type: "time", "aria-label": "알람 시각" });
+  const setInputs = at => { const d = new Date(at); date.value = ymd(d); time.value = alHm(d); };
+  const at = () => { if (!ymdOk(date.value) || !/^\d{2}:\d{2}$/.test(time.value)) return 0; const d = parseYmd(date.value), [h, m] = time.value.split(":").map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(); };
+  const chips = el("div", { class: "tsort", role: "group", "aria-label": kind === "feed" ? "수유 간격" : "언제 울릴까요" });
+  const drawChips = () => chips.replaceChildren(...(kind === "feed" ? FEED_GAPS : ev.t ? EV_LEADS : []).map(([v, n]) => el("button", { type: "button", "aria-pressed": String((kind === "feed" ? gap : lead) === v), text: n,
+    onclick: () => { if (kind === "feed") { gap = v; lsSet("yw.feedGap", String(v)); } else { lead = v; lsSet("yw.evLead", String(v)); } drawChips(); setInputs(calc()); upd(); } })));
+  const info = el("p", { class: "alinfo", role: "status" }), hint = el("p", { class: "note" }), msg = el("p", { class: "almsg", role: "status" });
+  const phoneBtn = el("button", { class: "btn", type: "button" }), hereBtn = el("button", { class: "btn ghost", type: "button" });
+  const set = el("div", { class: "alset" });
+  const upd = () => {
+    const a = at(), far = a - Date.now() > 24 * 36e5, past = a && a <= Date.now();
+    info.textContent = !a ? "날짜와 시간을 골라 주세요." : past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`;
+    info.classList.toggle("bad", !a || past);
+    phoneBtn.disabled = !a || past || far || !(isIOS() || isAndroid());
+    phoneBtn.textContent = "📱 휴대폰 알람 맞추기";
+    hereBtn.disabled = !a || past;
+    hereBtn.textContent = inAlarms().some(x => x.label === label) ? "🔔 앱에서 울리기 (다시 맞추기)" : "🔔 앱을 켜 둔 동안 여기서 울리기";
+    hint.textContent = msg.textContent && !far ? "" : far ? "휴대폰 시계 알람은 하루 안의 시각만 맞출 수 있어요. 그날 다시 눌러 주세요."
+      : !(isIOS() || isAndroid()) ? "휴대폰 알람은 휴대폰에서만 맞출 수 있어요."
+      : isAndroid() && lsGet("yw.intentFail") ? "지난번엔 이 휴대폰에서 시계 앱이 열리지 않았어요. 그럴 땐 '여기서 울리기'를 써 주세요."
+      : isIOS() ? "단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요." : "시계 앱이 열리면 저장을 눌러 주세요.";
+    const mine = [...phoneAlarms().map(x => ({ ...x, ph: true })), ...inAlarms()].sort((x, y) => x.at - y.at);
+    set.replaceChildren(...(mine.length ? [el("span", { class: "lbl", text: "맞춰 둔 알람 (이 휴대폰)" }), ...mine.map(x => el("div", { class: "alrow" },
+      el("span", { text: `${x.ph ? "📱" : "🔔"} ${alWhen(x.at)} · ${x.label.replace(AL_LABEL + " ", "")}` }),
+      el("button", { type: "button", text: "끄기", onclick: () => {
+        if (!x.ph) { inAlarmDel(x.label); upd(); return; }
+        phoneAlarmOff(x.label, ok => { alStore("yw.palarms", alList("yw.palarms").filter(y => !(y.at === x.at && y.label === x.label)));
+          msg.textContent = ok ? "휴대폰 알람을 껐어요." : isAndroid() ? "시계 앱이 열리지 않았어요. 시계 앱에서 직접 꺼 주세요." : "휴대폰에서만 끌 수 있어요."; upd(); });
+      } })))] : []));
+  };
+  date.addEventListener("input", upd); time.addEventListener("input", upd);
+  phoneBtn.onclick = () => { const a = at(); if (!a) return; alUnlock();
+    phoneAlarmSet(a, label, ok => {
+      if (ok) { alStore("yw.palarms", [...phoneAlarms().filter(x => x.label !== label), { at: a, label }]); msg.textContent = `${alWhen(a)} 휴대폰 알람을 맞췄어요.`; renderAlarmBar(); }
+      else msg.textContent = isAndroid() ? "이 휴대폰은 앱에서 시계 앱을 열 수 없게 막혀 있어요. 대신 '여기서 울리기'를 쓰거나 시계 앱에서 직접 맞춰 주세요." : "휴대폰에서만 맞출 수 있어요.";
+      upd(); }); };
+  hereBtn.onclick = () => { const a = at(); if (!a) return; inAlarmAdd(a, label); msg.textContent = `${alWhen(a)}에 앱에서 울려요. 앱을 닫거나 화면이 꺼지면 울리지 않아요.`; upd(); };
+  setInputs(calc()); drawChips();
+  openSheet(kind === "feed" ? "⏰ 다음 수유 알람" : "⏰ 일정 알람", el("div", { class: "todoform alsheet" },
+    kind === "feed" ? el("p", { class: "note", text: lf ? `마지막 수유 ${alWhen(+lf)}부터` : "수유 기록이 없어서 지금부터 계산해요." })
+      : el("p", { class: "note", text: `${ev.title} · ${evRange(ev)}${ev.t ? " " + ev.t : " (시간 없는 일정이라 아침 9시로 잡았어요)"}` }),
+    chips,
+    el("div", { class: "due" }, el("div", { class: "row" }, date, time)), info,
+    phoneBtn, hereBtn, msg, hint, set,
+    isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 단축어 만드는 법 다시 보기", onclick: () => shortcutGuide(() => alarmSheet(kind, ev)) }) : null));
+  upd();
+}
+// Home: one line under 오늘 for the feeding alarm and any alarm set from this phone.
+function renderAlarmBar() {
+  const box = $("#alarmBar"); if (!box) return;
+  const next = [...phoneAlarms().filter(a => a.at > Date.now()).map(a => ({ ...a, ph: true })), ...inAlarms()].sort((a, b) => a.at - b.at)[0];
+  box.replaceChildren(
+    el("button", { type: "button", class: "albtn", onclick: () => alarmSheet("feed") }, el("span", { "aria-hidden": "true", text: "⏰ " }), "다음 수유 알람"),
+    next ? el("span", { class: "alnext", text: `${next.ph ? "📱" : "🔔"} ${alWhen(next.at)} ${next.label.replace(AL_LABEL + " ", "")}` }) : el("span", { class: "alnext", text: "맞춘 알람이 없어요" }));
+}
+setInterval(alarmTick, 15e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) alarmTick(); });
+
 function handleShortcut() {
   const go = new URLSearchParams(location.search).get("go");
   if (!go) return;
