@@ -147,7 +147,10 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
 .albar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -2px 2px 0; }
 .albtn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 700; box-shadow: var(--shadow); }
-.alnext { font-size: .78rem; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.alnext { font-size: .78rem; color: var(--muted); min-width: 0; display: grid; gap: 1px; }
+.alwho1 b { color: var(--ink); } .alwho1.on { color: var(--ink); }
+.alrow.off { color: var(--muted); border-style: dashed; }
+.alwho { align-items: center; margin: 0; } .alwho .k { font-size: .8rem; color: var(--muted); font-weight: 700; margin-right: 4px; }
 .alsheet .tsort { flex-wrap: wrap; } .alsheet .tsort button { white-space: nowrap; padding: 5px 12px; font-size: .8rem; }
 .almsg { margin: 0; font-size: .86rem; font-weight: 700; color: var(--accent); } .almsg:empty { display: none; }
 .alinfo { margin: 0; font-weight: 700; font-size: .95rem; } .alinfo.bad { color: var(--danger); }
@@ -3055,7 +3058,7 @@ function readEvents(x) {
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); alarmsShared = readAlarms(ev?.alarm); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
@@ -4321,7 +4324,9 @@ function goTodo() {
 // ---------- 알람 (수유·일정) ----------
 // A web app can't ring by itself once it is closed, so a tap hands the time to the phone's own clock app:
 // iPhone runs a shortcut the family makes once ("영웅이 알람" / "영웅이 알람 끄기"), Android tries the clock app's SET_ALARM intent.
-// While the app is open it can also ring here (sound + vibration). Alarms set from this phone are listed on this phone only (yw.palarms).
+// While the app is open it can also ring here (sound + vibration).
+// Each phone is 아빠 or 엄마 (yw.me). What each one set is shared in the family doc as events.alarm.<key> = { who, at, label, via: "ph" | "here", ts },
+// so both phones see 아빠 알람 / 엄마 알람. (Inside events like the push subs, so the rules stay the same; readEvents skips it.)
 const SC_SET = "영웅이 알람", SC_OFF = "영웅이 알람 끄기", AL_LABEL = "영웅이";
 const FEED_GAPS = [[120, "2시간"], [150, "2시간 반"], [180, "3시간"], [210, "3시간 반"], [240, "4시간"]];
 const EV_LEADS = [[0, "정각"], [10, "10분 전"], [30, "30분 전"], [60, "1시간 전"], [120, "2시간 전"]];
@@ -4336,7 +4341,29 @@ const alLeft = at => { const m = Math.round((at - Date.now()) / 6e4); if (m <= 0
 function alList(k) { try { const v = JSON.parse(lsGet(k) || "[]"); return Array.isArray(v) ? v.filter(a => a && +a.at && typeof a.label === "string") : []; } catch { return []; } }
 function alStore(k, list) { lsSet(k, list.length ? JSON.stringify(list.slice(-8)) : ""); }
 // Phone alarms this phone set, kept until an hour after they rang.
-const phoneAlarms = () => alList("yw.palarms").filter(a => a.at > Date.now() - 36e5);
+const AL_WHO = { dad: "아빠", mom: "엄마" };
+const alMe = () => AL_WHO[lsGet("yw.me")] ? lsGet("yw.me") : isIOS() ? "mom" : "dad";
+let alarmsShared = {};
+function readAlarms(x) {
+  const o = {};
+  for (const [k, a] of Object.entries(x && typeof x === "object" ? x : {}))
+    if (/^[a-z0-9]{3,24}$/.test(k) && a && AL_WHO[a.who] && +a.at > 0 && typeof a.label === "string" && (a.via === "ph" || a.via === "here")) o[k] = { who: a.who, at: +a.at, label: str(a.label, 40), via: a.via, ts: +a.ts || 0 };
+  return o;
+}
+const alShared = () => fam ? alarmsShared : (() => { try { return readAlarms(JSON.parse(lsGet("yw.alarms") || "{}")); } catch { return {}; } })();
+// Alarms still worth showing: not more than an hour past.
+const alLive = () => Object.entries(alShared()).filter(([, a]) => a.at > Date.now() - 36e5).map(([k, a]) => ({ k, ...a })).sort((a, b) => a.at - b.at);
+const alKey = (who, via, label) => who + via + [...label].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+async function alShare(who, via, label, at) {
+  const k = alKey(who, via, label), old = Object.entries(alShared()).filter(([x, a]) => a.at < Date.now() - 36e5 && x !== k).map(([x]) => x);
+  const rec = at ? { who, at, label, via, ts: Date.now() } : null;
+  if (fam) {
+    if (rec) alarmsShared[k] = rec; else delete alarmsShared[k]; old.forEach(x => delete alarmsShared[x]);
+    try { await fam.update({ [`events.alarm.${k}`]: rec || firebase.firestore.FieldValue.delete(), ...Object.fromEntries(old.map(x => [`events.alarm.${x}`, firebase.firestore.FieldValue.delete()])) }); }
+    catch { showBanner("알람을 같이 보이게 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  } else { const m = alShared(); if (rec) m[k] = rec; else delete m[k]; old.forEach(x => delete m[x]); lsSet("yw.alarms", Object.keys(m).length ? JSON.stringify(m) : ""); }
+  renderAlarmBar();
+}
 
 // --- phone clock app ---
 function phoneAlarmSet(at, label, done) {
@@ -4406,8 +4433,8 @@ function shortcutGuide(then) {
 let alCtx = null, alRinging = null, alBeep = 0;
 function alUnlock() { try { alCtx ||= new (window.AudioContext || window.webkitAudioContext)(); alCtx.resume?.(); } catch {} }
 const inAlarms = () => alList("yw.inAlarms");
-function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alarmTick(); }
-function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); renderAlarmBar(); }
+function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alShare(alMe(), "here", label, at); alarmTick(); }
+function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); alShare(alMe(), "here", label, 0); }
 function alarmTick() {
   const now = Date.now(), list = inAlarms();
   // Ring once for an alarm that came due in the last 30 minutes; older ones (the app was closed) are just dropped.
@@ -4417,7 +4444,7 @@ function alarmTick() {
 }
 function alarmRing(a) {
   if (alRinging) alRinging.remove();
-  const stop = () => { clearInterval(alBeep); alBeep = 0; try { navigator.vibrate?.(0); } catch {} alRinging?.remove(); alRinging = null; };
+  const stop = () => { if (alRinging) alShare(alMe(), "here", a.label, 0); clearInterval(alBeep); alBeep = 0; try { navigator.vibrate?.(0); } catch {} alRinging?.remove(); alRinging = null; };
   alRinging = el("div", { class: "alring", role: "alertdialog", "aria-label": a.label },
     el("div", { class: "big", "aria-hidden": "true", text: "⏰" }), el("b", { text: a.label }), el("span", { text: alHm(new Date(a.at)) }),
     el("button", { class: "btn", type: "button", text: "알람 끄기", onclick: stop }));
@@ -4452,7 +4479,7 @@ function alarmSheet(kind, ev) {
     onclick: () => { if (kind === "feed") { gap = v; lsSet("yw.feedGap", String(v)); } else { lead = v; lsSet("yw.evLead", String(v)); } drawChips(); setInputs(calc()); upd(); } })));
   const info = el("p", { class: "alinfo", role: "status" }), hint = el("p", { class: "note" }), msg = el("p", { class: "almsg", role: "status" });
   const phoneBtn = el("button", { class: "btn", type: "button" }), hereBtn = el("button", { class: "btn ghost", type: "button" });
-  const set = el("div", { class: "alset" });
+  const set = el("div", { class: "alset" }), whoSeg = el("div", { class: "tsort alwho", role: "group", "aria-label": "이 휴대폰은 누구" });
   const upd = () => {
     const a = at(), far = a - Date.now() > 24 * 36e5, past = a && a <= Date.now();
     info.textContent = !a ? "날짜와 시간을 골라 주세요." : past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`;
@@ -4465,19 +4492,26 @@ function alarmSheet(kind, ev) {
       : !(isIOS() || isAndroid()) ? "휴대폰 알람은 휴대폰에서만 맞출 수 있어요."
       : isAndroid() && lsGet("yw.intentFail") ? "지난번엔 이 휴대폰에서 시계 앱이 열리지 않았어요. 그럴 땐 '여기서 울리기'를 써 주세요."
       : isIOS() ? "단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요." : "시계 앱이 열리면 저장을 눌러 주세요.";
-    const mine = [...phoneAlarms().map(x => ({ ...x, ph: true })), ...inAlarms()].sort((x, y) => x.at - y.at);
-    set.replaceChildren(...(mine.length ? [el("span", { class: "lbl", text: "맞춰 둔 알람 (이 휴대폰)" }), ...mine.map(x => el("div", { class: "alrow" },
-      el("span", { text: `${x.ph ? "📱" : "🔔"} ${alWhen(x.at)} · ${x.label.replace(AL_LABEL + " ", "")}` }),
-      el("button", { type: "button", text: "끄기", onclick: () => {
-        if (!x.ph) { inAlarmDel(x.label); upd(); return; }
-        phoneAlarmOff(x.label, ok => { alStore("yw.palarms", alList("yw.palarms").filter(y => !(y.at === x.at && y.label === x.label)));
-          msg.textContent = ok ? "휴대폰 알람을 껐어요." : isAndroid() ? "시계 앱이 열리지 않았어요. 시계 앱에서 직접 꺼 주세요." : "휴대폰에서만 끌 수 있어요."; upd(); });
-      } })))] : []));
+    const live = alLive(), me = alMe();
+    whoSeg.replaceChildren(el("span", { class: "k", text: "이 휴대폰은" }), ...Object.entries(AL_WHO).map(([w, n]) => el("button", { type: "button", "aria-pressed": String(me === w), text: n,
+      onclick: () => { lsSet("yw.me", w); upd(); renderAlarmBar(); } })));
+    set.replaceChildren(...Object.entries(AL_WHO).flatMap(([w, n]) => {
+      const mine = live.filter(x => x.who === w);
+      return [el("span", { class: "lbl", text: `${n} 알람${w === me ? " (이 휴대폰)" : ""}` }),
+        ...(mine.length ? mine.map(x => el("div", { class: "alrow" },
+          el("span", { text: `${x.via === "ph" ? "📱" : "🔔"} ${alWhen(x.at)} · ${x.label.replace(AL_LABEL + " ", "")}${x.at <= Date.now() ? " (지났어요)" : ""}` }),
+          w !== me ? null : el("button", { type: "button", text: x.at <= Date.now() ? "지우기" : "끄기", onclick: () => {
+            if (x.via === "here") { inAlarmDel(x.label); upd(); return; }
+            if (x.at <= Date.now()) { alShare(w, "ph", x.label, 0).then(upd); return; }
+            phoneAlarmOff(x.label, ok => { alShare(w, "ph", x.label, 0).then(upd);
+              msg.textContent = ok ? "휴대폰 알람을 껐어요." : isAndroid() ? "시계 앱이 열리지 않았어요. 시계 앱에서 직접 꺼 주세요." : "휴대폰에서만 끌 수 있어요."; });
+          } }))) : [el("div", { class: "alrow off" }, el("span", { text: "꺼져 있어요" }))])];
+    }));
   };
   date.addEventListener("input", upd); time.addEventListener("input", upd);
   phoneBtn.onclick = () => { const a = at(); if (!a) return; alUnlock();
     phoneAlarmSet(a, label, ok => {
-      if (ok) { alStore("yw.palarms", [...phoneAlarms().filter(x => x.label !== label), { at: a, label }]); msg.textContent = `${alWhen(a)} 휴대폰 알람을 맞췄어요.`; renderAlarmBar(); }
+      if (ok) { alShare(alMe(), "ph", label, a).then(upd); msg.textContent = `${alWhen(a)} ${AL_WHO[alMe()]} 휴대폰 알람을 맞췄어요.`; }
       else msg.textContent = isAndroid() ? "이 휴대폰은 앱에서 시계 앱을 열 수 없게 막혀 있어요. 대신 '여기서 울리기'를 쓰거나 시계 앱에서 직접 맞춰 주세요." : "휴대폰에서만 맞출 수 있어요.";
       upd(); }); };
   hereBtn.onclick = () => { const a = at(); if (!a) return; inAlarmAdd(a, label); msg.textContent = `${alWhen(a)}에 앱에서 울려요. 앱을 닫거나 화면이 꺼지면 울리지 않아요.`; upd(); };
@@ -4485,7 +4519,7 @@ function alarmSheet(kind, ev) {
   openSheet(kind === "feed" ? "⏰ 다음 수유 알람" : "⏰ 일정 알람", el("div", { class: "todoform alsheet" },
     kind === "feed" ? el("p", { class: "note", text: lf ? `마지막 수유 ${alWhen(+lf)}부터` : "수유 기록이 없어서 지금부터 계산해요." })
       : el("p", { class: "note", text: `${ev.title} · ${evRange(ev)}${ev.t ? " " + ev.t : " (시간 없는 일정이라 아침 9시로 잡았어요)"}` }),
-    chips,
+    whoSeg, chips,
     el("div", { class: "due" }, el("div", { class: "row" }, date, time)), info,
     phoneBtn, hereBtn, msg, hint, set,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 단축어 만드는 법 다시 보기", onclick: () => shortcutGuide(() => alarmSheet(kind, ev)) }) : null));
@@ -4494,10 +4528,11 @@ function alarmSheet(kind, ev) {
 // Home: one line under 오늘 for the feeding alarm and any alarm set from this phone.
 function renderAlarmBar() {
   const box = $("#alarmBar"); if (!box) return;
-  const next = [...phoneAlarms().filter(a => a.at > Date.now()).map(a => ({ ...a, ph: true })), ...inAlarms()].sort((a, b) => a.at - b.at)[0];
+  const live = alLive().filter(a => a.at > Date.now());
   box.replaceChildren(
     el("button", { type: "button", class: "albtn", onclick: () => alarmSheet("feed") }, el("span", { "aria-hidden": "true", text: "⏰ " }), "다음 수유 알람"),
-    next ? el("span", { class: "alnext", text: `${next.ph ? "📱" : "🔔"} ${alWhen(next.at)} ${next.label.replace(AL_LABEL + " ", "")}` }) : el("span", { class: "alnext", text: "맞춘 알람이 없어요" }));
+    el("span", { class: "alnext" }, ...Object.entries(AL_WHO).map(([w, n]) => { const a = live.find(x => x.who === w);
+      return el("span", { class: "alwho1" + (a ? " on" : "") }, el("b", { text: n }), " ", a ? `${a.via === "ph" ? "📱" : "🔔"} ${alWhen(a.at)} ${a.label.replace(AL_LABEL + " ", "")}` : "꺼짐"); })));
 }
 setInterval(alarmTick, 15e3);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) alarmTick(); });
