@@ -2987,6 +2987,23 @@ function hRecRow(e, main, cls) {
       : el("button", { type: "button", "aria-label": `${whenText(e.at)} ${CARE_K[e.k]} 기록 지우기`, text: "지우기", onclick: () => { careDelAsk = e.id; renderGrow(); } }));
 }
 const emptyS = t => el("p", { class: "empty-s", text: t });
+// 체온·투약: last 72 hours, then "지난 기록 더 보기" opens every record (older months fetched once).
+const hAll = { temp: false, med: false };
+function hMoreList(k, box, recent, allFn, row) {
+  const unloaded = fam && logsOn && !olderCare;
+  const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = hAll[k] ? "전체 기록" : "최근 72시간";
+  if (!hAll[k]) {
+    const all = allFn(), more = all.length > recent.length || unloaded;
+    $(box).replaceChildren(...(recent.length ? recent.map(row) : [emptyS(all.length ? "최근 72시간은 기록 없음" : "기록 없음")]),
+      ...(more ? [el("button", { type: "button", class: "more", text: all.length > recent.length ? `지난 기록 더 보기 (${all.length - recent.length}개${unloaded ? "+" : ""})` : "지난 기록 더 보기",
+        onclick: () => { hAll[k] = true; if (fam && logsOn && !olderCare) loadOlderCare(); else renderGrow(); } })] : []));
+    return;
+  }
+  const all = allFn().slice(0, 300);
+  $(box).replaceChildren(...(all.length ? all.map(row) : [emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요")]),
+    ...(olderBusy && all.length ? [emptyS("더 지난 기록을 불러오는 중이에요…")] : []),
+    el("button", { type: "button", class: "more", text: "최근 72시간만 보기", onclick: () => { hAll[k] = false; renderGrow(); } }));
+}
 function tempChart(list) {
   const box = $("#hTempChart");
   if (list.length < 2) { box.replaceChildren(); return; }
@@ -3051,10 +3068,12 @@ function renderHealth(ageDays, born) {
   $("#hAlert").hidden = !alert; $("#hAlert").textContent = alert;
   const t72 = temps.filter(e => e.at >= cut);
   tempChart(t72);
-  $("#hTemp").replaceChildren(...(t72.length ? t72.map(e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v))) : [emptyS("기록 없음")]));
+  hMoreList("temp", "#hTemp", t72, () => careEntries(["temp"], historyCare()).filter(e => e.v),
+    e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v)));
   const m72 = meds.filter(e => e.at >= cut);
   renderMedPresets(ms);
-  $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null))) : [emptyS("기록 없음")]));
+  hMoreList("med", "#hMed", m72, () => careEntries(["med"], historyCare()),
+    e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null)));
   // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
   $("#hHosp").replaceChildren(...(hosp.length ? hosp.slice(0, olderCare ? 200 : 10).map(e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null))) : [emptyS(olderCare || !fam || !logsOn ? "기록 없음" : "최근 두 달은 기록 없음")]),
     ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
