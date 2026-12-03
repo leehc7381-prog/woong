@@ -662,7 +662,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
       <div class="legend" id="calLegend"></div>
     </section>
     <section class="gcard" id="calDayCard">
-      <div class="gcard-h"><h3 id="calDayTitle"></h3><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button></div>
+      <div class="gcard-h"><h3 id="calDayTitle"></h3><button type="button" class="btn ghost sm" id="calAlBtn" hidden></button><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button></div>
       <div id="calShift"></div>
       <form id="evForm" class="recform" hidden></form>
       <div class="evs" id="calDay"></div>
@@ -3211,11 +3211,8 @@ function evForm(ds, show, id) {
     el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
     seg,
     el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
-    (() => { const al = old ? evAlarms(old) : [];
-      return el("label", { class: "oneday evalarm", style: "grid-column: 1 / -1" }, el("input", { type: "checkbox", id: "evAl" }),
-        al.length ? `⏰ 저장하고 알람 바꾸기 (지금: ${al.map(a => `${AL_WHO[a.who]} ${alWhen(a.at)}`).join(", ")})` : "⏰ 저장하고 알람 맞추기"); })(),
-    old ? el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: "수정 저장" }))
-      : el("button", { class: "btn", type: "submit", text: "일정 저장" }));
+    ...(old ? [] : [el("label", { class: "oneday evalarm", style: "grid-column: 1 / -1" }, el("input", { type: "checkbox", id: "evAl" }), "⏰ 저장하고 알람 맞추기")]),
+    el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: old ? "수정 저장" : "일정 저장" })));
   f.hidden = false;
   $("#evTitle").addEventListener("input", drawPrev); drawPrev();
   const start = $("#evDate"), end = $("#evEnd"), one = $("#evOne");
@@ -3233,7 +3230,7 @@ function evForm(ds, show, id) {
     const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
     const saveId = evEditId || "e" + Date.now().toString(36), t = $("#evTime").value || "";
-    const wantAl = $("#evAl").checked;
+    const wantAl = !!$("#evAl")?.checked;
     calSel = d; evForm(null, false);
     evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
     if (wantAl) { if (evAlarmOk(events[saveId])) alarmSheet("ev", events[saveId]); else showBanner("이미 지난 일정이라 알람을 맞출 수 없어요."); }
@@ -3289,10 +3286,15 @@ function renderCal() {
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
         fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
   $("#calDayTitle").textContent = fmtDay(sd) + (calSel === todayS ? " · 오늘" : "");
+  // While the add/edit form is open, the header shows only the date (and the alarm of the event being edited).
+  const fo = !$("#evForm").hidden, ee = fo && evEditId ? events[evEditId] : null, ab = $("#calAlBtn");
+  $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
+  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
+    ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); } else ab.hidden = true;
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
     el("span", { class: "tm", text: e.d2 ? (calSel === e.d && e.t ? e.t : "종일") : e.t || "하루" }),
-    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), e.m ? el("span", { class: "evmemo", text: "📝 " + e.m }) : null, el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
+    el("span", {}, el("span", { class: "ti" }, el("i"), e.title, e.m ? el("span", { class: "memo1", title: "메모 있음", "aria-label": "메모 있음", text: " 📝" }) : null), el("small", { text: e.vax ? (e.done ? `${e.done} 완료 · ` : "") + e.note : WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
     e.vax ? el("button", { type: "button", text: e.done ? "완료 취소" : "완료", disabled: !e.done && e.d > todayS, title: !e.done && e.d > todayS ? "그날이 되면 체크할 수 있어요" : null, onclick: () => vaxToggle(e.id) })
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
@@ -3314,7 +3316,7 @@ function setupCal() {
     g.classList.remove("slide-l", "slide-r"); void g.offsetWidth; g.classList.add(n > 0 ? "slide-l" : "slide-r");
   }, { passive: true });
   g.addEventListener("click", e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
-  $("#calAddBtn").addEventListener("click", () => evForm(calSel || ymd(today0()), $("#evForm").hidden));
+  $("#calAddBtn").addEventListener("click", () => { evForm(calSel || ymd(today0()), $("#evForm").hidden); renderCal(); });
 }
 
 // ---------- 할 일 (shared to-do) ----------
