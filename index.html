@@ -219,9 +219,27 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .am .asks { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
 .bot .am .asks button { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
 .bot .am .asks input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
-.bot .inbox { flex: 1; min-width: 0; position: relative; display: flex; }
-.bot .inbox textarea { padding-right: 40px !important; }
-.bot .cam { position: absolute; right: 4px; bottom: 4px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; padding: 0; }
+/* Home assistant bar: one rounded pill — [+] text [mic] [send] */
+.bot form.pill { display: flex; align-items: flex-end; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface-2); position: relative; }
+.bot form.pill textarea { flex: 1; min-width: 0; border: 0 !important; background: none !important; padding: 9px 4px !important; min-height: 40px; outline: none; }
+.bot .pbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0; background: var(--surface); color: var(--ink); }
+.bot .pbtn.mic { background: var(--surface); color: var(--ink); border: 0; }
+.bot .pbtn.plus.on { background: var(--accent-soft); color: var(--accent); }
+.bot .pbtn.send { background: color-mix(in srgb, var(--muted) 45%, var(--surface)); color: var(--surface); }
+.bot .pbtn.send.lit { background: var(--accent); color: var(--accent-ink, #fff); }
+.bot .pbtn.send:disabled { opacity: .5; }
+.bot .batt { display: flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--accent-soft); font-size: .84rem; margin-bottom: 6px; }
+.bot .batt .fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot .batt button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
+/* Tapped (focused): two rows — text on top, full width; [+] left and mic·send right underneath */
+.bot.open form.pill, .bot form.pill.two { flex-wrap: wrap; border-radius: 22px; row-gap: 2px; padding: 8px; }
+.bot.open form.pill textarea, .bot form.pill.two textarea { order: -1; flex: 1 0 100%; min-height: 48px; padding: 6px 8px !important; }
+.bot.open .plus-wrap, .bot form.pill.two .plus-wrap { margin-right: auto; }
+.bot .plus-wrap { position: relative; flex: none; }
+.bot .pmenu { position: absolute; left: 0; top: calc(100% + 10px); z-index: 20; display: grid; min-width: 230px; white-space: nowrap; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.bot .pmenu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); padding: 10px 12px; border-radius: 10px; font-size: .92rem; text-align: left; }
+.bot .pmenu button svg { color: var(--accent); flex: none; }
+.bot .pmenu button:active { background: var(--accent-soft); }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -692,14 +710,22 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
     <section class="gcard bot" id="botBox" aria-label="영웅이 비서">
       <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
       <div class="ask-chips" id="botChips"></div>
-      <form id="botForm" class="ask-row">
-        <div class="inbox">
-          <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
-          <button type="button" class="cam" id="botCam" aria-label="약봉투 사진으로 약 등록" title="약봉투 사진으로 약 등록"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.2 4a1 1 0 0 0-.8.4L7 6H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2l-1.4-1.6a1 1 0 0 0-.8-.4H9.2zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
+      <div class="batt" id="botAttBox" hidden></div>
+      <form id="botForm" class="pill">
+        <div class="plus-wrap">
+          <button type="button" class="pbtn plus" id="botPlus" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z"/></svg></button>
+          <div class="pmenu" id="botMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="botCam"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.2 4a1 1 0 0 0-.8.4L7 6H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2l-1.4-1.6a1 1 0 0 0-.8-.4H9.2zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>약봉투 사진 찍기</button>
+            <button type="button" role="menuitem" id="botAlbum"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v10.6l3.3-3.3a1 1 0 0 1 1.4 0l2.8 2.8 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V5H5zm3.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>앨범에서 약봉투 고르기</button>
+            <button type="button" role="menuitem" id="botFileBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V6a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V7h-1.5v8.5a3 3 0 0 0 6 0V6a4.5 4.5 0 0 0-9 0v10.5a6 6 0 0 0 12 0v-10h-1.5z"/></svg>파일 올리기</button>
+          </div>
+          <input type="file" id="botFileIn" accept="image/*,application/pdf,text/plain" hidden>
+          <input type="file" id="botMedCam" accept="image/*" capture="environment" hidden>
           <input type="file" id="botMedIn" accept="image/*" hidden>
         </div>
-        <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
-        <button class="btn" id="botBtn" type="submit">보내기</button>
+        <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
+        <button type="button" class="mic pbtn" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
+        <button class="pbtn send" id="botBtn" type="submit" aria-label="보내기" title="보내기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 4.6a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 8v11a1 1 0 1 1-2 0V8l-4.3 4.3a1 1 0 0 1-1.4-1.4l6-6a1 1 0 0 1 .7-.3z"/></svg></button>
       </form>
     </section>
     <section class="today" id="today" aria-label="오늘"></section>
@@ -4635,20 +4661,35 @@ function botCancel(say) {
   drawBot();
 }
 const BOT_TIMEOUT = 90;   // seconds; covers one wait-out of a per-minute limit
+// A file for the assistant to read (photo, PDF, text). It goes to Gemini with the next message only and is never saved.
+let botAtt = null;
+const BOT_FILE_MAX = 15 * 1048576;
+function botAttach(f) {
+  if (!/^image\/|^application\/pdf$|^text\/plain$/.test(f.type || "")) { alertBanner("사진, PDF, 글(txt) 파일만 올릴 수 있어요."); return; }
+  if (f.size > BOT_FILE_MAX) { alertBanner("파일이 너무 커요. 15MB 아래 파일로 올려 주세요."); return; }
+  botAtt = f; drawBotAtt(); $("#botIn").focus();
+  $("#botBtn").classList.add("lit");
+}
+function drawBotAtt() {
+  const b = $("#botAttBox"); b.hidden = !botAtt;
+  b.replaceChildren(...(botAtt ? [el("span", { class: "fn", text: `📎 ${botAtt.name}` }), el("button", { type: "button", "aria-label": "첨부 빼기", text: "✕", onclick: () => { botAtt = null; drawBotAtt(); $("#botBtn").classList.toggle("lit", !!$("#botIn").value.trim()); } })] : []));
+}
 async function runBot(text) {
-  text = str(text, 600); if (!text || botBusy) return;
+  const att = botAtt;
+  text = str(text, 600) || (att ? "이 파일을 읽고 정리해 줘. 일정이나 할 일, 기록할 게 있으면 알려 줘." : ""); if (!text || botBusy) return;
   // The same words twice within a few seconds (a double tap, or voice + 보내기) are sent once.
   if (text === botLast.t && Date.now() - botLast.at < 4000) return;
   botLast = { t: text, at: Date.now() };
-  botLog.push({ r: "u", x: text }); $("#botIn").value = ""; fitBotIn();
+  botLog.push({ r: "u", x: (att ? `📎 ${att.name}\n` : "") + text }); $("#botIn").value = ""; fitBotIn();
+  if (att) { botAtt = null; drawBotAtt(); }
   // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
   const q = [...botLog].reverse().find(m => m.r === "a");
-  if (q?.ask) {
+  if (q?.ask && !att) {
     const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
     if (o) { botLog.pop(); askPick(q, o); return; }
     q.ask = null;   // something else was said: the question is dropped
   }
-  const local = localCommand(text);
+  const local = att ? null : localCommand(text);
   if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask }); drawBot(); return; }
   if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
@@ -4656,7 +4697,14 @@ async function runBot(text) {
   const run = ++botRun, timer = setTimeout(() => { if (run === botRun) botCancel(`${BOT_TIMEOUT}초가 지나도 답이 없어서 멈췄어요. 인터넷을 확인하고 다시 말해 주세요.`); }, BOT_TIMEOUT * 1000);
   try {
     // The assistant starts with Flash (it thinks before answering by default) and only falls back to Flash-Lite when Flash's free allowance is gone.
-    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
+    const parts = [];
+    if (att) {
+      const f = /^image\//.test(att.type) ? await shrinkPhoto(att) : att;
+      parts.push({ inline_data: { mime_type: f.type || att.type, data: await b64(f) } },
+        { text: `[첨부 파일] 부모가 "${str(att.name, 80)}" 파일을 같이 보냈어. 내용을 읽고 부모의 말에 답해. 병원 서류·처방전·안내문이면 날짜, 다음 진료, 주의할 점을 짧게 정리하고, 일정·할 일·투약 기록으로 넣을 게 있으면 actions로 넣어 (확실한 것만). 약봉투라서 약을 등록하고 싶어 하면 입력창 왼쪽 + 버튼의 '약봉투 사진 찍기'를 쓰라고 알려 줘. 이름·주민번호 같은 개인정보는 답에 쓰지 마.` });
+    }
+    parts.push({ text: botPrompt(text) });
+    const j = await generate({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     if (run !== botRun) return;   // cancelled or timed out meanwhile
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
@@ -4678,7 +4726,19 @@ async function runBot(text) {
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
 function setupBotMic() {
-  $("#botCam").addEventListener("click", () => $("#botMedIn").click());
+  // "+" opens a small menu: photo of a pharmacy bag (camera) or pick one from the album. Mic and send stay in the bar.
+  const menu = $("#botMenu"), plus = $("#botPlus");
+  const menuShow = on => { menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); plus.classList.toggle("on", on); };
+  plus.addEventListener("click", () => menuShow(menu.hidden));
+  document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".plus-wrap")) menuShow(false); });
+  $("#botCam").addEventListener("click", () => { menuShow(false); $("#botMedCam").click(); });
+  $("#botAlbum").addEventListener("click", () => { menuShow(false); $("#botMedIn").click(); });
+  $("#botFileBtn").addEventListener("click", () => { menuShow(false); $("#botFileIn").click(); });
+  $("#botFileIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) botAttach(f); });
+  $("#botMedCam").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
+  // Send turns on (accent) once something is typed.
+  const sendLit = () => $("#botBtn").classList.toggle("lit", !!$("#botIn").value.trim());
+  $("#botIn").addEventListener("input", sendLit); $("#botForm").addEventListener("submit", () => setTimeout(sendLit));
   // Camera icon inside the chat box: take or pick a pharmacy-bag photo (the phone offers camera or gallery) and register the medicine.
   $("#botMedIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("#botMic"), inp = $("#botIn");
