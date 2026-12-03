@@ -607,6 +607,10 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 .twit.on { color: var(--ink); font-weight: 800; }
 .twsep { position: relative; font-weight: 800; font-size: 1.2rem; color: var(--ink); }
 .twunit { position: relative; font-size: .8rem; color: var(--muted); margin-left: -2px; }
+/* One-line wheel for the record forms: only the picked time shows, swipe up/down on it to change. */
+.twheel.compact { height: 44px; border-color: var(--line); } .twheel.compact::before { top: 4px; height: 36px; }
+.twheel.compact .twcol { height: 44px; } .twheel.compact .twpad { height: 4px; } .twheel.compact .twit { font-size: 1.05rem; }
+.recform label { align-content: start; }
 .evalsec { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
 .evalsec .evalh { display: flex; justify-content: space-between; align-items: center; }
 .evtime { display: grid; gap: 8px; } .evtime .evalh { display: flex; justify-content: space-between; align-items: center; } .evtime .k { font-size: .82rem; color: var(--muted); font-weight: 700; }
@@ -2553,7 +2557,7 @@ function careForm(k) {
   const prevT = same ? $("#cfT")?.value : "";
   if (!same) poopSel = { c: "", tx: "" };
   const isToday = careDay.getTime() === today0().getTime(), now = isToday ? hm(new Date()) : "12:00";
-  const tIn = timeWheel({ id: "cfT", value: k === "poop" && prevT ? prevT : now, "aria-label": "시간" });
+  const tIn = timeWheel({ compact: true, id: "cfT", value: k === "poop" && prevT ? prevT : now, "aria-label": "시간" });
   const kids = [];
   if (k === "feed") {
     const amt = el("input", { type: "number", id: "cfA", min: "0", max: k === "feed" && feedType === "breast" ? "180" : "400", step: feedType === "breast" ? "1" : "5", inputmode: "numeric", placeholder: feedType === "breast" ? "15" : "80" });
@@ -2567,7 +2571,7 @@ function careForm(k) {
       el("label", {}, "몇 분 했나요 (선택)", el("input", { type: "number", id: "cfM", min: "0", max: "120", step: "1", inputmode: "numeric", placeholder: "15" })),
       el("label", { style: "grid-column: 1 / -1" }, "시간", tIn));
   } else if (k === "sleep") {
-    const st = timeWheel({ id: "cfS", value: isToday ? hm(new Date(Date.now() - 36e5)) : "13:00", "aria-label": "잠든 시간" });
+    const st = timeWheel({ compact: true, id: "cfS", value: isToday ? hm(new Date(Date.now() - 36e5)) : "13:00", "aria-label": "잠든 시간" });
     tIn.value = isToday ? now : "14:00";
     kids.push(el("label", {}, "잠든 시간", st), el("label", {}, "깬 시간", tIn));
   } else if (k === "poop") {
@@ -2626,14 +2630,14 @@ function careEdit(r) {
       onclick: e => { st[key] = st[key] === id ? "" : id; e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false")); if (st[key]) e.currentTarget.setAttribute("aria-pressed", "true"); } },
       sw ? el("span", { class: "sw", style: `--sw: ${v[1]}`, "aria-hidden": "true" }) : null, sw ? v[0] : v))));
   const kids = [el("label", {}, k === "sleep" ? "잠든 날짜" : "날짜", inp("ceD", { type: "date", value: d0, max: ymd(new Date()), required: true })),
-    el("label", {}, k === "sleep" ? "잠든 시간" : "시간", timeWheel({ id: "ceT", value: r.t, "aria-label": "시간" }))];
+    el("label", {}, k === "sleep" ? "잠든 시간" : "시간", timeWheel({ compact: true, id: "ceT", value: r.t, "aria-label": "시간" }))];
   if (k === "feed") kids.push(seg("수유 종류", FEED_T, "ft"),
     el("label", {}, "ml (분유·유축 모유)", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
     el("label", {}, "분 (직접 수유)", inp("ceM", { type: "number", min: "0", max: "180", step: "1", inputmode: "numeric", value: r.min || "" })));
   if (k === "pump") kids.push(seg("어느 쪽", PUMP_SIDE, "side"),
     el("label", {}, "ml", inp("ceA", { type: "number", min: "0", max: "400", step: "5", inputmode: "numeric", value: r.ml || "" })),
     el("label", {}, "분 (선택)", inp("ceM", { type: "number", min: "0", max: "120", step: "1", inputmode: "numeric", value: r.min || "" })));
-  if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
+  if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ compact: true, id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
   if (k === "poop") kids.push(chips("색깔", POOP_C, "c", true), chips("모양", POOP_X, "tx", false));
   if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", inp("ceV", { type: "number", min: "34", max: "43", step: "0.1", inputmode: "decimal", value: r.v || "", required: true })));
   if (k === "med") {
@@ -2846,7 +2850,7 @@ function healthForm(k) {
   const f = $("#hForm"); hOpen = k;
   document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
   if (!k) { f.hidden = true; f.replaceChildren(); return; }
-  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = timeWheel({ id: "hfT", value: hm(now), "aria-label": "시간" });
+  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
   const kids = [];
   if (k === "temp") {
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", el("input", { type: "number", id: "hfV", min: "34", max: "43", step: "0.1", inputmode: "decimal", placeholder: "36.8", required: true })));
@@ -3102,7 +3106,7 @@ const EV_FG = ["#FFFFFF", "#111111", "#C0302A", "#1D4ED8", "#15803D"];
 // One time picker for the whole app: two scroll wheels, 0–23시 and 분. Acts like <input type=time>: .value is "HH:MM", fires input/change.
 function timeWheel(a = {}) {
   const step = Math.max(1, +a.step || 1), IT = 36;
-  const box = el("div", { class: "twheel", role: "group", "aria-label": a["aria-label"] || "시간", ...(a.id ? { id: a.id } : {}) });
+  const box = el("div", { class: "twheel" + (a.compact ? " compact" : ""), role: "group", "aria-label": a["aria-label"] || "시간", ...(a.id ? { id: a.id } : {}) });
   let h = 9, m = 0, quiet = false, tmr = 0;
   const mk = (n, st, label) => { const c = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": label, "aria-valuemin": "0", "aria-valuemax": String(n - st) },
     el("div", { class: "twpad" }), ...Array.from({ length: Math.ceil(n / st) }, (_, i) => el("div", { class: "twit", text: pad2(i * st) })), el("div", { class: "twpad" })); return c; };
@@ -3301,7 +3305,7 @@ function evForm(ds, show, id) {
   };
   // 시간 (선택): empty unless the event has one. "+ 시간 넣기" shows the wheel, "빼기" takes it out again.
   let evT = old?.t || "";
-  const tWheel = timeWheel({ id: "evTime", value: evT || "10:00", "aria-label": "일정 시간" }), tBox = el("div", { class: "evtime", style: "grid-column: 1 / -1" });
+  const tWheel = timeWheel({ compact: true, id: "evTime", value: evT || "10:00", "aria-label": "일정 시간" }), tBox = el("div", { class: "evtime", style: "grid-column: 1 / -1" });
   tWheel.addEventListener("change", () => { evT = tWheel.value; });
   const notify = el("input", { type: "checkbox" }); notify.checked = !old?.na;
   const drawT = () => { tBox.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: "시간 (선택)" }),
@@ -3586,7 +3590,7 @@ function calEditSheet(id) {
   const date = el("input", { type: "date", "aria-label": "날짜", value: v.d, required: true });
   let tOn = v.t || "";
   const notify = el("input", { type: "checkbox" }); notify.checked = !v.na;
-  const tWheel = timeWheel({ value: v.t || "10:00", "aria-label": "일정 시간" }), tBox = el("div", { class: "evtime" });
+  const tWheel = timeWheel({ compact: true, value: v.t || "10:00", "aria-label": "일정 시간" }), tBox = el("div", { class: "evtime" });
   const drawT = () => { tBox.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: "시간 (선택)" }),
       el("button", { type: "button", class: "linkbtn", text: tOn ? "시간 빼기" : "+ 시간 넣기", onclick: () => { tOn = tOn ? "" : tWheel.value; drawT(); } })), ...(tOn ? [tWheel, gcalNotifyRow(notify)] : [])); if (tOn) tWheel.value = tOn; };
   drawT();
