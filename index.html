@@ -600,6 +600,7 @@ details.orig summary { cursor: pointer; color: var(--muted); font-size: .85rem; 
 details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 12px; max-height: 260px; overflow: auto; }
 .confirm { background: var(--surface); border: 1px solid var(--danger); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
 .note { font-size: .8rem; color: var(--muted); margin: 0; }
+.banner.aldel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .banner.aldel span { flex: 1; } .banner.aldel button { white-space: nowrap; }
 .banner { font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 14px; color: var(--muted); }
 .banner.alert { color: var(--danger); border: 1px solid currentColor; cursor: pointer; }
 .banner.alert small { color: var(--muted); }
@@ -621,6 +622,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
   </header>
 
   <div class="banner" id="banner" hidden></div>
+  <div class="banner aldel" id="alDelBar" hidden></div>
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
@@ -3067,7 +3069,7 @@ function readEvents(x) {
   return out;
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); alarmsShared = readAlarms(ev?.alarm); gcalCidFam = GCID_RE.test(ev?.gcal?.cid || "") ? ev.gcal.cid : ""; if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); alarmsShared = readAlarms(ev?.alarm); gcalCidFam = GCID_RE.test(ev?.gcal?.cid || "") ? ev.gcal.cid : ""; if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); alDelCheck(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
@@ -4370,22 +4372,22 @@ let alarmsShared = {};
 function readAlarms(x) {
   const o = {};
   for (const [k, a] of Object.entries(x && typeof x === "object" ? x : {}))
-    if (/^[a-z0-9]{3,24}$/.test(k) && a && AL_WHO[a.who] && +a.at > 0 && typeof a.label === "string" && AL_ICON[a.via]) o[k] = { who: a.who, at: +a.at, label: str(a.label, 40), via: a.via, ts: +a.ts || 0, ...(typeof a.g === "string" && /^[a-z0-9_-]{1,1024}$/i.test(a.g) ? { g: a.g } : {}) };
+    if (/^[a-z0-9]{3,24}$/.test(k) && a && AL_WHO[a.who] && +a.at > 0 && typeof a.label === "string" && AL_ICON[a.via]) o[k] = { who: a.who, at: +a.at, label: str(a.label, 40), via: a.via, ts: +a.ts || 0, ...(typeof a.g === "string" && /^[a-z0-9_-]{1,1024}$/i.test(a.g) ? { g: a.g } : {}), ...(a.del === 1 ? { del: 1 } : {}) };
   return o;
 }
 const alShared = () => fam ? alarmsShared : (() => { try { return readAlarms(JSON.parse(lsGet("yw.alarms") || "{}")); } catch { return {}; } })();
 // Alarms still worth showing: not more than an hour past.
-const alLive = () => Object.entries(alShared()).filter(([, a]) => a.at > Date.now() - 36e5).map(([k, a]) => ({ k, ...a })).sort((a, b) => a.at - b.at);
+const alLive = () => Object.entries(alShared()).filter(([, a]) => !a.del && a.at > Date.now() - 36e5).map(([k, a]) => ({ k, ...a })).sort((a, b) => a.at - b.at);
 const alKey = (who, via, label) => who + via + [...label].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-async function alShare(who, via, label, at, g) {
+async function alShare(who, via, label, at, g, del) {
   const k = alKey(who, via, label), old = Object.entries(alShared()).filter(([x, a]) => a.at < Date.now() - 36e5 && x !== k).map(([x]) => x);
-  const rec = at ? { who, at, label, via, ts: Date.now(), ...(g ? { g } : {}) } : null;
+  const rec = at ? { who, at, label, via, ts: Date.now(), ...(g ? { g } : {}), ...(del ? { del: 1 } : {}) } : null;
   if (fam) {
     if (rec) alarmsShared[k] = rec; else delete alarmsShared[k]; old.forEach(x => delete alarmsShared[x]);
     try { await fam.update({ [`events.alarm.${k}`]: rec || firebase.firestore.FieldValue.delete(), ...Object.fromEntries(old.map(x => [`events.alarm.${x}`, firebase.firestore.FieldValue.delete()])) }); }
     catch { showBanner("알람을 같이 보이게 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
   } else { const m = alShared(); if (rec) m[k] = rec; else delete m[k]; old.forEach(x => delete m[x]); lsSet("yw.alarms", Object.keys(m).length ? JSON.stringify(m) : ""); }
-  renderAlarmBar(); renderCal();
+  renderAlarmBar(); renderCal(); alDelCheck();
 }
 
 // --- phone clock app ---
@@ -4511,24 +4513,29 @@ function iCalAdd(at, label, done) {
   done(true);
 }
 // Removing it again: a fourth shortcut finds calendar events whose title contains the input and deletes them.
-function iCalDel(label, at, done) {
-  if (!lsGet("yw.scEvDelReady")) { evDelShortcutGuide(() => iCalDel(label, at, done)); return; }
-  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(alTitle(label, at))}`;
+function iCalDel(label, at, done) { iCalDelMany([alTitle(label, at)], done); }
+// Several titles go in one run, one per line; the shortcut repeats for each line (needs the 반복 version of the shortcut, yw.scEvDel2).
+function iCalDelMany(titles, done) {
+  const many = titles.length > 1;
+  if (!lsGet("yw.scEvDelReady") || (many && !lsGet("yw.scEvDel2"))) { evDelShortcutGuide(() => iCalDelMany(titles, done), many); return; }
+  location.href = `shortcuts://run-shortcut?name=${encodeURIComponent(SC_EVDEL)}&input=text&text=${encodeURIComponent(titles.join("\n"))}`;
   done(true);
 }
-function evDelShortcutGuide(then) {
+function evDelShortcutGuide(then, upgrade) {
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
   openSheet("아이폰 캘린더 알람 지우기 준비", el("div", { class: "todoform alguide" },
-    el("p", { class: "note", text: "앱에서 지우기를 누르면 아이폰 캘린더의 그 일정도 지워지게, 단축어 하나만 더 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요." }),
+    el("p", { class: "note", text: upgrade && lsGet("yw.scEvDelReady") ? "지울 알람이 여러 개라 한 번에 지우도록 단축어를 조금 고쳐야 해요. 이미 만든 단축어를 열고 아래처럼 '반복'으로 감싸 주세요. 한 번만 하면 돼요."
+      : "앱에서 지우기를 누르면 아이폰 캘린더의 그 일정도 지워지게, 단축어 하나만 더 만들어 주세요. 이름은 띄어쓰기까지 똑같이 써야 해요. 여러 개도 한 번에 지워요." }),
     el("h3", { text: `④ "${SC_EVDEL}"` }),
     el("ol", {},
       li("단축어 앱에서 ", b("+"), " 를 누르고 이름을 ", b(SC_EVDEL), " 로 바꿔요."),
-      li("검색에 ", b("캘린더"), " 를 쓰고 ", b("캘린더 이벤트 찾기"), " 를 넣어요."),
-      li(b("필터 추가"), " 를 누르고 ", b("제목"), " · ", b("다음을 포함"), " · ", b("단축어 입력"), " 으로 맞춰요. (값 칸을 길게 눌러 '단축어 입력'을 골라요) 앱이 넣는 일정은 제목이 ", b("[영웅이] 병원 · 12/15 9:00"), " 처럼 날짜·시각까지 붙어서, 원래 있던 일정이나 다른 날 같은 이름 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
-      li("그 아래에 ", b("이벤트 제거"), " (또는 이벤트 삭제) 를 넣어요. 지울 이벤트는 위에서 찾은 ", b("캘린더 이벤트"), " 로 저절로 잡혀요."),
+      li("검색에 ", b("텍스트 분할"), " 을 넣어요. 텍스트는 ", b("단축어 입력"), ", 분할 기준은 ", b("새로운 줄"), " 이에요."),
+      li(b("각 항목을 반복"), " 을 넣어요. 목록은 ", b("분할된 텍스트"), " 예요."),
+      li("반복 안에 ", b("캘린더 이벤트 찾기"), " 를 넣고, ", b("필터 추가"), " → ", b("제목"), " · ", b("다음을 포함"), " · ", b("반복 항목"), " 으로 맞춰요. (값 칸을 길게 눌러 '반복 항목'을 골라요) 앱이 넣는 일정은 제목이 ", b("[영웅이] 병원 · 12/15 9:00"), " 처럼 날짜·시각까지 붙어서, 원래 있던 일정이나 다른 날 같은 이름 일정은 지워지지 않아요. 이미 있는 ", b("시작일"), " 필터는 지울 수 없으니 ", b("다음 1년"), " 으로 넓혀 둬요."),
+      li("그 아래(반복 안)에 ", b("이벤트 제거"), " (또는 이벤트 삭제) 를 넣어요. 지울 이벤트는 위에서 찾은 ", b("캘린더 이벤트"), " 로 저절로 잡혀요."),
       li("오른쪽 위 완료.")),
     el("p", { class: "note", text: "지울 때마다 '삭제할까요?'가 뜨면: 아이폰 설정 → 앱 → 단축어 → 고급 → '확인 없이 삭제 허용'을 켜 주세요. 끝나면 맨 아래 가로 막대를 오른쪽으로 쓸어 이 앱으로 돌아와요." }),
-    el("button", { class: "btn", type: "button", text: "만들었어요", onclick: () => { lsSet("yw.scEvDelReady", "1"); closeSheet(); then?.(); } }),
+    el("button", { class: "btn", type: "button", text: "만들었어요", onclick: () => { lsSet("yw.scEvDelReady", "1"); lsSet("yw.scEvDel2", "1"); closeSheet(); then?.(); } }),
     el("button", { class: "btn ghost", type: "button", text: "나중에 할게요", onclick: closeSheet })));
 }
 function evShortcutGuide(then) {
@@ -4592,8 +4599,35 @@ function evAlarmsOff(e) {
     else if (a.via === "ph" && isIOS() && !opened) { opened = true; phoneAlarmOff(label, () => alShare(mine, "ph", label, 0)); }
     else alShare(mine, a.via, label, 0);
   }
-  for (const a of other) alShare(a.who, a.via, label, 0);
-  if (other.some(a => a.via !== "here")) showBanner(`${other.map(a => AL_WHO[a.who])[0]} 휴대폰에 맞춘 알람은 그 휴대폰 캘린더·시계에서 지워 주세요.`);
+  // The other phone's alarm stays in the shared doc marked del: that phone removes it from its own calendar/clock the next time the app opens.
+  for (const a of other) alShare(a.who, a.via, label, a.at, a.g, true);
+  if (other.length) showBanner(`${AL_WHO[other[0].who]} 휴대폰 알람은 ${AL_WHO[other[0].who]}가 다음에 앱을 열 때 지워져요.`);
+}
+// Alarms the other parent deleted (with their event) that this phone set: in-app ones and Google ones (with a live token) go right away;
+// the rest wait for one tap on the bar, since Google sign-in and iPhone shortcuts need a tap.
+const alDelBusy = new Set();
+function alDelCheck() {
+  const bar = $("#alDelBar"); if (!bar) return;
+  const me = alMe(), now = Date.now();
+  const pend = Object.entries(alShared()).filter(([k, a]) => a.del && a.who === me && !alDelBusy.has(k)).map(([k, a]) => ({ k, ...a }));
+  const done = k => () => alDelBusy.delete(k);
+  for (const a of pend) {
+    if (a.at <= now) { alDelBusy.add(a.k); alShare(a.who, a.via, a.label, 0).finally(done(a.k)); }
+    else if (a.via === "here") { alDelBusy.add(a.k); alStore("yw.inAlarms", inAlarms().filter(x => x.label !== a.label)); alShare(a.who, "here", a.label, 0).finally(done(a.k)); }
+    else if (a.via === "cal" && (gcalTok() || !a.g)) { alDelBusy.add(a.k); gcalDel(a, () => {}, () => {}); }   // stays busy: a failed delete waits for the bar's tap
+  }
+  const rest = Object.values(alShared()).filter(a => a.del && a.who === me && a.at > now && (a.via === "cal" || a.via === "ical" || a.via === "ph"));
+  const next = rest.find(a => a.via === "cal") || (isIOS() ? rest[0] : null);
+  bar.hidden = !next; if (!next) { bar.replaceChildren(); return; }
+  if (next.via === "cal") gcalLoad();
+  bar.replaceChildren(el("span", { text: `🗑️ 지운 일정의 알람 ${rest.filter(a => a.via === next.via).length}개를 ${next.via === "cal" ? "구글 캘린더" : next.via === "ical" ? "아이폰 캘린더" : "시계 앱"}에서도 지울게요.` }),
+    el("button", { type: "button", class: "btn sm", text: "지우기", onclick: () => {
+      if (next.via === "cal") { const list = rest.filter(a => a.via === "cal");
+        gcalAuth(async (tok, err) => { if (!tok) { showBanner(gcalErr(err)); return; } for (const a of list) { try { await gcalApi(tok, "DELETE", "/" + encodeURIComponent(a.g)); } catch {} await alShare(a.who, "cal", a.label, 0); } }); }
+      else if (next.via === "ical") { const list = rest.filter(a => a.via === "ical");
+        iCalDelMany(list.map(a => alTitle(a.label, a.at)), () => list.forEach(a => alShare(a.who, "ical", a.label, 0))); }
+      else phoneAlarmOff(next.label, () => alShare(next.who, "ph", next.label, 0));
+    } }));
 }
 function inAlarmDel(label) { alStore("yw.inAlarms", inAlarms().filter(a => a.label !== label)); alShare(alMe(), "here", label, 0); }
 function alarmTick() {
@@ -4676,7 +4710,7 @@ function alarmSheet(kind, ev) {
       : (isIOS() ? "📱 단축어 앱이 잠깐 열리면서 시계 앱에 알람이 맞춰져요. " : "") + "📅 버튼만 누르면 구글 캘린더에 정각 알림으로 들어가요. 앱을 닫아도 울려요.";
     const live = alLive(), me = alMe();
     whoSeg.replaceChildren(el("span", { class: "k", text: "이 휴대폰은" }), ...Object.entries(AL_WHO).map(([w, n]) => el("button", { type: "button", "aria-pressed": String(me === w), text: n,
-      onclick: () => { lsSet("yw.me", w); upd(); renderAlarmBar(); } })));
+      onclick: () => { lsSet("yw.me", w); upd(); renderAlarmBar(); alDelCheck(); } })));
     set.replaceChildren(...Object.entries(AL_WHO).flatMap(([w, n]) => {
       const mine = live.filter(x => x.who === w);
       return [el("span", { class: "lbl", text: `${n} 알람${w === me ? " (이 휴대폰)" : ""}` }),
@@ -4727,7 +4761,7 @@ function renderAlarmBar() {
     el("span", { class: "alnext" }, ...Object.entries(AL_WHO).map(([w, n]) => { const a = live.find(x => x.who === w);
       return el("span", { class: "alwho1" + (a ? " on" : "") }, el("b", { text: n }), " ", a ? `${AL_ICON[a.via]} ${alWhen(a.at)} ${a.label.replace(AL_LABEL + " ", "")}` : "꺼짐"); })));
 }
-setInterval(alarmTick, 15e3);
+setInterval(alarmTick, 15e3); setTimeout(alDelCheck, 1500);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) alarmTick(); });
 
 function handleShortcut() {
