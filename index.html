@@ -219,6 +219,27 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .bot .am .asks { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
 .bot .am .asks button { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; font-size: .84rem; font-weight: 700; }
 .bot .am .asks input[type=date] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
+/* Home assistant bar: one rounded pill — [+] text [mic] [send] */
+.bot form.pill { display: flex; align-items: flex-end; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 28px; background: var(--surface-2); position: relative; }
+.bot form.pill textarea { flex: 1; min-width: 0; border: 0 !important; background: none !important; padding: 9px 4px !important; min-height: 40px; outline: none; }
+.bot .pbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0; background: var(--surface); color: var(--ink); }
+.bot .pbtn.mic { background: var(--surface); color: var(--ink); border: 0; }
+.bot .pbtn.plus.on { background: var(--accent-soft); color: var(--accent); }
+.bot .pbtn.send { background: color-mix(in srgb, var(--muted) 45%, var(--surface)); color: var(--surface); }
+.bot .pbtn.send.lit { background: var(--accent); color: var(--accent-ink, #fff); }
+.bot .pbtn.send:disabled { opacity: .5; }
+.bot .batt { display: flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--accent-soft); font-size: .84rem; margin-bottom: 6px; }
+.bot .batt .fn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bot .batt button { border: 0; background: none; color: var(--muted); padding: 0 4px; }
+/* Tapped (focused): two rows — text on top, full width; [+] left and mic·send right underneath */
+.bot.open form.pill, .bot form.pill.two { flex-wrap: wrap; border-radius: 22px; row-gap: 2px; padding: 8px; }
+.bot.open form.pill textarea, .bot form.pill.two textarea { order: -1; flex: 1 0 100%; min-height: 48px; padding: 6px 8px !important; }
+.bot.open .plus-wrap, .bot form.pill.two .plus-wrap { margin-right: auto; }
+.bot .plus-wrap { position: relative; flex: none; }
+.bot .pmenu { position: absolute; left: 0; top: calc(100% + 10px); z-index: 20; display: grid; min-width: 230px; white-space: nowrap; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.bot .pmenu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); padding: 10px 12px; border-radius: 10px; font-size: .92rem; text-align: left; }
+.bot .pmenu button svg { color: var(--accent); flex: none; }
+.bot .pmenu button:active { background: var(--accent-soft); }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
 .seg.mini button { padding: 4px 0; }
@@ -440,8 +461,11 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .medform .full { grid-column: 1 / -1; }
 .medform select { width: 100%; font: inherit; color: var(--ink); padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .medform .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.medform .drugs { grid-column: 1 / -1; margin: 0; padding: 8px 10px 8px 26px; border-radius: 10px; background: var(--surface-2); font-size: .8rem; line-height: 1.6; }
-.medform .drugs .fv { color: var(--danger); font-weight: 700; }
+.medform .drugs { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.medform .drugs .dh { font-size: .82rem; color: var(--muted); }
+.medform .drow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 32px; gap: 6px; align-items: center; }
+.medform .drow small { grid-column: 1 / -1; color: var(--muted); font-size: .74rem; margin-top: -2px; }
+.medform .drow .dx { border: 0; background: none; color: var(--muted); font-size: 1rem; }
 .rec { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .82rem; padding: 6px 2px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .rec .d { color: var(--muted); }
 .rec button { border: 0; background: none; color: var(--muted); font-size: .8rem; }
@@ -633,6 +657,10 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 /* Record-form wheels: three rows, the picked one in a soft band in the middle, the others fading out. */
 .twheel.compact { height: 108px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2, var(--surface)); gap: 2px; padding: 0 8px; }
 .twheel.compact::before { top: 36px; height: 36px; left: 8px; right: 8px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.twheel input.wtype, .recform .twheel input.wtype { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 96px; padding: 6px 8px; font-size: 1.1rem; text-align: center; border: 2px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.dosew .twcol:first-child { width: 88px; flex-basis: 88px; } .dosew .twcol:last-child { width: 72px; flex-basis: 72px; } .dosew .twit { white-space: nowrap; }
+.dosebox { display: grid; gap: 6px; }
+.dosenote { margin: 0; font-size: .76rem; color: var(--muted); line-height: 1.5; }
 .numw .twcol { width: 64px; flex-basis: 64px; } .numw .twunit { margin-left: 2px; } .numw.wide .twcol { width: 84px; flex-basis: 84px; }
 .twheel.compact .twcol { height: 108px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .twheel.compact .twpad { height: 36px; }
@@ -682,10 +710,22 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
     <section class="gcard bot" id="botBox" aria-label="영웅이 비서">
       <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
       <div class="ask-chips" id="botChips"></div>
-      <form id="botForm" class="ask-row">
+      <div class="batt" id="botAttBox" hidden></div>
+      <form id="botForm" class="pill">
+        <div class="plus-wrap">
+          <button type="button" class="pbtn plus" id="botPlus" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z"/></svg></button>
+          <div class="pmenu" id="botMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="botCam"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.2 4a1 1 0 0 0-.8.4L7 6H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2l-1.4-1.6a1 1 0 0 0-.8-.4H9.2zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>약봉투 사진 찍기</button>
+            <button type="button" role="menuitem" id="botAlbum"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v10.6l3.3-3.3a1 1 0 0 1 1.4 0l2.8 2.8 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V5H5zm3.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>앨범에서 약봉투 고르기</button>
+            <button type="button" role="menuitem" id="botFileBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V6a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V7h-1.5v8.5a3 3 0 0 0 6 0V6a4.5 4.5 0 0 0-9 0v10.5a6 6 0 0 0 12 0v-10h-1.5z"/></svg>파일 올리기</button>
+          </div>
+          <input type="file" id="botFileIn" accept="image/*,application/pdf,text/plain" hidden>
+          <input type="file" id="botMedCam" accept="image/*" capture="environment" hidden>
+          <input type="file" id="botMedIn" accept="image/*" hidden>
+        </div>
         <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
-        <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
-        <button class="btn" id="botBtn" type="submit">보내기</button>
+        <button type="button" class="mic pbtn" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
+        <button class="pbtn send" id="botBtn" type="submit" aria-label="보내기" title="보내기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 4.6a1 1 0 0 1 .7.3l6 6a1 1 0 0 1-1.4 1.4L13 8v11a1 1 0 1 1-2 0V8l-4.3 4.3a1 1 0 0 1-1.4-1.4l6-6a1 1 0 0 1 .7-.3z"/></svg></button>
       </form>
     </section>
     <section class="today" id="today" aria-label="오늘"></section>
@@ -2340,7 +2380,7 @@ function readCare(x) {
 function healthFields(e) {
   if (e.k === "pump") return PUMP_SIDE[e.side] ? { side: e.side } : {};
   if (e.k === "temp") { const v = Math.round((+e.v || 0) * 10) / 10; return { v: v >= 30 && v <= 45 ? v : 0 }; }
-  if (e.k === "med") return { nm: str(e.nm, 30) || "약", ds: str(e.ds, 20) };
+  if (e.k === "med") return { nm: str(e.nm, 30) || "약", ds: str(e.ds, 20), ...(str(e.dr, 200) ? { dr: str(e.dr, 200) } : {}) };
   if (e.k === "hosp") return { nm: str(e.nm, 30) || "병원", memo: str(e.memo, 120) };
   return {};
 }
@@ -2678,7 +2718,8 @@ function careEdit(r) {
     const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
     const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
-      el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medClass(r.nm) && (!r.ds || doseMl(r.ds) !== null) ? doseWheel("ceS", doseMl(r.ds)) : inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
+      el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("ceS", r.ds || "", medClass(r.nm) ? "ml" : "포")),
+      el("label", { style: "grid-column: 1 / -1" }, "먹인 약 (약봉투 속 약, 선택)", el("textarea", { id: "ceR", rows: "2", maxlength: "200", placeholder: "예: 가스모틴정 1정 · 알마겔 5ml", text: r.dr || "" })));
     check();
   }
   if (k === "hosp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
@@ -2696,7 +2737,7 @@ function careEdit(r) {
     if (k === "sleep") { const w = $("#ceW").value; if (!/^\d{2}:\d{2}$/.test(w)) return; let dur = toM(w) - toM(t); if (dur <= 0) dur += 1440; e.min = dur; }
     if (k === "poop") { if (st.c) e.c = st.c; if (st.tx) e.tx = st.tx; }
     if (k === "temp") { const v = Math.round(+$("#ceV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; const dw = $("#ceS"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
+    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.ds = str($("#ceS").value, 20); const dr = str($("#ceR")?.value, 200); if (dr) e.dr = dr; }
     if (k === "hosp") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.memo = str($("#ceS").value, 120); }
     closeSheet();
     careMove(day0, "d" + d.replace(/-/g, ""), r.id, e);
@@ -2805,10 +2846,6 @@ const MEDS = {
   ibu: ["해열제 (이부프로펜)", 6, "nsaid", "부루펜 등, 생후 6개월부터"],
   dexi: ["해열제 (덱시부프로펜)", 6, "nsaid", "맥시부펜 등, 생후 6개월부터"],
 };
-// Fever-medicine dose wheel: 0.5ml steps, the first row means "not written". ds stays text like "3.5ml".
-const doseMl = ds => { const m = /^\s*(\d+(?:\.\d+)?)\s*ml\s*$/i.exec(ds || ""); return m && +m[1] <= 20 && (+m[1] * 2) % 1 === 0 ? +m[1] : null; };
-const doseWheel = (id, ml) => numWheel({ id, min: 0, max: 20, step: 0.5, unit: "ml", value: ml || 0, zero: "안 적음", "aria-label": "얼마나 (ml)" });
-const doseRead = w => { const v = +w.value; return v > 0 ? `${v}ml` : ""; };
 function medClass(nm) {
   nm = nm || "";
   if (/아세트아미노펜|타이레놀|세토펜/.test(nm)) return "acet";
@@ -2892,7 +2929,7 @@ function healthForm(k) {
     const lt = careEntries(["temp"]).find(e => e.v);
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온", numWheel({ id: "hfV", min: 34, max: 43, step: 0.1, unit: "°C", value: lt?.v || 36.8, "aria-label": "체온" })));
   } else if (k === "med") {
-    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "", wasW = $("#hfDs")?.classList.contains("numw");
+    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
     const ps = medPresets().filter(p => !p.ended);
     if (ps.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "등록한 약 바로 기록" }, "약봉투로 등록한 약 (누르면 지금 시간으로 기록)",
       el("div", { class: "chips" }, ps.map(p => el("button", { type: "button", text: `💊 ${p.nm}${p.ds ? " " + p.ds : ""}`, onclick: () => { healthForm(null); medGive(p.id, true); } })))));
@@ -2903,10 +2940,9 @@ function healthForm(k) {
     const mw = medSel === "other" ? "" : under3m() ? MED_3M : MEDS[medSel][2] === "nsaid" && under6m() ? MED_6M : "";
     if (mw) kids.push(el("p", { class: "warnbox", role: "note", text: mw }));
     else kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 유산균, 비타민D, 감기약", value: other, required: true })));
-    // 해열제 is given in ml, so it gets the wheel; 다른 약 (포, 방울, 알…) keeps free text.
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medSel === "other"
-      ? el("input", { type: "text", id: "hfDs", maxlength: "20", placeholder: "예: 1포, 2방울", value: wasW ? "" : keep })
-      : doseWheel("hfDs", wasW ? +keep : doseMl(careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds))));
+    // Number wheel + unit wheel for every medicine. 해열제 starts at the last dose given (or ml).
+    const lastDs = medSel === "other" ? "" : careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds;
+    kids.push(el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("hfDs", keep || lastDs || "", medSel === "other" ? "포" : "ml")));
   } else {
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 우리소아청소년과", required: true })),
       el("label", { style: "grid-column: 1 / -1" }, "왜 갔나요 · 들은 말 (선택)", el("input", { type: "text", id: "hfMemo", maxlength: "120", placeholder: "예: 1차 영유아검진, 콧물 · 3일 뒤 다시" })));
@@ -2921,7 +2957,7 @@ function healthForm(k) {
     if (!ymdOk(d) || !/^\d{2}:\d{2}$/.test(t) || d > ymd(new Date())) return;
     const e = { k, t, ft: "", ml: 0, min: 0 };
     if (k === "temp") { const v = Math.round(+$("#hfV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; const dw = $("#hfDs"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
+    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; e.ds = str($("#hfDs").value, 20); }
     if (k === "hosp") { e.nm = str($("#hfNm").value, 30); if (!e.nm) return; e.memo = str($("#hfMemo").value, 120); }
     healthForm(null);
     careSave("d" + d.replace(/-/g, ""), newCareId(), e);
@@ -2994,7 +3030,7 @@ function renderHealth(ageDays, born) {
   $("#hTemp").replaceChildren(...(t72.length ? t72.map(e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v))) : [emptyS("기록 없음")]));
   const m72 = meds.filter(e => e.at >= cut);
   renderMedPresets(ms);
-  $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, healthDesc(e))) : [emptyS("기록 없음")]));
+  $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null))) : [emptyS("기록 없음")]));
   // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
   $("#hHosp").replaceChildren(...(hosp.length ? hosp.slice(0, olderCare ? 200 : 10).map(e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null))) : [emptyS(olderCare || !fam || !logsOn ? "기록 없음" : "최근 두 달은 기록 없음")]),
     ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
@@ -3026,11 +3062,13 @@ function readMedP(m) {
   if (!m || typeof m !== "object") return null;
   const nm = str(m.nm, 20); if (!nm) return null;
   const num = (v, lo, hi) => { v = Math.round(+v || 0); return v >= lo && v <= hi ? v : 0; };
-  const drugs = (Array.isArray(m.drugs) ? m.drugs : []).slice(0, 10).map(d => ({ nm: str(d?.nm, 40), use: str(d?.use, 30), fv: MED_FV[d?.fv] ? d.fv : "" })).filter(d => d.nm);
+  const drugs = (Array.isArray(m.drugs) ? m.drugs : []).slice(0, 10).map(d => ({ nm: str(d?.nm, 40), ds: str(d?.ds, 20), use: str(d?.use, 30), fv: MED_FV[d?.fv] ? d.fv : "" })).filter(d => d.nm);
   return { nm, ds: str(m.ds, 20), per: num(m.per, 1, 8), tm: str(m.tm, 40), days: num(m.days, 1, 90), from: ymdOk(m.from) ? m.from : "", place: str(m.place, 30), memo: str(m.memo, 80),
     drugs, fv: MED_FV[m.fv] ? m.fv : "", at: +m.at || 0 };
 }
 // The fever reducer inside a saved medicine: what the user/Gemini set, else what its name or contents say.
+// What went in, written on each dose record: "가스모틴정 1정 · 알마겔현탁액 5ml".
+const medDr = p => p.drugs.map(d => d.nm + (d.ds ? " " + d.ds : "")).join(" · ").slice(0, 200);
 const medFv = p => p.fv || medClass(p.nm) || medClass(p.drugs.map(d => d.nm).join(" ")) || (p.drugs.find(d => d.fv) || {}).fv || "";
 // Name written on the dose record. It must let medClass() see a fever reducer, so medStatus() counts it.
 function medRecNm(p) {
@@ -3058,7 +3096,7 @@ function medGive(id, force) {
   if (!force && last && Date.now() - last.at < 30 * 6e4) { medAgain = id; renderGrow(); return; }
   const now = new Date();
   medAgain = null; medJust = id; setTimeout(() => { if (medJust === id) { medJust = null; renderGrow(); } }, 2500);
-  careSave("d" + ymd(now).replace(/-/g, ""), newCareId(), { k: "med", t: hm(now), ft: "", ml: 0, min: 0, nm, ds: p.ds });
+  careSave("d" + ymd(now).replace(/-/g, ""), newCareId(), { k: "med", t: hm(now), ft: "", ml: 0, min: 0, nm, ds: p.ds, ...(medDr(p) ? { dr: medDr(p) } : {}) });
 }
 function renderMedPresets(ms) {
   const box = $("#hMeds"); if (!box) return;
@@ -3077,7 +3115,7 @@ function renderMedPresets(ms) {
       el("button", { type: "button", class: "btn sm give" + (done ? " done" : ""), "aria-label": `${p.nm} 지금 먹였어요`, text: done ? "✓ 기록했어요" : "먹였어요", onclick: () => medGive(p.id) }),
       el("div", { class: "sub" }, sched ? el("b", { text: sched }) : null, sched && (span || p.per || last) ? " · " : "", span,
         p.per ? `${span ? " · " : ""}오늘 ${todayN}/${p.per}번` : "", last ? `${span || p.per ? " · " : ""}마지막 ${agoText(last.at)}` : "",
-        p.memo ? el("div", { text: p.memo }) : null, nx ? el("div", { text: nx }) : null),
+        p.drugs.length ? el("div", { text: "들어 있는 약: " + medDr(p) }) : null, p.memo ? el("div", { text: p.memo }) : null, nx ? el("div", { text: nx }) : null),
       medAgain === p.id ? el("div", { class: "again" }, `${((x) => x === "방금" ? x : x + "에")(agoText(last?.at || Date.now()))} 이미 기록했어요. 또 먹였나요?`,
         el("button", { type: "button", class: "btn sm", text: "또 기록", onclick: () => medGive(p.id, true) }),
         el("button", { type: "button", class: "btn sm ghost", text: "아니요", onclick: () => { medAgain = null; renderGrow(); } })) : null,
@@ -3114,8 +3152,8 @@ function medPhotoPrompt() {
 글자가 안 보이거나 확실하지 않은 칸은 추측하지 말고 빈 문자열이나 0으로 둬.
 {"ok": true (약봉투·약 설명서가 아니거나 거의 못 읽으면 false),
  "nm": "부르기 쉬운 짧은 이름 10자 이내. 효능을 보고 지어 (예: 감기약, 콧물약, 기침약, 장염약, 해열제, 연고). 한 봉투에 여러 약이 섞여 있으면 봉투 하나를 한 이름으로",
- "drugs": [{"nm": "약 이름 그대로", "use": "효능 짧게 (예: 콧물, 기침, 해열·진통)", "fv": "아세트아미노펜 성분(타이레놀·세토펜·챔프 빨강 등)이면 acet, 이부프로펜(부루펜·챔프 이부펜 등)이면 ibu, 덱시부프로펜(맥시부펜 등)이면 dexi, 해열제가 아니면 빈 문자열"}],
- "ds": "1회에 먹이는 양 20자 이내 (예: 1포, 3ml, 1포 + 시럽 4ml)",
+ "drugs": [{"nm": "약 이름 그대로", "ds": "이 약을 한 번에 먹이는 양 (예: 1정, 0.5정, 5ml, 1포)", "use": "효능 짧게 (예: 콧물, 기침, 해열·진통)", "fv": "아세트아미노펜 성분(타이레놀·세토펜·챔프 빨강 등)이면 acet, 이부프로펜(부루펜·챔프 이부펜 등)이면 ibu, 덱시부프로펜(맥시부펜 등)이면 dexi, 해열제가 아니면 빈 문자열"}],
+ "ds": "봉투 전체를 한 번에 먹이는 양 20자 이내. 가루약·알약을 한 봉지에 같이 조제했으면 '1포', 약이 하나뿐이면 그 약의 양, 여러 약을 따로 먹이면 '1포 + 시럽 4ml'처럼 모두 적어. '외', '등' 같은 말로 줄이지 마",
  "per": 하루 몇 번 (숫자),
  "tm": "언제 먹이는지 40자 이내 (예: 아침·점심·저녁 식후 30분, 열날 때 4시간 간격)",
  "days": 며칠분 (숫자),
@@ -3144,28 +3182,41 @@ async function medFromPhoto(f) {
 function medEditSheet(id, p, fromPhoto) {
   p = p || { nm: "", ds: "", per: 0, tm: "", days: 0, from: ymd(new Date()), place: "", memo: "", drugs: [], fv: "", at: 0 };
   const inp = (k, a) => el("input", { id: "mp" + k, value: p[k] ? String(p[k]) : "", ...a });
+  // Each medicine in the bag with its own dose, so a dose record says exactly what went in.
+  const drugBox = el("div", { class: "drugs full" });
+  const drugRow = d => el("div", { class: "drow" },
+    el("input", { class: "dnm", maxlength: "40", placeholder: "약 이름", value: d.nm || "", "aria-label": "약 이름" }),
+    el("input", { class: "dds", maxlength: "20", placeholder: "1정, 5ml", value: d.ds || "", "aria-label": "한 번 양" }),
+    el("button", { type: "button", class: "dx", "aria-label": "이 약 빼기", text: "✕", onclick: e => e.currentTarget.parentNode.remove() }),
+    d.use || d.fv ? el("small", { text: [d.use, d.fv ? `해열제(${MED_FV[d.fv]})` : ""].filter(Boolean).join(" · ") }) : null);
+  const drugMeta = new Map();
+  drugBox.append(el("span", { class: "dh", text: "봉투 속 약과 한 번 양" }), ...p.drugs.map(d => { const r = drugRow(d); drugMeta.set(r, d); return r; }),
+    el("button", { type: "button", class: "toggle", style: "justify-self:start", text: "+ 약 추가", onclick: e => e.currentTarget.before(drugRow({})) }));
   const fvSel = el("select", { id: "mpfv" }, [["", "해열제 성분 없음"], ...Object.entries(MED_FV).map(([k, v]) => [k, v + " 들어 있음"])].map(([v, t]) => el("option", { value: v, text: t, selected: v === (p.fv || "") })));
   const f = el("form", { class: "recform medform" },
     fromPhoto ? el("p", { class: "note full", style: "margin:0", text: "약봉투에서 읽은 내용이에요. 틀린 곳이 있으면 고친 뒤 저장해 주세요." }) : null,
     el("label", { class: "full" }, "부를 이름", inp("nm", { maxlength: "20", placeholder: "예: 감기약", required: true })),
-    el("label", {}, "한 번에 먹이는 양", inp("ds", { maxlength: "20", placeholder: "예: 1포, 3ml" })),
+    el("div", { class: "pick full" }, "한 번에 먹이는 양", doseInput("mpds", p.ds, "포")),
     el("label", {}, "하루 몇 번", inp("per", { type: "number", min: "1", max: "8", inputmode: "numeric", placeholder: "3" })),
     el("label", { class: "full" }, "언제 먹이나요", inp("tm", { maxlength: "40", placeholder: "예: 아침·점심·저녁 식후 30분" })),
     el("label", {}, "조제일", inp("from", { type: "date", max: ymd(new Date()) })),
     el("label", {}, "며칠분", inp("days", { type: "number", min: "1", max: "90", inputmode: "numeric", placeholder: "5" })),
     el("label", { class: "full" }, "메모 (보관법·주의)", inp("memo", { maxlength: "80", placeholder: "예: 냉장 보관, 흔들어서" })),
     el("label", { class: "full" }, "해열제", fvSel),
-    p.drugs.length ? el("ul", { class: "drugs" }, p.drugs.map(d => el("li", {}, d.nm, d.use ? ` · ${d.use}` : "", d.fv ? el("span", { class: "fv", text: ` · 해열제(${MED_FV[d.fv]})` }) : null))) : null,
+    drugBox,
     el("p", { class: "note full", style: "margin:0;font-size:.76rem", text: "해열제가 들어 있으면 투약 간격과 하루 최대 횟수를 같이 챙겨 드려요. 약 양과 횟수는 약봉투와 소아과·약사의 안내를 따라 주세요." }),
     el("div", { class: "row2 full" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: closeSheet }), el("button", { class: "btn", type: "submit", text: "저장" })));
   f.onsubmit = ev => {
     ev.preventDefault();
     const v = k => $("#mp" + k).value;
-    const np = readMedP({ ...p, nm: v("nm"), ds: v("ds"), per: v("per"), tm: v("tm"), from: v("from"), days: v("days"), memo: v("memo"), fv: v("fv"), at: p.at || Date.now() });
+    const drugs = [...drugBox.querySelectorAll(".drow")].map(r => ({ ...(drugMeta.get(r) || {}), nm: r.querySelector(".dnm").value, ds: r.querySelector(".dds").value }));
+    const np = readMedP({ ...p, drugs, nm: v("nm"), ds: v("ds"), per: v("per"), tm: v("tm"), from: v("from"), days: v("days"), memo: v("memo"), fv: v("fv"), at: p.at || Date.now() });
     if (!np) { $("#mpnm").focus(); return; }
     // Each medicine is at most about 1KB. A cap keeps the family doc far from Firestore's 1MB limit.
     if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
     closeSheet(); saveMedP(id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), np);
+    // Registered from the home chat: say where it went and how to log a dose.
+    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 발달 → 건강 탭에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
   };
   openSheet(id ? "약 정보 고치기" : fromPhoto ? "약봉투에서 읽은 약" : "약 직접 등록", f);
 }
@@ -3339,6 +3390,16 @@ function timeWheel(a = {}) {
   box.value = a.value || "09:00";
   return box;
 }
+// Tapping the picked number on a wheel opens the keyboard to type it instead (faster for big or odd numbers).
+function wheelType(box, cur, commit, col) {
+  if (box.querySelector(".wtype")) return;
+  const done = ok => { const v = String(inp.value).replace(",", "."); inp.remove(); if (ok && v.trim() !== "" && isFinite(+v)) commit(+v); };
+  const inp = el("input", { class: "wtype", type: "number", inputmode: "decimal", step: "any", value: cur, "aria-label": "숫자 직접 입력",
+    onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } if (e.key === "Escape") { inp.value = ""; inp.blur(); } },
+    onblur: () => done(true) });
+  if (col) inp.style.left = `${col.offsetLeft + col.offsetWidth / 2}px`;
+  box.append(inp); inp.focus(); inp.select?.();
+}
 // The same wheel for a number (ml, 분, °C): min … max in steps (step may be 0.1). .value is the number as text, like a number input.
 // zero: label shown for the min row (e.g. "안 적음"), so the min can mean "nothing picked".
 function numWheel(a = {}) {
@@ -3357,7 +3418,9 @@ function numWheel(a = {}) {
     if (ni !== i) { i = ni; mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }
   };
   col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
-  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; col.scrollTo({ top: [...col.querySelectorAll(".twit")].indexOf(it) * IT, behavior: "smooth" }); });
+  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; const k = [...col.querySelectorAll(".twit")].indexOf(it);
+    if (k === i) return wheelType(box, i === 0 && a.zero ? "" : fmt(at(i)), v => { box.value = Math.min(max, Math.max(min, v)); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }, col);
+    col.scrollTo({ top: k * IT, behavior: "smooth" }); });
   col.addEventListener("keydown", e => {
     const pg = Math.max(1, Math.round(n / 10)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
     e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
@@ -3367,6 +3430,55 @@ function numWheel(a = {}) {
     set: x => { i = Math.min(n - 1, Math.max(0, Math.round(((+x || min) - min) / step))); place(); } });
   box.value = a.value ?? min;
   return box;
+}
+// Dose = number wheel + unit wheel (ml, 포, 정, 방울…). .value is text like "3.5ml" ("" when 안 적음), so ds stays a short string.
+// A dose that doesn't fit (e.g. "1포 + 시럽 4ml" read off a pharmacy bag) is kept as it is until a wheel is turned.
+const DOSE_UNITS = ["ml", "cc", "포", "정", "알", "캡슐", "방울", "mg", "g", "mcg", "스푼", "회", "개", "매", "L"];
+const DOSE_NUMS = [0.25, 0.5, 0.75, ...Array.from({ length: 39 }, (_, i) => 1 + i * 0.5), 25, 30, 40, 50, 60, 75, 80, 100, 120, 125, 150, 160, 200, 250, 300, 400, 500];
+function doseParse(ds) {
+  const m = /^\s*(\d+(?:\.\d+)?|\d+\s*\/\s*\d+)\s*([^\d\s]+)\s*$/.exec(ds || ""); if (!m) return null;
+  const u = DOSE_UNITS.find(x => x.toLowerCase() === m[2].toLowerCase()); if (!u) return null;
+  const n = m[1].includes("/") ? m[1].split("/").map(Number).reduce((a, b) => a / b) : +m[1];
+  return n > 0 && n <= 9999 ? { n: Math.round(n * 100) / 100, u } : null;
+}
+function wheelCol(labels, aria, onPick, onTapPicked) {
+  const IT = 36;
+  const col = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": aria },
+    el("div", { class: "twpad" }), ...labels.map(t => el("div", { class: "twit", text: t })), el("div", { class: "twpad" }));
+  let i = 0, quiet = false, tmr = 0;
+  const mark = () => { [...col.querySelectorAll(".twit")].forEach((x, k) => x.classList.toggle("on", k === i)); col.setAttribute("aria-valuetext", labels[i]); };
+  const place = () => { quiet = true; col.scrollTop = i * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
+  const read = () => {
+    if (quiet || !col.offsetHeight) return;
+    const ni = Math.min(labels.length - 1, Math.max(0, Math.round(col.scrollTop / IT)));
+    if (ni !== i) { i = ni; mark(); onPick(); }
+  };
+  col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
+  col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; const k = [...col.querySelectorAll(".twit")].indexOf(it);
+    if (k === i && onTapPicked) return onTapPicked();
+    col.scrollTo({ top: k * IT, behavior: "smooth" }); });
+  col.addEventListener("keydown", e => {
+    const n = labels.length, pg = Math.max(1, Math.round(n / 10)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
+    e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
+  });
+  return { col, place, get: () => { if (!quiet) { clearTimeout(tmr); read(); } return i; }, set: k => { i = Math.max(0, Math.min(labels.length - 1, k)); } };
+}
+function doseInput(id, ds, unit) {
+  const p = doseParse(ds), nums = [...DOSE_NUMS];
+  if (p && !nums.includes(p.n)) { nums.push(p.n); nums.sort((a, b) => a - b); }
+  let orig = !p && str(ds, 20) ? str(ds, 20) : "";
+  const note = el("p", { class: "dosenote", hidden: !orig, text: orig ? `약봉투에는 '${orig}'(이)라고 적혀 있어요. 그대로 두면 이대로 저장되고, 휠을 돌리면 바뀌어요.` : "" });
+  const changed = () => { if (orig) { orig = ""; note.hidden = true; } box.dispatchEvent(new Event("change", { bubbles: true })); };
+  const nc = wheelCol(["안 적음", ...nums.map(String)], "양 (가운데 숫자를 누르면 직접 입력)", changed, () => wheelType(box, nc.get() ? String(nums[nc.get() - 1]) : "", v => {
+    const n = Math.round(v * 100) / 100; if (!(n > 0 && n <= 9999)) return;
+    wrap.replaceWith(doseInput(id, `${n}${DOSE_UNITS[uc.get()]}`, unit));
+  }, nc.col)), uc = wheelCol(DOSE_UNITS, "단위", changed);
+  nc.set(p ? nums.indexOf(p.n) + 1 : 0); uc.set(Math.max(0, DOSE_UNITS.indexOf(p?.u || unit || "ml")));
+  const box = el("div", { class: "twheel compact numw dosew", role: "group", "aria-label": "얼마나", id }, nc.col, uc.col);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (box.offsetHeight) { nc.place(); uc.place(); } }); ro.observe(box); }
+  Object.defineProperty(box, "value", { get: () => { const ni = nc.get(), ui = uc.get(); return orig || (ni ? `${nums[ni - 1]}${DOSE_UNITS[ui]}` : ""); } });
+  const wrap = el("div", { class: "dosebox" }, box, note);
+  return wrap;
 }
 function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 const evFg = e => e.fg || (e.bg ? (hexLight(e.bg) > .4 ? "#111111" : "#FFFFFF") : "");
@@ -4508,6 +4620,7 @@ function execActions(acts, said) {
       const e = { k: a.k, t: /^\d{2}:\d{2}$/.test(a.t || "") ? a.t : hm(new Date()), ft: a.k === "feed" ? (FEED_T[a.ft] ? a.ft : (+a.ml ? "formula" : "breast")) : "",
         ml: a.k === "feed" || a.k === "pump" ? Math.max(0, Math.min(400, Math.round(+a.ml || 0))) : 0, min: Math.max(0, Math.min(1440, Math.round(+a.min || 0))), ...healthFields(a) };
       if (a.k === "temp" && !(e.v >= 34 && e.v <= 43)) continue;
+      if (e.k === "med" && !e.dr) { const mp = medPresets().find(p => medRecNm(p) === e.nm); if (mp && medDr(mp)) e.dr = medDr(mp); }
       careSave(day, id, e); undos.push(() => careDelete(day, id));
       const dd = parseYmd(date), dl = date === ymd(today0()) ? "" : `${dd.getMonth() + 1}/${dd.getDate()} `;
       done.push(`${dl}${e.t} ${e.k === "temp" || e.k === "med" || e.k === "hosp" ? healthDesc(e) : e.k === "pump" ? `유축${e.ml ? ` ${e.ml}ml` : ""}${PUMP_SIDE[e.side] ? ` ${PUMP_SIDE[e.side]}` : ""}` : e.k === "feed" ? `${FEED_T[e.ft]}${e.ml ? ` ${e.ml}ml` : ""}${e.min ? ` ${e.min}분` : ""}` : e.k === "sleep" ? `잠 ${Math.floor(e.min / 60)}시간 ${e.min % 60}분` : CARE_K[e.k]} 기록${e.k === "sleep" && date !== ymd(today0()) ? ` (${date === ymd(new Date(today0() - 864e5 / 2)) ? "어제" : md(date)} 밤잠으로 저장)` : ""}`);
@@ -4548,20 +4661,35 @@ function botCancel(say) {
   drawBot();
 }
 const BOT_TIMEOUT = 90;   // seconds; covers one wait-out of a per-minute limit
+// A file for the assistant to read (photo, PDF, text). It goes to Gemini with the next message only and is never saved.
+let botAtt = null;
+const BOT_FILE_MAX = 15 * 1048576;
+function botAttach(f) {
+  if (!/^image\/|^application\/pdf$|^text\/plain$/.test(f.type || "")) { alertBanner("사진, PDF, 글(txt) 파일만 올릴 수 있어요."); return; }
+  if (f.size > BOT_FILE_MAX) { alertBanner("파일이 너무 커요. 15MB 아래 파일로 올려 주세요."); return; }
+  botAtt = f; drawBotAtt(); $("#botIn").focus();
+  $("#botBtn").classList.add("lit");
+}
+function drawBotAtt() {
+  const b = $("#botAttBox"); b.hidden = !botAtt;
+  b.replaceChildren(...(botAtt ? [el("span", { class: "fn", text: `📎 ${botAtt.name}` }), el("button", { type: "button", "aria-label": "첨부 빼기", text: "✕", onclick: () => { botAtt = null; drawBotAtt(); $("#botBtn").classList.toggle("lit", !!$("#botIn").value.trim()); } })] : []));
+}
 async function runBot(text) {
-  text = str(text, 600); if (!text || botBusy) return;
+  const att = botAtt;
+  text = str(text, 600) || (att ? "이 파일을 읽고 정리해 줘. 일정이나 할 일, 기록할 게 있으면 알려 줘." : ""); if (!text || botBusy) return;
   // The same words twice within a few seconds (a double tap, or voice + 보내기) are sent once.
   if (text === botLast.t && Date.now() - botLast.at < 4000) return;
   botLast = { t: text, at: Date.now() };
-  botLog.push({ r: "u", x: text }); $("#botIn").value = ""; fitBotIn();
+  botLog.push({ r: "u", x: (att ? `📎 ${att.name}\n` : "") + text }); $("#botIn").value = ""; fitBotIn();
+  if (att) { botAtt = null; drawBotAtt(); }
   // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
   const q = [...botLog].reverse().find(m => m.r === "a");
-  if (q?.ask) {
+  if (q?.ask && !att) {
     const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
     if (o) { botLog.pop(); askPick(q, o); return; }
     q.ask = null;   // something else was said: the question is dropped
   }
-  const local = localCommand(text);
+  const local = att ? null : localCommand(text);
   if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask }); drawBot(); return; }
   if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
@@ -4569,7 +4697,14 @@ async function runBot(text) {
   const run = ++botRun, timer = setTimeout(() => { if (run === botRun) botCancel(`${BOT_TIMEOUT}초가 지나도 답이 없어서 멈췄어요. 인터넷을 확인하고 다시 말해 주세요.`); }, BOT_TIMEOUT * 1000);
   try {
     // The assistant starts with Flash (it thinks before answering by default) and only falls back to Flash-Lite when Flash's free allowance is gone.
-    const j = await generate({ contents: [{ role: "user", parts: [{ text: botPrompt(text) }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
+    const parts = [];
+    if (att) {
+      const f = /^image\//.test(att.type) ? await shrinkPhoto(att) : att;
+      parts.push({ inline_data: { mime_type: f.type || att.type, data: await b64(f) } },
+        { text: `[첨부 파일] 부모가 "${str(att.name, 80)}" 파일을 같이 보냈어. 내용을 읽고 부모의 말에 답해. 병원 서류·처방전·안내문이면 날짜, 다음 진료, 주의할 점을 짧게 정리하고, 일정·할 일·투약 기록으로 넣을 게 있으면 actions로 넣어 (확실한 것만). 약봉투라서 약을 등록하고 싶어 하면 입력창 왼쪽 + 버튼의 '약봉투 사진 찍기'를 쓰라고 알려 줘. 이름·주민번호 같은 개인정보는 답에 쓰지 마.` });
+    }
+    parts.push({ text: botPrompt(text) });
+    const j = await generate({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     if (run !== botRun) return;   // cancelled or timed out meanwhile
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
@@ -4591,6 +4726,21 @@ async function runBot(text) {
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
 function setupBotMic() {
+  // "+" opens a small menu: photo of a pharmacy bag (camera) or pick one from the album. Mic and send stay in the bar.
+  const menu = $("#botMenu"), plus = $("#botPlus");
+  const menuShow = on => { menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); plus.classList.toggle("on", on); };
+  plus.addEventListener("click", () => menuShow(menu.hidden));
+  document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".plus-wrap")) menuShow(false); });
+  $("#botCam").addEventListener("click", () => { menuShow(false); $("#botMedCam").click(); });
+  $("#botAlbum").addEventListener("click", () => { menuShow(false); $("#botMedIn").click(); });
+  $("#botFileBtn").addEventListener("click", () => { menuShow(false); $("#botFileIn").click(); });
+  $("#botFileIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) botAttach(f); });
+  $("#botMedCam").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
+  // Send turns on (accent) once something is typed.
+  const sendLit = () => $("#botBtn").classList.toggle("lit", !!$("#botIn").value.trim());
+  $("#botIn").addEventListener("input", sendLit); $("#botForm").addEventListener("submit", () => setTimeout(sendLit));
+  // Camera icon inside the chat box: take or pick a pharmacy-bag photo (the phone offers camera or gallery) and register the medicine.
+  $("#botMedIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("#botMic"), inp = $("#botIn");
   if (!SR) return; // Unsupported browser: no mic button; the keyboard's own mic still works.
   btn.hidden = false;
