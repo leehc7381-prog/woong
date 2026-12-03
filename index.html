@@ -3289,7 +3289,7 @@ function renderCal() {
   // While the add/edit form is open, the header shows only the date (and the alarm of the event being edited).
   const fo = !$("#evForm").hidden, ee = fo && evEditId ? events[evEditId] : null, ab = $("#calAlBtn");
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
-  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
+  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_ICON[a.via]} ${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
     ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); } else ab.hidden = true;
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
@@ -4459,7 +4459,10 @@ function gcalAdd(at, label, say, done) {
       if (prev?.g) await gcalApi(tok, "DELETE", "/" + encodeURIComponent(prev.g)).catch(() => {});
       const ev = await gcalApi(tok, "POST", "", gcalEvent(at, label));
       await alShare(alMe(), "cal", label, at, ev.id);
-      say(`${alWhen(at)}에 울리게 구글 캘린더에 넣었어요. 앱을 닫아도 울려요.`);
+      // Say which Google account got it and link the event, so a calendar app showing another account (or not synced yet) is easy to spot.
+      const acct = typeof ev.organizer?.email === "string" && ev.organizer.email.includes("@") ? ev.organizer.email : "";
+      const link = typeof ev.htmlLink === "string" && /^https:\/\/(www\.)?google\.com\/calendar\//.test(ev.htmlLink) ? ev.htmlLink : "";
+      say(`${alWhen(at)}에 울리게 ${acct ? acct + " " : ""}구글 캘린더에 넣었어요.`, link);
     } catch (e) { say(e.message === "auth" ? "구글 연결이 끝났어요. 한 번 더 눌러 주세요." : "구글 캘린더에 넣지 못했어요. 인터넷 연결을 확인해 주세요."); }
     done();
   });
@@ -4682,7 +4685,8 @@ function alarmSheet(kind, ev) {
   calBtn.onclick = () => { const a = at(); if (!a) return;
     if (!gcalCid()) { gcalSetup(() => alarmSheet(kind, ev)); return; }
     calBtn.disabled = true; msg.textContent = "구글 캘린더에 넣는 중이에요…";
-    gcalAdd(a, label, t => { msg.textContent = t; }, () => upd()); };
+    gcalAdd(a, label, (t, link) => { msg.replaceChildren(t, ...(link ? [" ", el("a", { href: link, target: "_blank", rel: "noopener", text: "구글 캘린더에서 확인" })] : []),
+      ...(link ? [el("br"), el("small", { text: "갤럭시 캘린더에 안 보이면: 캘린더 앱에서 화면을 아래로 당겨 새로고침하거나, 설정 › 계정 › 이 구글 계정 › 동기화에서 캘린더를 켜 주세요. 위 계정과 휴대폰의 구글 계정이 같아야 해요." })] : [])); }, () => upd()); };
   hereBtn.onclick = () => { const a = at(); if (!a) return; inAlarmAdd(a, label); msg.textContent = `${alWhen(a)}에 앱에서 울려요. 앱을 닫거나 화면이 꺼지면 울리지 않아요.`; upd(); };
   setInputs(calc()); drawChips(); if (gcalCid()) gcalLoad();
   openSheet(kind === "feed" ? "⏰ 다음 수유 알람" : "⏰ 일정 알람", el("div", { class: "todoform alsheet" },
