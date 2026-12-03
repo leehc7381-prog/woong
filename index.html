@@ -4388,6 +4388,19 @@ async function alShare(who, via, label, at, g) {
 }
 
 // --- phone clock app ---
+const isAndroid = () => /Android/.test(navigator.userAgent);
+// Galaxy test: hand the time to the clock app with the SET_ALARM intent. Chrome blocks it (the clock app isn't BROWSABLE);
+// Samsung Internet may let it through. If the app is still in front after 2 seconds, nothing opened.
+function galAlarmTry(at, label, done) {
+  const d = new Date(at);
+  const url = `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${d.getHours()};i.android.intent.extra.alarm.MINUTES=${d.getMinutes()};`
+    + `S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(label)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+  let left = false;
+  const away = () => { if (document.hidden) left = true; }, blur = () => { left = true; };
+  document.addEventListener("visibilitychange", away); window.addEventListener("blur", blur);
+  try { location.href = url; } catch {}
+  setTimeout(() => { document.removeEventListener("visibilitychange", away); window.removeEventListener("blur", blur); done(left); }, 2000);
+}
 function phoneAlarmSet(at, label, done) {
   const d = new Date(at);
   if (isIOS()) {
@@ -4644,12 +4657,14 @@ function alarmSheet(kind, ev) {
   const info = el("p", { class: "alinfo", role: "status" }), hint = el("p", { class: "note" }), msg = el("p", { class: "almsg", role: "status" });
   const phoneBtn = el("button", { class: "btn", type: "button", hidden: !isIOS() }), hereBtn = el("button", { class: "btn ghost", type: "button" });
   const calBtn = el("button", { class: isIOS() ? "btn ghost" : "btn", type: "button", text: "📅 구글 캘린더에 알람 넣기" });
+  const galBtn = el("button", { class: "btn ghost", type: "button", hidden: !isAndroid(), text: "⏰ 갤럭시 시계 알람 (시험)" });
   const set = el("div", { class: "alset" }), whoSeg = el("div", { class: "tsort alwho", role: "group", "aria-label": "이 휴대폰은 누구" });
   const upd = () => {
     const a = at(), far = a - Date.now() > 24 * 36e5, past = a && a <= Date.now();
     info.textContent = !a ? "날짜와 시간을 골라 주세요." : past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`;
     info.classList.toggle("bad", !a || past);
-    phoneBtn.disabled = !a || past; calBtn.disabled = !a || past;
+    phoneBtn.disabled = !a || past; calBtn.disabled = !a || past; galBtn.disabled = !a || past || far;
+    galBtn.textContent = far ? "⏰ 갤럭시 시계 알람 (하루 안쪽 알람만)" : "⏰ 갤럭시 시계 알람 (시험)";
     phoneBtn.textContent = far ? "🗓️ 아이폰 캘린더에 알람 넣기" : "📱 휴대폰 알람 맞추기";
     hereBtn.disabled = !a || past;
     hereBtn.textContent = inAlarms().some(x => x.label === label) ? "🔔 앱에서 울리기 (다시 맞추기)" : "🔔 앱을 켜 둔 동안 여기서 울리기";
@@ -4687,6 +4702,12 @@ function alarmSheet(kind, ev) {
     calBtn.disabled = true; msg.textContent = "구글 캘린더에 넣는 중이에요…";
     gcalAdd(a, label, (t, link) => { msg.replaceChildren(t, ...(link ? [" ", el("a", { href: link, target: "_blank", rel: "noopener", text: "구글 캘린더에서 확인" })] : []),
       ...(link ? [el("br"), el("small", { text: "갤럭시 캘린더에 안 보이면: 캘린더 앱에서 화면을 아래로 당겨 새로고침하거나, 설정 › 계정 › 이 구글 계정 › 동기화에서 캘린더를 켜 주세요. 위 계정과 휴대폰의 구글 계정이 같아야 해요." })] : [])); }, () => upd()); };
+  galBtn.onclick = () => { const a = at(); if (!a) return; msg.textContent = "시계 앱을 여는 중이에요…";
+    galAlarmTry(a, label, ok => {
+      if (ok) { alShare(alMe(), "ph", label, a).then(upd); msg.textContent = `시계 앱이 열렸어요. 시계 앱에서 ${alKo(new Date(a))} 알람을 '저장'해 주세요. 무음 모드에서도 울려요.`; }
+      else msg.textContent = /SamsungBrowser/.test(navigator.userAgent) ? "삼성 인터넷에서도 시계 앱이 열리지 않았어요. 갤럭시는 구글 캘린더 알람을 써 주세요."
+        : `크롬에서는 시계 앱을 열 수 없게 막혀 있어요. 삼성 인터넷 앱에서 ${location.origin + location.pathname} 를 열고 다시 눌러 보세요.`;
+      upd(); }); };
   hereBtn.onclick = () => { const a = at(); if (!a) return; inAlarmAdd(a, label); msg.textContent = `${alWhen(a)}에 앱에서 울려요. 앱을 닫거나 화면이 꺼지면 울리지 않아요.`; upd(); };
   setInputs(calc()); drawChips(); if (gcalCid()) gcalLoad();
   openSheet(kind === "feed" ? "⏰ 다음 수유 알람" : "⏰ 일정 알람", el("div", { class: "todoform alsheet" },
@@ -4694,7 +4715,7 @@ function alarmSheet(kind, ev) {
       : el("p", { class: "note", text: `${ev.title} · ${evRange(ev)}${ev.t ? " " + ev.t : " (시간 없는 일정이라 아침 9시로 잡았어요)"}` }),
     whoSeg, chips,
     pick, info,
-    phoneBtn, calBtn, hereBtn, msg, hint, set,
+    phoneBtn, calBtn, galBtn, hereBtn, msg, hint, set,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 단축어 만드는 법 다시 보기", onclick: () => shortcutGuide(() => alarmSheet(kind, ev)) }) : null,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 캘린더 단축어 만드는 법", onclick: () => evShortcutGuide(() => alarmSheet(kind, ev)) }) : null,
     isIOS() ? el("button", { type: "button", class: "linkbtn", text: "아이폰 캘린더 지우기 단축어 만드는 법", onclick: () => evDelShortcutGuide(() => alarmSheet(kind, ev)) }) : null,
