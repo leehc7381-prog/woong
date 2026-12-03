@@ -447,6 +447,14 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .vxrow .dots i.skip { border-style: dashed; }
 .vxrow small { display: block; color: var(--muted); font-size: .74rem; }
 .recs { display: grid; gap: 4px; }
+.hmon { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; overflow: hidden; }
+.hmon > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; background: var(--surface-2); }
+.hmon > summary::-webkit-details-marker { display: none; }
+.hmon > summary::after { content: "›"; margin-left: auto; color: var(--muted); transform: rotate(90deg); transition: transform .15s; }
+.hmon[open] > summary::after { transform: rotate(-90deg); }
+.hmon > summary b { font-size: .9rem; }
+.hmon > summary span { color: var(--muted); font-size: .78rem; }
+.hmon > .recs { padding: 4px 12px 8px; }
 /* 약봉투로 등록한 약: 한 번 눌러 투약 기록 */
 .medps { display: grid; gap: 8px; margin: 8px 0 12px; }
 .medp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
@@ -477,7 +485,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .rec .d { color: var(--muted); }
 .rec button { border: 0; background: none; color: var(--muted); font-size: .8rem; }
 .rec .rtx { text-align: left; color: var(--ink); font-size: inherit; padding: 2px 0; min-width: 0; font-variant-numeric: tabular-nums; }
-.recs .more { justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 6px; }
+.recs .more, #hPoop > .more { justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 6px; }
 .ms { display: grid; gap: 10px; }
 .ms h4 { margin: 0; font-size: .76rem; color: var(--muted); letter-spacing: .04em; }
 .ms .grp { display: grid; gap: 4px; }
@@ -859,7 +867,7 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
         <div class="recs" id="hMed"></div>
       </section>
       <section class="gcard">
-        <div class="gcard-h"><h3>🏥 병원</h3><small>최근 10번</small></div>
+        <div class="gcard-h"><h3>🏥 병원</h3><small>최근 3번</small></div>
         <div class="recs" id="hHosp"></div>
       </section>
       <section class="gcard">
@@ -2987,22 +2995,29 @@ function hRecRow(e, main, cls) {
       : el("button", { type: "button", "aria-label": `${whenText(e.at)} ${CARE_K[e.k]} 기록 지우기`, text: "지우기", onclick: () => { careDelAsk = e.id; renderGrow(); } }));
 }
 const emptyS = t => el("p", { class: "empty-s", text: t });
-// 체온·투약: last 72 hours, then "지난 기록 더 보기" opens every record (older months fetched once).
-const hAll = { temp: false, med: false };
-function hMoreList(k, box, recent, allFn, row) {
+// 건강 카드: recent records first, then "지난 기록 더 보기" shows every record grouped by month (older months fetched once).
+const hAll = { temp: false, med: false, hosp: false, poop: false }, hMonOpen = new Set();
+const H_LBL = { temp: ["최근 72시간", "달별 전체 기록"], med: ["최근 72시간", "달별 전체 기록"], hosp: ["최근 3번", "달별 전체 기록"], poop: ["최근 7번", "달별 전체 기록"] };
+function hMoreList(k, box, recent, all, sum, row, recentNodes) {
   const unloaded = fam && logsOn && !olderCare;
-  const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = hAll[k] ? "전체 기록" : "최근 72시간";
+  const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = H_LBL[k][hAll[k] ? 1 : 0];
   if (!hAll[k]) {
-    const all = allFn(), more = all.length > recent.length || unloaded;
-    $(box).replaceChildren(...(recent.length ? recent.map(row) : [emptyS(all.length ? "최근 72시간은 기록 없음" : "기록 없음")]),
-      ...(more ? [el("button", { type: "button", class: "more", text: all.length > recent.length ? `지난 기록 더 보기 (${all.length - recent.length}개${unloaded ? "+" : ""})` : "지난 기록 더 보기",
+    const rest = all.length - recent.length, more = rest > 0 || unloaded;
+    $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
+      ...(more ? [el("button", { type: "button", class: "more", text: rest > 0 ? `지난 기록 더 보기 (${rest}개${unloaded ? "+" : ""})` : "지난 기록 더 보기",
         onclick: () => { hAll[k] = true; if (fam && logsOn && !olderCare) loadOlderCare(); else renderGrow(); } })] : []));
     return;
   }
-  const all = allFn().slice(0, 300);
-  $(box).replaceChildren(...(all.length ? all.map(row) : [emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요")]),
+  const months = new Map();
+  for (const e of all) { const ym = `${e.at.getFullYear()}-${String(e.at.getMonth() + 1).padStart(2, "0")}`; if (!months.has(ym)) months.set(ym, []); months.get(ym).push(e); }
+  const first = months.keys().next().value;
+  $(box).replaceChildren(...(all.length ? [...months].map(([ym, list]) => {
+      const key = `${k}-${ym}`, d = el("details", { class: "hmon" }, el("summary", {}, el("b", { text: `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월` }), el("span", { text: sum(list) })), el("div", { class: "recs" }, ...list.map(row)));
+      d.open = hMonOpen.has(key) || (!hMonOpen.has(key + "-") && ym === first);
+      d.addEventListener("toggle", () => { hMonOpen.delete(key); hMonOpen.delete(key + "-"); hMonOpen.add(d.open ? key : key + "-"); });
+      return d; }) : [emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요")]),
     ...(olderBusy && all.length ? [emptyS("더 지난 기록을 불러오는 중이에요…")] : []),
-    el("button", { type: "button", class: "more", text: "최근 72시간만 보기", onclick: () => { hAll[k] = false; renderGrow(); } }));
+    el("button", { type: "button", class: "more", text: `${H_LBL[k][0]}만 보기`, onclick: () => { hAll[k] = false; renderGrow(); } }));
 }
 function tempChart(list) {
   const box = $("#hTempChart");
@@ -3068,24 +3083,33 @@ function renderHealth(ageDays, born) {
   $("#hAlert").hidden = !alert; $("#hAlert").textContent = alert;
   const t72 = temps.filter(e => e.at >= cut);
   tempChart(t72);
-  hMoreList("temp", "#hTemp", t72, () => careEntries(["temp"], historyCare()).filter(e => e.v),
+  hMoreList("temp", "#hTemp", t72, careEntries(["temp"], historyCare()).filter(e => e.v),
+    list => { const hot = list.filter(e => tempLevel(e.v) === "hot").length; return `${list.length}번 · 최고 ${fmtT(Math.max(...list.map(e => e.v)))}°${hot ? ` · 열 ${hot}번` : ""}`; },
     e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v)));
   const m72 = meds.filter(e => e.at >= cut);
   renderMedPresets(ms);
-  hMoreList("med", "#hMed", m72, () => careEntries(["med"], historyCare()),
+  hMoreList("med", "#hMed", m72, careEntries(["med"], historyCare()),
+    list => { const c = {}; for (const e of list) { const n = e.nm.replace(/^해열제 \((.+)\)$/, "$1"); c[n] = (c[n] || 0) + 1; } const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, x]) => Object.keys(c).length > 1 ? `${n} ${x}번` : n).join(", "); return `${list.length}번 · ${top}${Object.keys(c).length > 2 ? " 등" : ""}`; },
     e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null)));
   // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
-  $("#hHosp").replaceChildren(...(hosp.length ? hosp.slice(0, olderCare ? 200 : 10).map(e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null))) : [emptyS(olderCare || !fam || !logsOn ? "기록 없음" : "최근 두 달은 기록 없음")]),
-    ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
+  hMoreList("hosp", "#hHosp", hosp.slice(0, 3), hosp, list => `${list.length}번 · ${[...new Set(list.map(e => e.nm))].slice(0, 2).join(", ")}`,
+    e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null)));
   // Gaps between the last 8 poops (7 gaps), newest first.
   const gaps = poops.slice(0, 8).map((e, i, a) => i + 1 < a.length ? { at: e.at, m: Math.round((e.at - a[i + 1].at) / 6e4) } : null).filter(Boolean);
+  let poopNodes;
   if (gaps.length) {
     const mx = Math.max(...gaps.map(g => g.m), 1), avg = Math.round(gaps.reduce((s, g) => s + g.m, 0) / gaps.length), since = Math.round((Date.now() - poops[0].at) / 6e4);
-    $("#hPoop").replaceChildren(el("div", { class: "pgap" }, ...gaps.map(g => el("div", { class: "row" }, el("span", { class: "d", text: whenText(g.at) }),
+    poopNodes = [el("div", { class: "pgap" }, ...gaps.map(g => el("div", { class: "row" }, el("span", { class: "d", text: whenText(g.at) }),
         el("span", {}, el("div", { class: "bar", style: `width:${Math.max(3, g.m / mx * 100)}%` })), el("b", { text: durText(g.m) }))),
       el("p", { class: "avg", text: `평균 ${durText(avg)}마다 · 마지막 대변 ${durText(since)} 전` })),
-      el("p", { class: "note", text: "생후 한 달쯤까지는 하루 여러 번이 보통이고, 그 뒤로는 며칠에 한 번인 아기도 있어요. 배가 빵빵하고 토하거나 잘 안 먹으면 소아과에 물어보세요." }));
-  } else $("#hPoop").replaceChildren(emptyS(poops.length ? "대변 기록이 2번 이상 있으면 간격을 보여 줘요" : "기록 없음"), el("p", { class: "note", text: "대변은 기록 탭의 💩 버튼이나 홈 채팅으로 기록해요." }));
+      el("p", { class: "note", text: "생후 한 달쯤까지는 하루 여러 번이 보통이고, 그 뒤로는 며칠에 한 번인 아기도 있어요. 배가 빵빵하고 토하거나 잘 안 먹으면 소아과에 물어보세요." })];
+  } else poopNodes = [emptyS(poops.length ? "대변 기록이 2번 이상 있으면 간격을 보여 줘요" : "기록 없음"), el("p", { class: "note", text: "대변은 기록 탭의 💩 버튼이나 홈 채팅으로 기록해요." })];
+  const poopAll = careEntries(["poop"], historyCare()).filter(e => e.at <= Date.now());
+  const poopDesc = e => [POOP_C[e.c]?.[0], POOP_X[e.tx]].filter(Boolean).join(" · ") || "대변";
+  hMoreList("poop", "#hPoop", poops.slice(0, 8), poopAll, list => {
+      const days = new Set(list.map(e => e.day)).size; return `${list.length}번 · ${days}일 동안 · 하루 평균 ${+(list.length / days).toFixed(1)}번`; },
+    e => { const nx = poopAll[poopAll.indexOf(e) + 1]; return hRecRow(e, el("span", {}, poopDesc(e), nx ? el("small", { text: `앞 대변과 ${durText(Math.round((e.at - nx.at) / 6e4))}` }) : null), POOP_C[e.c]?.[2] ? "warn" : ""); },
+    poopNodes);
   $("#hGuide").replaceChildren(...[
     born && ageDays < 90 ? "지금 영웅이는 생후 3개월 전이에요. 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요." : "생후 3개월 전 아기가 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요.",
     "보통 38.0도 이상을 열로 봐요. 귀·이마·겨드랑이로 잰 값은 조금씩 달라서, 같은 체온계로 같은 곳을 재서 비교하세요.",
