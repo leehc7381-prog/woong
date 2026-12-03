@@ -610,7 +610,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 /* Record-form wheels: three rows, the picked one in a soft band in the middle, the others fading out. */
 .twheel.compact { height: 108px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2, var(--surface)); gap: 2px; padding: 0 8px; }
 .twheel.compact::before { top: 36px; height: 36px; left: 8px; right: 8px; border-radius: 10px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
-.numw .twcol { width: 64px; flex-basis: 64px; } .numw .twunit { margin-left: 2px; }
+.numw .twcol { width: 64px; flex-basis: 64px; } .numw .twunit { margin-left: 2px; } .numw.wide .twcol { width: 84px; flex-basis: 84px; }
 .twheel.compact .twcol { height: 108px; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .twheel.compact .twpad { height: 36px; }
 .twheel.compact .twit { font-size: 1.05rem; } .twheel.compact .twit.on { font-size: 1.3rem; color: var(--accent); }
@@ -2646,14 +2646,14 @@ function careEdit(r) {
     el("label", {}, "분 (선택)", numWheel({ id: "ceM", max: 120, step: 1, unit: "분", value: r.min || 0, "aria-label": "분" })));
   if (k === "sleep") kids.push(el("label", { style: "grid-column: 1 / -1" }, "깬 시간", timeWheel({ compact: true, id: "ceW", value: fromM(toM(r.t) + (r.min || 0)), "aria-label": "깬 시간" })));
   if (k === "poop") kids.push(chips("색깔", POOP_C, "c", true), chips("모양", POOP_X, "tx", false));
-  if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", inp("ceV", { type: "number", min: "34", max: "43", step: "0.1", inputmode: "decimal", value: r.v || "", required: true })));
+  if (k === "temp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온", numWheel({ id: "ceV", min: 34, max: 43, step: 0.1, unit: "°C", value: r.v || 36.8, "aria-label": "체온" })));
   if (k === "med") {
     // Same age warnings as the 건강 tab form: fever medicine under 3 months, ibuprofen under 6 months.
     const warn = el("p", { class: "warnbox", role: "note", style: "grid-column: 1 / -1" });
     const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
     const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
-      el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
+      el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medClass(r.nm) && (!r.ds || doseMl(r.ds) !== null) ? doseWheel("ceS", doseMl(r.ds)) : inp("ceS", { type: "text", maxlength: "20", value: r.ds || "" })));
     check();
   }
   if (k === "hosp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
@@ -2671,7 +2671,7 @@ function careEdit(r) {
     if (k === "sleep") { const w = $("#ceW").value; if (!/^\d{2}:\d{2}$/.test(w)) return; let dur = toM(w) - toM(t); if (dur <= 0) dur += 1440; e.min = dur; }
     if (k === "poop") { if (st.c) e.c = st.c; if (st.tx) e.tx = st.tx; }
     if (k === "temp") { const v = Math.round(+$("#ceV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.ds = str($("#ceS").value, 20); }
+    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; const dw = $("#ceS"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
     if (k === "hosp") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.memo = str($("#ceS").value, 120); }
     closeSheet();
     careMove(day0, "d" + d.replace(/-/g, ""), r.id, e);
@@ -2780,6 +2780,10 @@ const MEDS = {
   ibu: ["해열제 (이부프로펜)", 6, "nsaid", "부루펜 등, 생후 6개월부터"],
   dexi: ["해열제 (덱시부프로펜)", 6, "nsaid", "맥시부펜 등, 생후 6개월부터"],
 };
+// Fever-medicine dose wheel: 0.5ml steps, the first row means "not written". ds stays text like "3.5ml".
+const doseMl = ds => { const m = /^\s*(\d+(?:\.\d+)?)\s*ml\s*$/i.exec(ds || ""); return m && +m[1] <= 20 && (+m[1] * 2) % 1 === 0 ? +m[1] : null; };
+const doseWheel = (id, ml) => numWheel({ id, min: 0, max: 20, step: 0.5, unit: "ml", value: ml || 0, zero: "안 적음", "aria-label": "얼마나 (ml)" });
+const doseRead = w => { const v = +w.value; return v > 0 ? `${v}ml` : ""; };
 function medClass(nm) {
   nm = nm || "";
   if (/아세트아미노펜|타이레놀|세토펜/.test(nm)) return "acet";
@@ -2860,9 +2864,10 @@ function healthForm(k) {
   const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
   const kids = [];
   if (k === "temp") {
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온 (°C)", el("input", { type: "number", id: "hfV", min: "34", max: "43", step: "0.1", inputmode: "decimal", placeholder: "36.8", required: true })));
+    const lt = careEntries(["temp"]).find(e => e.v);
+    kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온", numWheel({ id: "hfV", min: 34, max: 43, step: 0.1, unit: "°C", value: lt?.v || 36.8, "aria-label": "체온" })));
   } else if (k === "med") {
-    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
+    const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "", wasW = $("#hfDs")?.classList.contains("numw");
     kids.push(el("div", { class: "pick", role: "group", "aria-label": "약" }, "무슨 약인가요",
       el("div", { class: "chips" }, [...Object.entries(MEDS).map(([id, m]) => [id, m[0].replace("해열제 ", "")]), ["other", "다른 약"]].map(([id, nm]) =>
         el("button", { type: "button", "aria-pressed": String(medSel === id), text: nm, onclick: () => { medSel = id; healthForm("med"); } })))));
@@ -2870,7 +2875,10 @@ function healthForm(k) {
     const mw = medSel === "other" ? "" : under3m() ? MED_3M : MEDS[medSel][2] === "nsaid" && under6m() ? MED_6M : "";
     if (mw) kids.push(el("p", { class: "warnbox", role: "note", text: mw }));
     else kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 유산균, 비타민D, 감기약", value: other, required: true })));
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", el("input", { type: "text", id: "hfDs", maxlength: "20", placeholder: "예: 3ml", value: keep })));
+    // 해열제 is given in ml, so it gets the wheel; 다른 약 (포, 방울, 알…) keeps free text.
+    kids.push(el("label", { style: "grid-column: 1 / -1" }, "얼마나 (선택)", medSel === "other"
+      ? el("input", { type: "text", id: "hfDs", maxlength: "20", placeholder: "예: 1포, 2방울", value: wasW ? "" : keep })
+      : doseWheel("hfDs", wasW ? +keep : doseMl(careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds))));
   } else {
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 우리소아청소년과", required: true })),
       el("label", { style: "grid-column: 1 / -1" }, "왜 갔나요 · 들은 말 (선택)", el("input", { type: "text", id: "hfMemo", maxlength: "120", placeholder: "예: 1차 영유아검진, 콧물 · 3일 뒤 다시" })));
@@ -2885,12 +2893,12 @@ function healthForm(k) {
     if (!ymdOk(d) || !/^\d{2}:\d{2}$/.test(t) || d > ymd(new Date())) return;
     const e = { k, t, ft: "", ml: 0, min: 0 };
     if (k === "temp") { const v = Math.round(+$("#hfV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; e.ds = str($("#hfDs").value, 20); }
+    if (k === "med") { e.nm = medSel === "other" ? str($("#hfNm").value, 30) : MEDS[medSel][0]; if (!e.nm) return; const dw = $("#hfDs"); e.ds = dw.classList.contains("numw") ? doseRead(dw) : str(dw.value, 20); }
     if (k === "hosp") { e.nm = str($("#hfNm").value, 30); if (!e.nm) return; e.memo = str($("#hfMemo").value, 120); }
     healthForm(null);
     careSave("d" + d.replace(/-/g, ""), newCareId(), e);
   };
-  (k === "temp" ? $("#hfV") : k === "med" ? $("#hfDs") : $("#hfNm"))?.focus?.();
+  (k === "hosp" ? $("#hfNm") : null)?.focus?.();
 }
 function hRecRow(e, main, cls) {
   return el("div", { class: "rec" }, el("span", { class: "d", text: whenText(e.at) }),
@@ -3149,31 +3157,33 @@ function timeWheel(a = {}) {
   box.value = a.value || "09:00";
   return box;
 }
-// The same one-line wheel for a number (ml, 분): 0 … max in steps. .value is the number as text, like a number input.
+// The same wheel for a number (ml, 분, °C): min … max in steps (step may be 0.1). .value is the number as text, like a number input.
+// zero: label shown for the min row (e.g. "안 적음"), so the min can mean "nothing picked".
 function numWheel(a = {}) {
-  const step = Math.max(1, +a.step || 1), max = Math.max(step, +a.max || 100), IT = 36, n = Math.floor(max / step) + 1;
-  const box = el("div", { class: "twheel compact numw", role: "group", "aria-label": a["aria-label"] || "숫자", ...(a.id ? { id: a.id } : {}) });
-  let v = 0, quiet = false, tmr = 0;
-  const col = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": a["aria-label"] || "숫자", "aria-valuemin": "0", "aria-valuemax": String(max) },
-    el("div", { class: "twpad" }), ...Array.from({ length: n }, (_, i) => el("div", { class: "twit", text: String(i * step) })), el("div", { class: "twpad" }));
+  const step = +a.step > 0 ? +a.step : 1, dec = (String(step).split(".")[1] || "").length, min = +a.min || 0, max = Math.max(min + step, +a.max || 100), IT = 36;
+  const n = Math.round((max - min) / step) + 1, at = i => +(min + i * step).toFixed(dec), fmt = x => x.toFixed(dec);
+  const box = el("div", { class: "twheel compact numw" + (dec || a.zero ? " wide" : ""), role: "group", "aria-label": a["aria-label"] || "숫자", ...(a.id ? { id: a.id } : {}) });
+  let i = 0, quiet = false, tmr = 0;
+  const col = el("div", { class: "twcol", tabindex: "0", role: "spinbutton", "aria-label": a["aria-label"] || "숫자", "aria-valuemin": fmt(min), "aria-valuemax": fmt(at(n - 1)) },
+    el("div", { class: "twpad" }), ...Array.from({ length: n }, (_, k) => el("div", { class: "twit", text: k === 0 && a.zero ? a.zero : fmt(at(k)) })), el("div", { class: "twpad" }));
   box.append(col, el("span", { class: "twunit", text: a.unit || "" }));
-  const mark = () => { [...col.querySelectorAll(".twit")].forEach((x, i) => x.classList.toggle("on", i * step === v)); col.setAttribute("aria-valuenow", String(v)); col.setAttribute("aria-valuetext", `${v}${a.unit || ""}`); };
-  const place = () => { quiet = true; col.scrollTop = (v / step) * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
+  const mark = () => { [...col.querySelectorAll(".twit")].forEach((x, k) => x.classList.toggle("on", k === i)); col.setAttribute("aria-valuenow", fmt(at(i))); col.setAttribute("aria-valuetext", i === 0 && a.zero ? a.zero : `${fmt(at(i))}${a.unit || ""}`); };
+  const place = () => { quiet = true; col.scrollTop = i * IT; mark(); setTimeout(() => { quiet = false; }, 60); };
   const read = () => {
     if (quiet || !box.offsetHeight) return;
-    const nv = Math.min(max, Math.max(0, Math.round(col.scrollTop / IT) * step));
-    if (nv !== v) { v = nv; mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }
+    const ni = Math.min(n - 1, Math.max(0, Math.round(col.scrollTop / IT)));
+    if (ni !== i) { i = ni; mark(); box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); }
   };
   col.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(read, 110); }, { passive: true });
   col.addEventListener("click", e => { const it = e.target.closest(".twit"); if (!it) return; col.scrollTo({ top: [...col.querySelectorAll(".twit")].indexOf(it) * IT, behavior: "smooth" }); });
   col.addEventListener("keydown", e => {
-    const pg = Math.max(1, Math.round(10 / step) * (step >= 5 ? 1 : 1)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
+    const pg = Math.max(1, Math.round(n / 10)), d = { ArrowDown: 1, ArrowUp: -1, PageDown: pg, PageUp: -pg, Home: -n, End: n }[e.key]; if (!d) return;
     e.preventDefault(); col.scrollTop = Math.max(0, Math.min((n - 1) * IT, Math.round(col.scrollTop / IT + d) * IT)); clearTimeout(tmr); tmr = setTimeout(read, 110);
   });
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!box.isConnected) { ro.disconnect(); return; } if (box.offsetHeight) place(); }); ro.observe(box); }
-  Object.defineProperty(box, "value", { get: () => { if (!quiet) { clearTimeout(tmr); read(); } return String(v); },
-    set: x => { const nv = Math.round((+x || 0) / step) * step; v = Math.min(max, Math.max(0, nv)); place(); } });
-  box.value = a.value || 0;
+  Object.defineProperty(box, "value", { get: () => { if (!quiet) { clearTimeout(tmr); read(); } return fmt(at(i)); },
+    set: x => { i = Math.min(n - 1, Math.max(0, Math.round(((+x || min) - min) / step))); place(); } });
+  box.value = a.value ?? min;
   return box;
 }
 function hexLight(h) { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
