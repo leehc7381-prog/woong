@@ -440,8 +440,11 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .medform .full { grid-column: 1 / -1; }
 .medform select { width: 100%; font: inherit; color: var(--ink); padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .medform .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.medform .drugs { grid-column: 1 / -1; margin: 0; padding: 8px 10px 8px 26px; border-radius: 10px; background: var(--surface-2); font-size: .8rem; line-height: 1.6; }
-.medform .drugs .fv { color: var(--danger); font-weight: 700; }
+.medform .drugs { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.medform .drugs .dh { font-size: .82rem; color: var(--muted); }
+.medform .drow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 32px; gap: 6px; align-items: center; }
+.medform .drow small { grid-column: 1 / -1; color: var(--muted); font-size: .74rem; margin-top: -2px; }
+.medform .drow .dx { border: 0; background: none; color: var(--muted); font-size: 1rem; }
 .rec { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .82rem; padding: 6px 2px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .rec .d { color: var(--muted); }
 .rec button { border: 0; background: none; color: var(--muted); font-size: .8rem; }
@@ -2344,7 +2347,7 @@ function readCare(x) {
 function healthFields(e) {
   if (e.k === "pump") return PUMP_SIDE[e.side] ? { side: e.side } : {};
   if (e.k === "temp") { const v = Math.round((+e.v || 0) * 10) / 10; return { v: v >= 30 && v <= 45 ? v : 0 }; }
-  if (e.k === "med") return { nm: str(e.nm, 30) || "약", ds: str(e.ds, 20) };
+  if (e.k === "med") return { nm: str(e.nm, 30) || "약", ds: str(e.ds, 20), ...(str(e.dr, 200) ? { dr: str(e.dr, 200) } : {}) };
   if (e.k === "hosp") return { nm: str(e.nm, 30) || "병원", memo: str(e.memo, 120) };
   return {};
 }
@@ -2682,7 +2685,8 @@ function careEdit(r) {
     const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
     const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
-      el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("ceS", r.ds || "", medClass(r.nm) ? "ml" : "포")));
+      el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("ceS", r.ds || "", medClass(r.nm) ? "ml" : "포")),
+      el("label", { style: "grid-column: 1 / -1" }, "먹인 약 (약봉투 속 약, 선택)", el("textarea", { id: "ceR", rows: "2", maxlength: "200", placeholder: "예: 가스모틴정 1정 · 알마겔 5ml", text: r.dr || "" })));
     check();
   }
   if (k === "hosp") kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true })),
@@ -2700,7 +2704,7 @@ function careEdit(r) {
     if (k === "sleep") { const w = $("#ceW").value; if (!/^\d{2}:\d{2}$/.test(w)) return; let dur = toM(w) - toM(t); if (dur <= 0) dur += 1440; e.min = dur; }
     if (k === "poop") { if (st.c) e.c = st.c; if (st.tx) e.tx = st.tx; }
     if (k === "temp") { const v = Math.round(+$("#ceV").value * 10) / 10; if (!(v >= 34 && v <= 43)) return; e.v = v; }
-    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.ds = str($("#ceS").value, 20); }
+    if (k === "med") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.ds = str($("#ceS").value, 20); const dr = str($("#ceR")?.value, 200); if (dr) e.dr = dr; }
     if (k === "hosp") { e.nm = str($("#ceN").value, 30); if (!e.nm) return; e.memo = str($("#ceS").value, 120); }
     closeSheet();
     careMove(day0, "d" + d.replace(/-/g, ""), r.id, e);
@@ -2993,7 +2997,7 @@ function renderHealth(ageDays, born) {
   $("#hTemp").replaceChildren(...(t72.length ? t72.map(e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v))) : [emptyS("기록 없음")]));
   const m72 = meds.filter(e => e.at >= cut);
   renderMedPresets(ms);
-  $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, healthDesc(e))) : [emptyS("기록 없음")]));
+  $("#hMed").replaceChildren(...(m72.length ? m72.map(e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null))) : [emptyS("기록 없음")]));
   // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
   $("#hHosp").replaceChildren(...(hosp.length ? hosp.slice(0, olderCare ? 200 : 10).map(e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null))) : [emptyS(olderCare || !fam || !logsOn ? "기록 없음" : "최근 두 달은 기록 없음")]),
     ...(fam && logsOn && !olderCare ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 기록 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
@@ -3025,11 +3029,13 @@ function readMedP(m) {
   if (!m || typeof m !== "object") return null;
   const nm = str(m.nm, 20); if (!nm) return null;
   const num = (v, lo, hi) => { v = Math.round(+v || 0); return v >= lo && v <= hi ? v : 0; };
-  const drugs = (Array.isArray(m.drugs) ? m.drugs : []).slice(0, 10).map(d => ({ nm: str(d?.nm, 40), use: str(d?.use, 30), fv: MED_FV[d?.fv] ? d.fv : "" })).filter(d => d.nm);
+  const drugs = (Array.isArray(m.drugs) ? m.drugs : []).slice(0, 10).map(d => ({ nm: str(d?.nm, 40), ds: str(d?.ds, 20), use: str(d?.use, 30), fv: MED_FV[d?.fv] ? d.fv : "" })).filter(d => d.nm);
   return { nm, ds: str(m.ds, 20), per: num(m.per, 1, 8), tm: str(m.tm, 40), days: num(m.days, 1, 90), from: ymdOk(m.from) ? m.from : "", place: str(m.place, 30), memo: str(m.memo, 80),
     drugs, fv: MED_FV[m.fv] ? m.fv : "", at: +m.at || 0 };
 }
 // The fever reducer inside a saved medicine: what the user/Gemini set, else what its name or contents say.
+// What went in, written on each dose record: "가스모틴정 1정 · 알마겔현탁액 5ml".
+const medDr = p => p.drugs.map(d => d.nm + (d.ds ? " " + d.ds : "")).join(" · ").slice(0, 200);
 const medFv = p => p.fv || medClass(p.nm) || medClass(p.drugs.map(d => d.nm).join(" ")) || (p.drugs.find(d => d.fv) || {}).fv || "";
 // Name written on the dose record. It must let medClass() see a fever reducer, so medStatus() counts it.
 function medRecNm(p) {
@@ -3057,7 +3063,7 @@ function medGive(id, force) {
   if (!force && last && Date.now() - last.at < 30 * 6e4) { medAgain = id; renderGrow(); return; }
   const now = new Date();
   medAgain = null; medJust = id; setTimeout(() => { if (medJust === id) { medJust = null; renderGrow(); } }, 2500);
-  careSave("d" + ymd(now).replace(/-/g, ""), newCareId(), { k: "med", t: hm(now), ft: "", ml: 0, min: 0, nm, ds: p.ds });
+  careSave("d" + ymd(now).replace(/-/g, ""), newCareId(), { k: "med", t: hm(now), ft: "", ml: 0, min: 0, nm, ds: p.ds, ...(medDr(p) ? { dr: medDr(p) } : {}) });
 }
 function renderMedPresets(ms) {
   const box = $("#hMeds"); if (!box) return;
@@ -3076,7 +3082,7 @@ function renderMedPresets(ms) {
       el("button", { type: "button", class: "btn sm give" + (done ? " done" : ""), "aria-label": `${p.nm} 지금 먹였어요`, text: done ? "✓ 기록했어요" : "먹였어요", onclick: () => medGive(p.id) }),
       el("div", { class: "sub" }, sched ? el("b", { text: sched }) : null, sched && (span || p.per || last) ? " · " : "", span,
         p.per ? `${span ? " · " : ""}오늘 ${todayN}/${p.per}번` : "", last ? `${span || p.per ? " · " : ""}마지막 ${agoText(last.at)}` : "",
-        p.memo ? el("div", { text: p.memo }) : null, nx ? el("div", { text: nx }) : null),
+        p.drugs.length ? el("div", { text: "들어 있는 약: " + medDr(p) }) : null, p.memo ? el("div", { text: p.memo }) : null, nx ? el("div", { text: nx }) : null),
       medAgain === p.id ? el("div", { class: "again" }, `${((x) => x === "방금" ? x : x + "에")(agoText(last?.at || Date.now()))} 이미 기록했어요. 또 먹였나요?`,
         el("button", { type: "button", class: "btn sm", text: "또 기록", onclick: () => medGive(p.id, true) }),
         el("button", { type: "button", class: "btn sm ghost", text: "아니요", onclick: () => { medAgain = null; renderGrow(); } })) : null,
@@ -3113,8 +3119,8 @@ function medPhotoPrompt() {
 글자가 안 보이거나 확실하지 않은 칸은 추측하지 말고 빈 문자열이나 0으로 둬.
 {"ok": true (약봉투·약 설명서가 아니거나 거의 못 읽으면 false),
  "nm": "부르기 쉬운 짧은 이름 10자 이내. 효능을 보고 지어 (예: 감기약, 콧물약, 기침약, 장염약, 해열제, 연고). 한 봉투에 여러 약이 섞여 있으면 봉투 하나를 한 이름으로",
- "drugs": [{"nm": "약 이름 그대로", "use": "효능 짧게 (예: 콧물, 기침, 해열·진통)", "fv": "아세트아미노펜 성분(타이레놀·세토펜·챔프 빨강 등)이면 acet, 이부프로펜(부루펜·챔프 이부펜 등)이면 ibu, 덱시부프로펜(맥시부펜 등)이면 dexi, 해열제가 아니면 빈 문자열"}],
- "ds": "1회에 먹이는 양 20자 이내 (예: 1포, 3ml, 1포 + 시럽 4ml)",
+ "drugs": [{"nm": "약 이름 그대로", "ds": "이 약을 한 번에 먹이는 양 (예: 1정, 0.5정, 5ml, 1포)", "use": "효능 짧게 (예: 콧물, 기침, 해열·진통)", "fv": "아세트아미노펜 성분(타이레놀·세토펜·챔프 빨강 등)이면 acet, 이부프로펜(부루펜·챔프 이부펜 등)이면 ibu, 덱시부프로펜(맥시부펜 등)이면 dexi, 해열제가 아니면 빈 문자열"}],
+ "ds": "봉투 전체를 한 번에 먹이는 양 20자 이내. 가루약·알약을 한 봉지에 같이 조제했으면 '1포', 약이 하나뿐이면 그 약의 양, 여러 약을 따로 먹이면 '1포 + 시럽 4ml'처럼 모두 적어. '외', '등' 같은 말로 줄이지 마",
  "per": 하루 몇 번 (숫자),
  "tm": "언제 먹이는지 40자 이내 (예: 아침·점심·저녁 식후 30분, 열날 때 4시간 간격)",
  "days": 며칠분 (숫자),
@@ -3143,6 +3149,16 @@ async function medFromPhoto(f) {
 function medEditSheet(id, p, fromPhoto) {
   p = p || { nm: "", ds: "", per: 0, tm: "", days: 0, from: ymd(new Date()), place: "", memo: "", drugs: [], fv: "", at: 0 };
   const inp = (k, a) => el("input", { id: "mp" + k, value: p[k] ? String(p[k]) : "", ...a });
+  // Each medicine in the bag with its own dose, so a dose record says exactly what went in.
+  const drugBox = el("div", { class: "drugs full" });
+  const drugRow = d => el("div", { class: "drow" },
+    el("input", { class: "dnm", maxlength: "40", placeholder: "약 이름", value: d.nm || "", "aria-label": "약 이름" }),
+    el("input", { class: "dds", maxlength: "20", placeholder: "1정, 5ml", value: d.ds || "", "aria-label": "한 번 양" }),
+    el("button", { type: "button", class: "dx", "aria-label": "이 약 빼기", text: "✕", onclick: e => e.currentTarget.parentNode.remove() }),
+    d.use || d.fv ? el("small", { text: [d.use, d.fv ? `해열제(${MED_FV[d.fv]})` : ""].filter(Boolean).join(" · ") }) : null);
+  const drugMeta = new Map();
+  drugBox.append(el("span", { class: "dh", text: "봉투 속 약과 한 번 양" }), ...p.drugs.map(d => { const r = drugRow(d); drugMeta.set(r, d); return r; }),
+    el("button", { type: "button", class: "toggle", style: "justify-self:start", text: "+ 약 추가", onclick: e => e.currentTarget.before(drugRow({})) }));
   const fvSel = el("select", { id: "mpfv" }, [["", "해열제 성분 없음"], ...Object.entries(MED_FV).map(([k, v]) => [k, v + " 들어 있음"])].map(([v, t]) => el("option", { value: v, text: t, selected: v === (p.fv || "") })));
   const f = el("form", { class: "recform medform" },
     fromPhoto ? el("p", { class: "note full", style: "margin:0", text: "약봉투에서 읽은 내용이에요. 틀린 곳이 있으면 고친 뒤 저장해 주세요." }) : null,
@@ -3154,13 +3170,14 @@ function medEditSheet(id, p, fromPhoto) {
     el("label", {}, "며칠분", inp("days", { type: "number", min: "1", max: "90", inputmode: "numeric", placeholder: "5" })),
     el("label", { class: "full" }, "메모 (보관법·주의)", inp("memo", { maxlength: "80", placeholder: "예: 냉장 보관, 흔들어서" })),
     el("label", { class: "full" }, "해열제", fvSel),
-    p.drugs.length ? el("ul", { class: "drugs" }, p.drugs.map(d => el("li", {}, d.nm, d.use ? ` · ${d.use}` : "", d.fv ? el("span", { class: "fv", text: ` · 해열제(${MED_FV[d.fv]})` }) : null))) : null,
+    drugBox,
     el("p", { class: "note full", style: "margin:0;font-size:.76rem", text: "해열제가 들어 있으면 투약 간격과 하루 최대 횟수를 같이 챙겨 드려요. 약 양과 횟수는 약봉투와 소아과·약사의 안내를 따라 주세요." }),
     el("div", { class: "row2 full" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: closeSheet }), el("button", { class: "btn", type: "submit", text: "저장" })));
   f.onsubmit = ev => {
     ev.preventDefault();
     const v = k => $("#mp" + k).value;
-    const np = readMedP({ ...p, nm: v("nm"), ds: v("ds"), per: v("per"), tm: v("tm"), from: v("from"), days: v("days"), memo: v("memo"), fv: v("fv"), at: p.at || Date.now() });
+    const drugs = [...drugBox.querySelectorAll(".drow")].map(r => ({ ...(drugMeta.get(r) || {}), nm: r.querySelector(".dnm").value, ds: r.querySelector(".dds").value }));
+    const np = readMedP({ ...p, drugs, nm: v("nm"), ds: v("ds"), per: v("per"), tm: v("tm"), from: v("from"), days: v("days"), memo: v("memo"), fv: v("fv"), at: p.at || Date.now() });
     if (!np) { $("#mpnm").focus(); return; }
     // Each medicine is at most about 1KB. A cap keeps the family doc far from Firestore's 1MB limit.
     if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
@@ -4568,6 +4585,7 @@ function execActions(acts, said) {
       const e = { k: a.k, t: /^\d{2}:\d{2}$/.test(a.t || "") ? a.t : hm(new Date()), ft: a.k === "feed" ? (FEED_T[a.ft] ? a.ft : (+a.ml ? "formula" : "breast")) : "",
         ml: a.k === "feed" || a.k === "pump" ? Math.max(0, Math.min(400, Math.round(+a.ml || 0))) : 0, min: Math.max(0, Math.min(1440, Math.round(+a.min || 0))), ...healthFields(a) };
       if (a.k === "temp" && !(e.v >= 34 && e.v <= 43)) continue;
+      if (e.k === "med" && !e.dr) { const mp = medPresets().find(p => medRecNm(p) === e.nm); if (mp && medDr(mp)) e.dr = medDr(mp); }
       careSave(day, id, e); undos.push(() => careDelete(day, id));
       const dd = parseYmd(date), dl = date === ymd(today0()) ? "" : `${dd.getMonth() + 1}/${dd.getDate()} `;
       done.push(`${dl}${e.t} ${e.k === "temp" || e.k === "med" || e.k === "hosp" ? healthDesc(e) : e.k === "pump" ? `유축${e.ml ? ` ${e.ml}ml` : ""}${PUMP_SIDE[e.side] ? ` ${PUMP_SIDE[e.side]}` : ""}` : e.k === "feed" ? `${FEED_T[e.ft]}${e.ml ? ` ${e.ml}ml` : ""}${e.min ? ` ${e.min}분` : ""}` : e.k === "sleep" ? `잠 ${Math.floor(e.min / 60)}시간 ${e.min % 60}분` : CARE_K[e.k]} 기록${e.k === "sleep" && date !== ymd(today0()) ? ` (${date === ymd(new Date(today0() - 864e5 / 2)) ? "어제" : md(date)} 밤잠으로 저장)` : ""}`);
