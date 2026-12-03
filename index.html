@@ -610,6 +610,7 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 .twit.on { color: var(--ink); font-weight: 800; }
 .twsep { position: relative; font-weight: 800; font-size: 1.2rem; color: var(--ink); }
 .twunit { position: relative; font-size: .8rem; color: var(--muted); margin-left: -2px; }
+#calAlBtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .banner.aldel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .banner.aldel span { flex: 1; } .banner.aldel button { white-space: nowrap; }
 .banner { font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 14px; color: var(--muted); }
 .banner.alert { color: var(--danger); border: 1px solid currentColor; cursor: pointer; }
@@ -3223,8 +3224,10 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
 
 // id = an existing event to change; without it a new event is added on ds.
+// A new event's "⏰ 알람 추가" in the day header: remembered until the form is saved, then the alarm sheet opens.
+let evAlWant = false;
 function evForm(ds, show, id) {
-  const f = $("#evForm");
+  const f = $("#evForm"); evAlWant = false;
   if (!show) { f.hidden = true; f.replaceChildren(); evEditId = null; return; }
   const old = id && events[id] ? events[id] : null; evEditId = old ? id : null;
   if (old) ds = old.d;
@@ -3257,7 +3260,6 @@ function evForm(ds, show, id) {
     el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
     seg,
     el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
-    ...(old ? [] : [el("label", { class: "oneday evalarm", style: "grid-column: 1 / -1" }, el("input", { type: "checkbox", id: "evAl" }), "⏰ 저장하고 알람 맞추기")]),
     el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: old ? "수정 저장" : "일정 저장" })));
   f.hidden = false;
   $("#evTitle").addEventListener("input", drawPrev); drawPrev();
@@ -3276,7 +3278,7 @@ function evForm(ds, show, id) {
     const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
     const saveId = evEditId || "e" + Date.now().toString(36), t = (evEditId && events[evEditId]?.t) || "";   // the form has no time box any more; an old event keeps its time
-    const wantAl = !!$("#evAl")?.checked;
+    const wantAl = !evEditId && evAlWant;
     calSel = d; evForm(null, false);
     evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
     if (wantAl) { if (evAlarmOk(events[saveId])) alarmSheet("ev", events[saveId]); else showBanner("이미 지난 일정이라 알람을 맞출 수 없어요."); }
@@ -3336,7 +3338,10 @@ function renderCal() {
   const fo = !$("#evForm").hidden, ee = fo && evEditId ? events[evEditId] : null, ab = $("#calAlBtn");
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
   if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_ICON[a.via]} ${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
-    ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); } else ab.hidden = true;
+    ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); }
+  else if (fo && !evEditId) { const draw = () => { ab.textContent = evAlWant ? "⏰ 저장하면 알람 맞춰요 ✓" : "⏰ 알람 추가"; ab.setAttribute("aria-pressed", String(evAlWant)); ab.classList.toggle("on", evAlWant); };
+    ab.hidden = false; ab.removeAttribute("aria-label"); draw(); ab.onclick = () => { evAlWant = !evAlWant; draw(); }; }
+  else ab.hidden = true;
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
     el("span", { class: "tm", text: e.d2 ? (calSel === e.d && e.t ? e.t : "종일") : e.t || "하루" }),
