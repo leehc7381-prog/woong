@@ -610,6 +610,9 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 .twit.on { color: var(--ink); font-weight: 800; }
 .twsep { position: relative; font-weight: 800; font-size: 1.2rem; color: var(--ink); }
 .twunit { position: relative; font-size: .8rem; color: var(--muted); margin-left: -2px; }
+.evalsec { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.evalsec .evalh { display: flex; justify-content: space-between; align-items: center; }
+.evalsec .note.bad { color: var(--danger); }
 #calAlBtn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .banner.aldel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .banner.aldel span { flex: 1; } .banner.aldel button { white-space: nowrap; }
 .banner { font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 14px; color: var(--muted); }
@@ -3224,10 +3227,20 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
 
 // id = an existing event to change; without it a new event is added on ds.
-// A new event's "⏰ 알람 추가" in the day header: remembered until the form is saved, then the alarm sheet opens.
-let evAlWant = false;
+// The event form's alarm: "⏰ 알람 추가" in the day header opens a time picker inside the form, and the alarm is set only when the form is saved.
+// evAl = { open, on, off (days from the event's start, 0 or -1…), hm "HH:MM", via "cal" | "here" | "ph", orig (this phone's alarm already set) }
+let evAl = null;
+const evAlVias = () => isIOS() ? [["ph", "📱 아이폰"], ["cal", "📅 구글 캘린더"], ["here", "🔔 앱에서만"]] : [["cal", "📅 구글 캘린더"], ["here", "🔔 앱에서만"]];
+const evAlAt = (d, a) => { const x = parseYmd(d), [h, m] = a.hm.split(":").map(Number); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + a.off, h, m).getTime(); };
+function evAlBtnDraw() {
+  const ab = $("#calAlBtn"); if (!ab || !evAl) return;
+  const day = evAl.off === 0 ? "그날" : evAl.off === -1 ? "하루 전" : `${-evAl.off}일 전`;
+  ab.textContent = evAl.on ? `⏰ ${AL_WHO[alMe()]} ${day} ${evAl.hm}` : "⏰ 알람 추가";
+  ab.classList.toggle("on", evAl.on); ab.setAttribute("aria-expanded", String(evAl.open));
+  ab.setAttribute("aria-label", evAl.on ? `알람 ${day} ${evAl.hm}, 바꾸기` : "알람 추가");
+}
 function evForm(ds, show, id) {
-  const f = $("#evForm"); evAlWant = false;
+  const f = $("#evForm"); evAl = null;
   if (!show) { f.hidden = true; f.replaceChildren(); evEditId = null; return; }
   const old = id && events[id] ? events[id] : null; evEditId = old ? id : null;
   if (old) ds = old.d;
@@ -3252,6 +3265,31 @@ function evForm(ds, show, id) {
     };
     draw(); return row;
   };
+  // Alarm picker (shown from the header button). An edit starts from the alarm this phone already set for the event.
+  const orig = old ? evAlarms(old).find(a => a.who === alMe()) : null;
+  evAl = { open: false, on: !!orig, off: 0, hm: "09:00", via: isIOS() ? "ph" : "cal", orig };
+  if (orig) { const od = new Date(orig.at); evAl.hm = alHm(od); evAl.via = orig.via === "ical" ? "ph" : orig.via;
+    evAl.off = Math.round((new Date(od.getFullYear(), od.getMonth(), od.getDate()) - parseYmd(old.d)) / 864e5); }
+  const alSec = el("div", { class: "evalsec", id: "evAlSec", hidden: true, style: "grid-column: 1 / -1" });
+  const alWheel = timeWheel({ value: evAl.hm, "aria-label": "알람 시각" });
+  alWheel.addEventListener("change", () => { if (!evAl || !alSec.isConnected) return; evAl.hm = alWheel.value; evAl.on = true; drawAl(); });
+  const alInfo = el("p", { class: "note" });
+  const drawAl = () => {
+    const d = $("#evDate")?.value || ds, at = ymdOk(d) ? evAlAt(d, evAl) : 0, offs = [[0, "그날"], [-1, "하루 전"]];
+    if (!offs.some(([o]) => o === evAl.off)) offs.push([evAl.off, `${-evAl.off}일 전`]);
+    alSec.replaceChildren(
+      el("div", { class: "evalh" }, el("b", { text: `⏰ ${AL_WHO[alMe()]} 알람` }), el("button", { type: "button", class: "linkbtn", text: evAl.on ? "알람 빼기" : "닫기", onclick: () => { evAl.on = false; evAl.open = false; alSec.hidden = true; evAlBtnDraw(); } })),
+      el("div", { class: "tsort", role: "group", "aria-label": "알람 날짜" }, ...offs.map(([o, n]) => el("button", { type: "button", "aria-pressed": String(evAl.off === o), text: n, onclick: () => { evAl.off = o; evAl.on = true; drawAl(); } }))),
+      alWheel,
+      el("div", { class: "tsort", role: "group", "aria-label": "알람 방식" }, ...evAlVias().map(([v, n]) => el("button", { type: "button", "aria-pressed": String(evAl.via === v), text: n, onclick: () => { evAl.via = v; evAl.on = true; drawAl(); } }))),
+      alInfo);
+    alWheel.value = evAl.hm;   // re-attached wheels lose their scroll spot
+    alInfo.textContent = !at ? "" : at <= Date.now() ? "이미 지난 시각이에요. 날짜나 시간을 바꿔 주세요." : `${alWhen(at)} · ${alLeft(at)} 울려요. '${old ? "수정 저장" : "일정 저장"}'을 누르면 맞춰져요.`;
+    alInfo.classList.toggle("bad", !!at && at <= Date.now());
+    evAlBtnDraw();
+  };
+  evAl.redraw = drawAl;
+  evAl.toggle = () => { evAl.open = !evAl.open; if (evAl.open) evAl.on = true; alSec.hidden = !evAl.open; drawAl(); if (evAl.open) alSec.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
   f.replaceChildren(
     el("label", { style: "grid-column: 1 / -1" }, "무슨 일정", el("input", { id: "evTitle", required: true, maxlength: "60", placeholder: "예: 산부인과 정기검진", value: old ? old.title : "" })),
     el("label", {}, "시작일", el("input", { type: "date", id: "evDate", value: ds, required: true })),
@@ -3260,6 +3298,7 @@ function evForm(ds, show, id) {
     el("label", { style: "grid-column: 1 / -1" }, "메모 (선택)", (() => { const m = el("textarea", { id: "evMemo", maxlength: "500", rows: "2", placeholder: "예: 준비물, 주소, 물어볼 것" }); m.value = old?.m || ""; return m; })()),
     seg,
     el("div", { class: "evcolors" }, pal("배경색", EV_BG, () => bg, v => { bg = v; }), pal("글씨색", EV_FG, () => fg, v => { fg = v; }), el("div", { class: "evpv" }, el("span", { class: "k", text: "달력에서" }), prev)),
+    alSec,
     el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => { evForm(null, false); renderCal(); } }), el("button", { class: "btn", type: "submit", text: old ? "수정 저장" : "일정 저장" })));
   f.hidden = false;
   $("#evTitle").addEventListener("input", drawPrev); drawPrev();
@@ -3270,7 +3309,7 @@ function evForm(ds, show, id) {
     if (one.checked) end.value = start.value; else if (!ymdOk(end.value) || end.value <= start.value) end.value = ymdOk(start.value) ? addDay(start.value, 1) : "";
   };
   one.addEventListener("change", () => { sync(); if (!one.checked) end.focus(); });
-  start.addEventListener("change", sync);
+  start.addEventListener("change", () => { sync(); evAl?.redraw(); });
   end.addEventListener("change", () => { if (ymdOk(end.value) && end.value <= start.value) { one.checked = true; sync(); } });
   sync();
   f.onsubmit = e => {
@@ -3278,10 +3317,10 @@ function evForm(ds, show, id) {
     const title = str($("#evTitle").value, 60), m = str($("#evMemo").value, 500), d = start.value, d2 = !one.checked && ymdOk(end.value) && end.value > d ? end.value : "";
     if (!title || !ymdOk(d)) return;
     const saveId = evEditId || "e" + Date.now().toString(36), t = (evEditId && events[evEditId]?.t) || "";   // the form has no time box any more; an old event keeps its time
-    const wantAl = !evEditId && evAlWant;
+    const al = evAl;
     calSel = d; evForm(null, false);
     evSave(saveId, { d, ...(d2 ? { d2 } : {}), t, title, who, ...(bg ? { bg } : {}), ...(fg ? { fg } : {}), ...(m ? { m } : {}) });
-    if (wantAl) { if (evAlarmOk(events[saveId])) alarmSheet("ev", events[saveId]); else showBanner("이미 지난 일정이라 알람을 맞출 수 없어요."); }
+    evAlApply(al, d, title);
   };
   if (old) f.scrollIntoView({ block: "nearest", behavior: "smooth" }); else $("#evTitle").focus();
 }
@@ -3337,10 +3376,7 @@ function renderCal() {
   // While the add/edit form is open, the header shows only the date (and the alarm of the event being edited).
   const fo = !$("#evForm").hidden, ee = fo && evEditId ? events[evEditId] : null, ab = $("#calAlBtn");
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
-  if (ee && evAlarmOk(ee)) { const al = evAlarms(ee); ab.hidden = false; ab.textContent = al.length ? "⏰ " + al.map(a => `${AL_ICON[a.via]} ${AL_WHO[a.who]} ${alWhen(a.at).replace(`${sd.getMonth() + 1}/${sd.getDate()} `, "")}`).join(", ") : "⏰ 알람 추가";
-    ab.setAttribute("aria-label", al.length ? "알람 바꾸기" : "알람 추가"); ab.onclick = () => alarmSheet("ev", events[evEditId] || ee); }
-  else if (fo && !evEditId) { const draw = () => { ab.textContent = evAlWant ? "⏰ 저장하면 알람 맞춰요 ✓" : "⏰ 알람 추가"; ab.setAttribute("aria-pressed", String(evAlWant)); ab.classList.toggle("on", evAlWant); };
-    ab.hidden = false; ab.removeAttribute("aria-label"); draw(); ab.onclick = () => { evAlWant = !evAlWant; draw(); }; }
+  if (fo && evAl && (!ee || evAlarmOk(ee) || evAl.on)) { ab.hidden = false; evAlBtnDraw(); ab.onclick = () => evAl?.toggle(); }
   else ab.hidden = true;
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
@@ -4636,6 +4672,30 @@ const inAlarms = () => alList("yw.inAlarms");
 function inAlarmAdd(at, label) { alUnlock(); alStore("yw.inAlarms", [...inAlarms().filter(a => a.label !== label), { at, label }].sort((a, b) => a.at - b.at)); alShare(alMe(), "here", label, at); alarmTick(); }
 // Deleting an event turns off its alarms too: this phone's ones in Google Calendar / iPhone / the app, and the shared records of the other phone's
 // (its Google or iPhone calendar entry can only be removed from that phone, so the banner says so).
+// On save: set the picked alarm (Google / iPhone / in-app), or turn off this phone's old one if it was taken out or moved to another way.
+function evAlApply(al, d, title) {
+  if (!al) return;
+  const label = `${AL_LABEL} ${str(title, 30)}`, me = alMe(), o = al.orig;
+  const at = al.on ? evAlAt(d, al) : 0, same = o && at === o.at && label === o.label && (o.via === al.via || (o.via === "ical" && al.via === "ph"));
+  if (same) return;
+  let nav = false;
+  if (o && (!al.on || label !== o.label || (o.via !== al.via && !(o.via === "ical" && al.via === "ph")) || o.via === "here")) nav = alOffMine(o);
+  if (!al.on) return;
+  if (at <= Date.now()) { showBanner("이미 지난 시각이라 알람은 맞추지 않았어요."); return; }
+  if (al.via === "here") { inAlarmAdd(at, label); showBanner(`${alWhen(at)}에 앱에서 울려요. 앱을 닫으면 울리지 않아요.`); return; }
+  if (al.via === "cal") { if (!gcalCid()) { gcalSetup(); return; } gcalAdd(at, label, t => showBanner(t), () => {}); return; }
+  if (nav) { showBanner("이전 알람을 지우느라 새 알람은 못 맞췄어요. 일정의 ⏰를 눌러 다시 맞춰 주세요."); return; }
+  if (at - Date.now() > 24 * 36e5) iCalAdd(at, label, () => alShare(me, "ical", label, at));
+  else phoneAlarmSet(at, label, ok => { if (ok) alShare(me, "ph", label, at); });
+}
+// Turns off one alarm this phone set. Returns true when it had to open the Shortcuts app.
+function alOffMine(a) {
+  if (a.via === "here") { inAlarmDel(a.label); return false; }
+  if (a.via === "cal") { gcalDel(a, () => {}, () => {}); return false; }
+  if (a.via === "ical" && isIOS()) { iCalDel(a.label, a.at, () => alShare(a.who, "ical", a.label, 0)); return true; }
+  if (a.via === "ph" && isIOS()) { phoneAlarmOff(a.label, () => alShare(a.who, "ph", a.label, 0)); return true; }
+  alShare(a.who, a.via, a.label, 0); return false;
+}
 function evAlarmsOff(e) {
   const label = `${AL_LABEL} ${str(e.title, 30)}`, mine = alMe(), list = alLive().filter(a => a.label === label && a.at > Date.now());
   if (!list.length) return;
