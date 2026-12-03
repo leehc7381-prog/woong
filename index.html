@@ -692,6 +692,8 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
       <form id="botForm" class="ask-row">
         <textarea id="botIn" rows="1" enterkeyhint="enter" aria-label="비서에게 말하기" placeholder="무엇이든 말해 보세요"></textarea>
         <button type="button" class="mic" id="botMic" hidden aria-label="말로 하기" title="말로 하기"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5a3.5 3.5 0 0 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V19H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.1a6 6 0 0 0 5-5.9z"/></svg></button>
+        <button type="button" class="mic" id="botMed" aria-label="약봉투 사진으로 약 등록" title="약봉투 사진으로 약 등록"><span aria-hidden="true" style="font-size:1.15rem">💊</span></button>
+        <input type="file" id="botMedIn" accept="image/*" hidden>
         <button class="btn" id="botBtn" type="submit">보내기</button>
       </form>
     </section>
@@ -3182,6 +3184,8 @@ function medEditSheet(id, p, fromPhoto) {
     // Each medicine is at most about 1KB. A cap keeps the family doc far from Firestore's 1MB limit.
     if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
     closeSheet(); saveMedP(id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), np);
+    // Registered from the home chat: say where it went and how to log a dose.
+    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 발달 → 건강 탭에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
   };
   openSheet(id ? "약 정보 고치기" : fromPhoto ? "약봉투에서 읽은 약" : "약 직접 등록", f);
 }
@@ -4669,6 +4673,9 @@ async function runBot(text) {
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
 function setupBotMic() {
+  // 💊 next to the chat box: take or pick a pharmacy-bag photo (the phone offers camera or gallery) and register the medicine.
+  $("#botMed").addEventListener("click", () => $("#botMedIn").click());
+  $("#botMedIn").addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("#botMic"), inp = $("#botIn");
   if (!SR) return; // Unsupported browser: no mic button; the keyboard's own mic still works.
   btn.hidden = false;
