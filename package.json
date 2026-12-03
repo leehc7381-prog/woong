@@ -1,0 +1,8 @@
+{
+  "name": "woong-push",
+  "private": true,
+  "description": "오늘 할 일 알림 작업(scripts/morning-push.mjs)이 쓰는 패키지. 버전은 package-lock.json 으로 고정해요.",
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}
