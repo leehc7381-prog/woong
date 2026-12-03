@@ -1,7 +1,7 @@
 // 알림 계산 시험: node scripts/test-digest.mjs (PR 마다 .github/workflows/test.yml 이 돌려요. 설치할 것 없음)
 // - 앱의 '미리 보기'와 알림 작업이 같은 woong-data.js 계산을 쓰는지
 // - 근무·일정·접종·할 일 줄이 맞게 나오는지
-// - 보낼 시간 계산(자정 넘김, 하루 한 번)이 맞는지
+// - 보낼 시간 계산(자정 넘김, 하루 한 번, 일찍 돌면 기다리기)이 맞는지
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -77,7 +77,7 @@ t("많으면 7줄까지", () => {
 });
 
 process.env.WOONG_FAMILY = "yw-test-0000-0000";
-const { slot } = await import("./morning-push.mjs");
+const { slot, waitFor } = await import("./morning-push.mjs");
 const at = s => new Date(s + ":00Z");
 t("보낼 시간", () => {
   assert.equal(slot({ h: "07:00" }, at("2026-12-01T06:59")), null);
@@ -89,5 +89,15 @@ t("보낼 시간", () => {
   assert.equal(slot({ h: "23:30" }, at("2026-12-02T00:45")), "2026-12-01"); // 자정 넘김 = 전날 회차
   assert.equal(slot({ h: "23:30", sent: "2026-12-01" }, at("2026-12-02T01:00")), null);
   assert.equal(slot({ h: "23:30" }, at("2026-12-02T02:30")), null);
+});
+t("GitHub 가 일찍 돌면 기다렸다가 보내요", () => {
+  assert.equal(waitFor({ h: "07:00" }, at("2026-12-03T06:43")), 17);          // 오늘 아침처럼 06:43 에 돌면 17분 기다림
+  assert.equal(waitFor({ h: "07:00" }, at("2026-12-03T03:50")), 190);
+  assert.equal(waitFor({ h: "07:00" }, at("2026-12-03T03:49")), null);         // 너무 멀면 다음 실행에 맡겨요
+  assert.equal(waitFor({ h: "07:00" }, at("2026-12-03T07:00")), null);         // 지금이면 기다리지 않고 바로 (slot)
+  assert.equal(waitFor({ h: "07:00", sent: "2026-12-03" }, at("2026-12-03T06:43")), null);
+  assert.equal(waitFor({ h: "07:00", sent: "2026-12-02" }, at("2026-12-03T06:43")), 17);
+  assert.equal(waitFor({ h: "00:30" }, at("2026-12-02T23:00")), 90);           // 자정 넘어 다음 날 회차
+  assert.equal(waitFor({ h: "00:30", sent: "2026-12-03" }, at("2026-12-02T23:00")), null);
 });
 console.log(`\n${n}개 모두 통과`);
