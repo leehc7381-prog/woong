@@ -5,9 +5,9 @@ name: 오늘 할 일 알림
 
 on:
   schedule:
-    # 15분마다 돌라고 해도 GitHub 는 실제로 2시간쯤마다 돌려요. 그래서 스크립트가 다음 3시간 안의 알림은
-    # 그 시각까지 기다렸다가 보내요. (공개 저장소라 Actions 사용량은 무료예요)
-    - cron: "*/15 * * * *"
+    # 한 시간에 한 번. 스크립트가 다음 3시간 안의 알림은 그 시각까지 기다렸다가 보내서 늦지 않아요.
+    # (15분마다로 하면 기다리는 동안 쌓인 예약이 줄줄이 '취소됨'으로 남아 진짜 실패가 안 보여요)
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -32,11 +32,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
-      - run: npm install --no-save --no-audit --no-fund web-push@3.6.7
+      # 패키지 버전과 내용(해시)은 package-lock.json 에 고정돼 있어요. 설치 스크립트는 돌리지 않아요.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/morning-push.mjs
         env:
           WOONG_FAMILY: ${{ secrets.WOONG_FAMILY }}

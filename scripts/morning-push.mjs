@@ -1,5 +1,5 @@
-// 오늘 할 일 알림: GitHub Actions(.github/workflows/morning-push.yml)가 15분마다 실행해요.
-// 15분마다 가족 문서를 읽어서, 각 휴대폰이 고른 시간이 된 곳에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요.
+// 오늘 할 일 알림: GitHub Actions(.github/workflows/morning-push.yml)가 한 시간마다 실행해요.
+// 돌 때마다 가족 문서를 읽어서, 각 휴대폰이 고른 시간이 된 곳에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요.
 //
 // 필요한 값: 저장소 Secret WOONG_FAMILY = 앱 설정의 가족 코드 (yw-xxxx-xxxx-xxxx).
 // 알림 열쇠(VAPID)는 앱이 처음 알림을 켤 때 만들어서 가족 문서 events.pushKey 에 넣어 둬요.
@@ -29,7 +29,7 @@ export const WOONG = (() => { const ctx = {}; vm.runInNewContext(readFileSync(jo
 const MAIN = process.argv[1] === fileURLToPath(import.meta.url);
 
 if (MAIN && !/^yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(CODE)) {
-  // 15분마다 돌아서, 실패로 끝내면 실패 메일이 계속 가요. 경고만 남기고 끝내요.
+  // 한 시간마다 돌아서, 실패로 끝내면 실패 메일이 계속 가요. 경고만 남기고 끝내요.
   console.log("::warning::WOONG_FAMILY 가 비었거나 모양이 달라요. 저장소 Settings → Secrets and variables → Actions 에 가족 코드를 넣어 주세요.");
   process.exit(0);
 }
@@ -59,7 +59,7 @@ function val(v) {
 }
 
 // ---------- When to send (Korea time) ----------
-// GitHub 는 15분마다 돌리라고 해도 실제로는 2시간쯤에 한 번 돌려요 (2026-12 실측).
+// 예약은 한 시간마다지만 GitHub 가 늦게 돌리기도 해요 (15분으로 해도 2시간쯤마다 돌았어요, 2026-12 실측).
 // 그래서 한 번 돌 때 앞으로 LOOKAHEAD 안에 보낼 알림이 있으면 그 시각까지 기다렸다가 정확히 보내요. (공개 저장소라 기다리는 시간도 무료)
 const pad = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
