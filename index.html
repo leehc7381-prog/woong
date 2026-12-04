@@ -840,12 +840,13 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="memo"][data-theme="dark"] { --bg: #2A2219; --surface: #3B3620; --surface-2: #47402A; --ink: #F1EBD3; --muted: #C2B88E; --line: #5A5232; --accent: #F0965F; --accent-ink: #2A2219; --accent-soft: #4D3524; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 6px 10px -4px rgba(0,0,0,.6); --memo2: #45293A; --memo3: #233F33; --memo4: #22344A;
   --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 
-/* 색 (data-color): 종이와 따로 골라요. 차분한 색 4개 + 또렷한 색 4개. 종이 무늬(줄·모눈·결)는 그대로 두고 색만 바꿔요. */
+/* 색 (data-color): 종이와 따로 골라요. 차분한 색 5개 + 또렷한 색 4개. 종이 무늬(줄·모눈·결)는 그대로 두고 색만 바꿔요. */
 :root[data-color] { --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06); --danger: #B3412F; }
 :root[data-color="sage"] { --bg: #E9EEE6; --surface: #F7F9F5; --surface-2: #EFF3EC; --ink: #2C352E; --muted: #66705F; --line: #D3DBCF; --accent: #5E7D62; --accent-ink: #fff; --accent-soft: #DCE6DA; --yolk-soft: #F1E9CF; }
 :root[data-color="lavender"] { --bg: #ECEAF2; --surface: #F9F8FC; --surface-2: #F2F0F7; --ink: #2D2A38; --muted: #6B6780; --line: #DAD6E6; --accent: #7466A3; --accent-ink: #fff; --accent-soft: #E3DEF2; --yolk-soft: #F2EAD3; }
 :root[data-color="sand"] { --bg: #F1ECE4; --surface: #FBF8F3; --surface-2: #F5F0E8; --ink: #3A332B; --muted: #7A6F62; --line: #E2D9CC; --accent: #A0785A; --accent-ink: #fff; --accent-soft: #EEDFD1; --yolk-soft: #F4E7C6; }
 :root[data-color="mist"] { --bg: #E7EEF3; --surface: #F7FAFC; --surface-2: #EEF3F7; --ink: #26323C; --muted: #627280; --line: #D2DEE7; --accent: #4F7A99; --accent-ink: #fff; --accent-soft: #D9E7F1; --yolk-soft: #F1E9D0; }
+:root[data-color="gray"] { --bg: #ECEDEE; --surface: #FAFAFA; --surface-2: #F2F3F4; --ink: #2B2E31; --muted: #6A6F74; --line: #D9DCDF; --accent: #5F676F; --accent-ink: #fff; --accent-soft: #E1E4E7; --yolk-soft: #F1EAD3; }
 :root[data-color="berry"] { --bg: #FFE1E8; --surface: #FFFFFF; --surface-2: #FFF1F4; --ink: #3A1820; --muted: #8A4A58; --line: #FFC2CE; --accent: #E6335A; --accent-ink: #fff; --accent-soft: #FFD0DA; --yolk-soft: #FFE9B8; }
 :root[data-color="lemon"] { --bg: #FFF1A0; --surface: #FFFDF0; --surface-2: #FFF8D2; --ink: #3A3000; --muted: #7D6B12; --line: #F2DC6E; --accent: #E07F00; --accent-ink: #fff; --accent-soft: #FFE2A0; --yolk-soft: #FFE38A; }
 :root[data-color="ocean"] { --bg: #C9E9FF; --surface: #FFFFFF; --surface-2: #EAF6FF; --ink: #0E2A40; --muted: #3F6480; --line: #A6D6F7; --accent: #0A7FD0; --accent-ink: #fff; --accent-soft: #CDE7FB; --yolk-soft: #FFEBB8; }
@@ -865,7 +866,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .skin i[data-s="memo"] { background: linear-gradient(#FFF1A6 0 0) 8px 8px / 34% 60% no-repeat, linear-gradient(#FFD3DE 0 0) 52% 14px / 34% 60% no-repeat, #D9C3A0; }
 .skin i.pal { height: 30px; background: linear-gradient(var(--pa) 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(var(--ps) 0 0) 50% 50% / 70% 60% no-repeat, var(--pb); }
 .skin i.pal.dk { background: linear-gradient(#5BC1A4 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(#1A2421 0 0) 50% 50% / 70% 60% no-repeat, #121917; }
-.skins.sm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.skins.sm { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); justify-self: start; }
 .seg button { border: 0; background: none; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: .85rem; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
@@ -2100,7 +2101,7 @@ function settingsBody() {
 const SKINS = [["", "기본"], ["kraft", "갱지"], ["note", "줄노트"], ["grid", "모눈종이"], ["memo", "메모지"]];
 const COLORS = [
   ["기본", [["", "원래색", "#EEF3F1", "#FFFFFF", "#23735F"], ["dark", "다크"]]],
-  ["눈이 편한 색", [["sage", "세이지", "#E9EEE6", "#F7F9F5", "#5E7D62"], ["lavender", "라벤더", "#ECEAF2", "#F9F8FC", "#7466A3"], ["sand", "모래", "#F1ECE4", "#FBF8F3", "#A0785A"], ["mist", "안개 하늘", "#E7EEF3", "#F7FAFC", "#4F7A99"]]],
+  ["눈이 편한 색", [["sage", "세이지", "#E9EEE6", "#F7F9F5", "#5E7D62"], ["lavender", "라벤더", "#ECEAF2", "#F9F8FC", "#7466A3"], ["sand", "모래", "#F1ECE4", "#FBF8F3", "#A0785A"], ["mist", "안개 하늘", "#E7EEF3", "#F7FAFC", "#4F7A99"], ["gray", "그레이", "#ECEDEE", "#FAFAFA", "#5F676F"]]],
   ["또렷한 색", [["berry", "딸기", "#FFE1E8", "#FFFFFF", "#E6335A"], ["lemon", "레몬", "#FFF1A0", "#FFFDF0", "#E07F00"], ["ocean", "바다", "#C9E9FF", "#FFFFFF", "#0A7FD0"], ["grape", "포도", "#E7D9FF", "#FFFFFF", "#7B3FE4"]]],
 ];
 function themeBlock() {
