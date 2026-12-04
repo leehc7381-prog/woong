@@ -731,6 +731,145 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 /* iPhone zooms the page in when a text box under 16px gets focus; keep every typing box at 16px on touch screens. */
 @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), textarea, select { font-size: 16px !important; } }
 </style>
+<script>
+/* 화면 테마: 이 휴대폰에만 저장. yw.skin = 종이 (갱지·줄노트·모눈종이·메모지), yw.color = 색 ("" 원래색, "dark" 다크, 그 밖은 색 이름).
+   화면이 그려지기 전에 붙여서 깜빡임이 없게 해요. */
+(function () {
+  var FONTS = { kraft: "Gowun+Batang:wght@400;700", note: "Gaegu:wght@400;700", memo: "Gaegu:wght@400;700" };
+  window.applySkin = function () {
+    var s = "", c = "";
+    try { s = localStorage.getItem("yw.skin") || ""; c = localStorage.getItem("yw.color") || ""; } catch (e) {}
+    var r = document.documentElement;
+    if (s) r.setAttribute("data-skin", s); else r.removeAttribute("data-skin");
+    // 원래색: 휴대폰이 어두운 모드면 지금처럼 자동으로 어두워져요. 다크: 늘 어둡게. 다른 색: 늘 밝게.
+    if (c && c !== "dark") r.setAttribute("data-color", c); else r.removeAttribute("data-color");
+    if (c === "dark") r.setAttribute("data-theme", "dark"); else if (c) r.setAttribute("data-theme", "light"); else r.removeAttribute("data-theme");
+    var href = FONTS[s] ? "https://fonts.googleapis.com/css2?family=" + FONTS[s] + "&display=swap" : "";
+    var l = document.getElementById("skinFont");
+    if (href && !l) { l = document.createElement("link"); l.id = "skinFont"; l.rel = "stylesheet"; document.head.appendChild(l); }
+    if (href) l.href = href;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) requestAnimationFrame(function () { meta.content = getComputedStyle(r).getPropertyValue("--bg").trim() || "#23735F"; });
+  };
+  applySkin();
+})();
+</script>
+<style>
+/* ---------- 종이 테마 (data-skin) ----------
+   색은 변수만 바꾸고, 종이 결·줄·모눈은 배경 그림(--tex, --card-tex)으로 깔아요. 어두운 화면용 색은 각 테마 아래에 따로 있어요. */
+:root { --tex: none; --card-tex: none; --r-card: 16px; }
+body { background-image: var(--tex); background-attachment: fixed; }
+.card, .tcell, .gcard, .group, .vxmon, .ask-form, .fav, .banner, .tab[aria-current="page"] { background-image: var(--card-tex); }
+:root[data-skin] .card, :root[data-skin] .tcell, :root[data-skin] .gcard, :root[data-skin] .group, :root[data-skin] .vxmon, :root[data-skin] .ask-form, :root[data-skin] .banner { border-radius: var(--r-card); }
+
+/* 갱지: 누런 재생지, 잉크 갈색, 명조 */
+:root[data-skin="kraft"] {
+  --bg: #E3D7BC; --surface: #EFE6D0; --surface-2: #E7DCC2; --ink: #3A3024; --muted: #76664F; --line: #C9B993;
+  --accent: #8A4B2C; --accent-ink: #FBF5E8; --accent-soft: #E6D0B5; --yolk: #C8962F; --yolk-soft: #E8D6A6; --danger: #A2372A;
+  --shadow: 0 1px 0 rgba(90,70,40,.18), 0 3px 10px rgba(90,70,40,.12);
+  --f-display: "Gowun Batang", "Nanum Myeongjo", serif; --f-body: "Gowun Batang", "Noto Serif KR", "AppleMyungjo", serif;
+  --c-docs: #3F5E9A; --c-feed: #B8651F; --c-sleep: #5E4E96; --c-bath: #2A7E93; --c-clean: #557A2E; --c-play: #B04566; --c-health: #A33A2F; --c-gear: #7A5D2E; --c-mom: #8B4E88;
+  --r-card: 6px;
+  --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --card-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-skin="kraft"] .card, :root[data-skin="kraft"] .tcell, :root[data-skin="kraft"] .gcard, :root[data-skin="kraft"] .group, :root[data-skin="kraft"] .vxmon, :root[data-skin="kraft"] .banner { border: 1px solid var(--line); }
+:root[data-skin="kraft"] .logo { font-weight: 700; letter-spacing: -.01em; }
+:root[data-skin="kraft"] .top { border-bottom: 3px double var(--line); padding-bottom: 8px; }
+
+/* 줄노트: 흰 종이에 파란 줄, 왼쪽 빨간 여백선, 손글씨 제목 */
+:root[data-skin="note"] {
+  --bg: #FBFAF4; --surface: #FFFFFF; --surface-2: #F5F6FA; --ink: #1F2633; --muted: #5E6678; --line: #D5DCEA;
+  --accent: #2F4C8F; --accent-ink: #FFFFFF; --accent-soft: #DDE5F5; --yolk: #F2C14E; --yolk-soft: #FBEFCB; --danger: #C23B32;
+  --shadow: 0 1px 2px rgba(31,38,51,.08), 0 4px 14px rgba(31,38,51,.06);
+  --f-display: "Gaegu", "Gowun Dodum", sans-serif;
+  --r-card: 10px; --rule: rgba(90,130,200,.22); --margin: rgba(220,80,80,.45);
+  --tex: linear-gradient(90deg, transparent 22px, var(--margin) 22px, var(--margin) 23.5px, transparent 23.5px), repeating-linear-gradient(transparent 0 31px, var(--rule) 31px 32px);
+}
+:root[data-skin="note"] .logo { font-size: 1.7rem; font-weight: 700; }
+:root[data-skin="note"] .gcard h3, :root[data-skin="note"] .grow-h h2, :root[data-skin="note"] .sec-h h2 { font-family: var(--f-display); font-size: 1.3rem !important; font-weight: 700; }
+:root[data-skin="note"] .card, :root[data-skin="note"] .tcell, :root[data-skin="note"] .gcard, :root[data-skin="note"] .group { border-top: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* 모눈종이: 작은 칸 + 굵은 칸, 연필 같은 진회색 글씨 */
+:root[data-skin="grid"] {
+  --bg: #F6FAFB; --surface: #FFFFFF; --surface-2: #F1F6F8; --ink: #263238; --muted: #5F6F78; --line: #CFDDE4;
+  --accent: #1D7590; --accent-ink: #FFFFFF; --accent-soft: #D6EBF1; --yolk: #F0B43C; --yolk-soft: #FBEBC4; --danger: #C0443A;
+  --shadow: 0 0 0 1px #CFDDE4, 0 2px 0 #CFDDE4;
+  --r-card: 4px; --g1: rgba(70,140,170,.13); --g2: rgba(70,140,170,.26);
+  --tex: linear-gradient(var(--g2) 1px, transparent 1px), linear-gradient(90deg, var(--g2) 1px, transparent 1px), linear-gradient(var(--g1) 1px, transparent 1px), linear-gradient(90deg, var(--g1) 1px, transparent 1px);
+}
+:root[data-skin="grid"] body { background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px; }
+:root[data-skin="grid"] .logo { font-weight: 700; letter-spacing: .02em; }
+:root[data-skin="grid"] .tab, :root[data-skin="grid"] .tabs, :root[data-skin="grid"] .dday, :root[data-skin="grid"] .icon-btn { border-radius: 4px; }
+
+/* 메모지: 코르크 판 위에 노랑·분홍·민트·하늘 포스트잇 */
+:root[data-skin="memo"] {
+  --bg: #D9C3A0; --surface: #FFF1A6; --surface-2: #FFF7C9; --ink: #2E2A1E; --muted: #6E6646; --line: #E3D27A;
+  --accent: #D2602B; --accent-ink: #FFFFFF; --accent-soft: #FFE0C4; --yolk: #F2A93B; --yolk-soft: #FFE6B0; --danger: #B8362B;
+  --shadow: 0 1px 1px rgba(60,40,10,.15), 0 8px 12px -6px rgba(60,40,10,.35);
+  --f-display: "Gaegu", "Gowun Dodum", sans-serif;
+  --r-card: 2px; --memo2: #FFD3DE; --memo3: #CDEFD9; --memo4: #CFE6FF;
+  --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .38 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-skin="memo"] .logo { font-size: 1.75rem; font-weight: 700; }
+:root[data-skin="memo"] .gcard h3, :root[data-skin="memo"] .grow-h h2, :root[data-skin="memo"] .sec-h h2 { font-family: var(--f-display); font-size: 1.3rem !important; font-weight: 700; }
+:root[data-skin="memo"] .today > :nth-child(2), :root[data-skin="memo"] .gcard:nth-of-type(4n+2) { --surface: var(--memo2); }
+:root[data-skin="memo"] .gcard:nth-of-type(4n+3) { --surface: var(--memo3); }
+:root[data-skin="memo"] .gcard:nth-of-type(4n) { --surface: var(--memo4); }
+:root[data-skin="memo"] .tabs { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-color: transparent; }
+:root[data-skin="memo"] .gcard, :root[data-skin="memo"] .tcell, :root[data-skin="memo"] .card { position: relative; }
+:root[data-skin="memo"] .gcard::after, :root[data-skin="memo"] .card::after { content: ""; position: absolute; top: -7px; left: 50%; width: 64px; height: 16px; margin-left: -32px; background: rgba(255,255,255,.55); box-shadow: 0 1px 1px rgba(0,0,0,.08); transform: rotate(-2deg); pointer-events: none; }
+
+/* 어두운 화면: 각 종이의 밤 버전 */
+@media (prefers-color-scheme: dark) {
+  :root[data-skin="kraft"]:not([data-theme="light"]) { --bg: #241E15; --surface: #2F281D; --surface-2: #383023; --ink: #EBE0C8; --muted: #B3A283; --line: #4A3F2D; --accent: #D9955F; --accent-ink: #241E15; --accent-soft: #4A3424; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  :root[data-skin="note"]:not([data-theme="light"]) { --bg: #151A26; --surface: #1D2433; --surface-2: #242C3D; --ink: #E3E8F2; --muted: #9AA4B8; --line: #323C52; --accent: #8EAEF0; --accent-ink: #131826; --accent-soft: #26324D; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.35); --rule: rgba(120,160,230,.12); --margin: rgba(240,110,110,.35);
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  :root[data-skin="grid"]:not([data-theme="light"]) { --bg: #12191C; --surface: #1A2327; --surface-2: #212C31; --ink: #E2EBEE; --muted: #97A8AF; --line: #2E3D44; --accent: #5CC0DC; --accent-ink: #0E181B; --accent-soft: #1D3740; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 0 0 1px #2E3D44; --g1: rgba(100,180,210,.07); --g2: rgba(100,180,210,.15);
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  :root[data-skin="memo"]:not([data-theme="light"]) { --bg: #2A2219; --surface: #3B3620; --surface-2: #47402A; --ink: #F1EBD3; --muted: #C2B88E; --line: #5A5232; --accent: #F0965F; --accent-ink: #2A2219; --accent-soft: #4D3524; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 6px 10px -4px rgba(0,0,0,.6); --memo2: #45293A; --memo3: #233F33; --memo4: #22344A;
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+}
+:root[data-skin="kraft"][data-theme="dark"] { --bg: #241E15; --surface: #2F281D; --surface-2: #383023; --ink: #EBE0C8; --muted: #B3A283; --line: #4A3F2D; --accent: #D9955F; --accent-ink: #241E15; --accent-soft: #4A3424; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.4);
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+:root[data-skin="note"][data-theme="dark"] { --bg: #151A26; --surface: #1D2433; --surface-2: #242C3D; --ink: #E3E8F2; --muted: #9AA4B8; --line: #323C52; --accent: #8EAEF0; --accent-ink: #131826; --accent-soft: #26324D; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.35); --rule: rgba(120,160,230,.12); --margin: rgba(240,110,110,.35);
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+:root[data-skin="grid"][data-theme="dark"] { --bg: #12191C; --surface: #1A2327; --surface-2: #212C31; --ink: #E2EBEE; --muted: #97A8AF; --line: #2E3D44; --accent: #5CC0DC; --accent-ink: #0E181B; --accent-soft: #1D3740; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 0 0 1px #2E3D44; --g1: rgba(100,180,210,.07); --g2: rgba(100,180,210,.15);
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+:root[data-skin="memo"][data-theme="dark"] { --bg: #2A2219; --surface: #3B3620; --surface-2: #47402A; --ink: #F1EBD3; --muted: #C2B88E; --line: #5A5232; --accent: #F0965F; --accent-ink: #2A2219; --accent-soft: #4D3524; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 6px 10px -4px rgba(0,0,0,.6); --memo2: #45293A; --memo3: #233F33; --memo4: #22344A;
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+
+/* 색 (data-color): 종이와 따로 골라요. 차분한 색 4개 + 또렷한 색 4개. 종이 무늬(줄·모눈·결)는 그대로 두고 색만 바꿔요. */
+:root[data-color] { --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06); --danger: #B3412F; }
+:root[data-color="sage"] { --bg: #E9EEE6; --surface: #F7F9F5; --surface-2: #EFF3EC; --ink: #2C352E; --muted: #66705F; --line: #D3DBCF; --accent: #5E7D62; --accent-ink: #fff; --accent-soft: #DCE6DA; --yolk-soft: #F1E9CF; }
+:root[data-color="lavender"] { --bg: #ECEAF2; --surface: #F9F8FC; --surface-2: #F2F0F7; --ink: #2D2A38; --muted: #6B6780; --line: #DAD6E6; --accent: #7466A3; --accent-ink: #fff; --accent-soft: #E3DEF2; --yolk-soft: #F2EAD3; }
+:root[data-color="sand"] { --bg: #F1ECE4; --surface: #FBF8F3; --surface-2: #F5F0E8; --ink: #3A332B; --muted: #7A6F62; --line: #E2D9CC; --accent: #A0785A; --accent-ink: #fff; --accent-soft: #EEDFD1; --yolk-soft: #F4E7C6; }
+:root[data-color="mist"] { --bg: #E7EEF3; --surface: #F7FAFC; --surface-2: #EEF3F7; --ink: #26323C; --muted: #627280; --line: #D2DEE7; --accent: #4F7A99; --accent-ink: #fff; --accent-soft: #D9E7F1; --yolk-soft: #F1E9D0; }
+:root[data-color="berry"] { --bg: #FFE1E8; --surface: #FFFFFF; --surface-2: #FFF1F4; --ink: #3A1820; --muted: #8A4A58; --line: #FFC2CE; --accent: #E6335A; --accent-ink: #fff; --accent-soft: #FFD0DA; --yolk-soft: #FFE9B8; }
+:root[data-color="lemon"] { --bg: #FFF1A0; --surface: #FFFDF0; --surface-2: #FFF8D2; --ink: #3A3000; --muted: #7D6B12; --line: #F2DC6E; --accent: #E07F00; --accent-ink: #fff; --accent-soft: #FFE2A0; --yolk-soft: #FFE38A; }
+:root[data-color="ocean"] { --bg: #C9E9FF; --surface: #FFFFFF; --surface-2: #EAF6FF; --ink: #0E2A40; --muted: #3F6480; --line: #A6D6F7; --accent: #0A7FD0; --accent-ink: #fff; --accent-soft: #CDE7FB; --yolk-soft: #FFEBB8; }
+:root[data-color="grape"] { --bg: #E7D9FF; --surface: #FFFFFF; --surface-2: #F4EDFF; --ink: #24124A; --muted: #5E4A8A; --line: #D2BCFF; --accent: #7B3FE4; --accent-ink: #fff; --accent-soft: #E2D3FF; --yolk-soft: #FFEBB8; }
+/* 메모지 + 다른 색: 포스트잇 색을 그 색에서 살짝 바꿔 만들어요. */
+:root[data-skin="memo"][data-color] { --surface: color-mix(in srgb, #FFF4A8 62%, var(--bg)); --surface-2: color-mix(in srgb, #FFF9D0 70%, var(--bg)); --memo2: color-mix(in srgb, #FFD0DC 62%, var(--bg)); --memo3: color-mix(in srgb, #CCF1DB 62%, var(--bg)); --memo4: color-mix(in srgb, #CFE5FF 62%, var(--bg)); --line: color-mix(in srgb, var(--ink) 18%, transparent); }
+
+/* 설정의 테마 고르기 */
+.skins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.skin { display: grid; gap: 4px; padding: 4px 4px 5px; min-width: 0; white-space: nowrap; border: 2px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: .74rem; font-weight: 700; text-align: center; }
+.skin[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.skin i { display: block; height: 40px; border-radius: 8px; border: 1px solid rgba(0,0,0,.08); }
+.skin i[data-s=""] { background: linear-gradient(#fff 0 0) 10px 12px / 60% 14px no-repeat, linear-gradient(#23735F 0 0) 10px 32px / 30% 8px no-repeat, #EEF3F1; }
+.skin i[data-s="kraft"] { background: linear-gradient(#EFE6D0 0 0) 10px 12px / 60% 14px no-repeat, linear-gradient(#8A4B2C 0 0) 10px 32px / 30% 8px no-repeat, #E3D7BC; }
+.skin i[data-s="note"] { background: linear-gradient(90deg, transparent 8px, rgba(220,80,80,.6) 8px 9px, transparent 9px), repeating-linear-gradient(transparent 0 9px, rgba(90,130,200,.35) 9px 10px), #FBFAF4; }
+.skin i[data-s="grid"] { background: linear-gradient(rgba(70,140,170,.3) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(70,140,170,.3) 1px, transparent 1px) 0 0 / 8px 8px, #F6FAFB; }
+.skin i[data-s="memo"] { background: linear-gradient(#FFF1A6 0 0) 8px 8px / 34% 60% no-repeat, linear-gradient(#FFD3DE 0 0) 52% 14px / 34% 60% no-repeat, #D9C3A0; }
+.skin i.pal { height: 30px; background: linear-gradient(var(--pa) 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(var(--ps) 0 0) 50% 50% / 70% 60% no-repeat, var(--pb); }
+.skin i.pal.dk { background: linear-gradient(#5BC1A4 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(#1A2421 0 0) 50% 50% / 70% 60% no-repeat, #121917; }
+.skins.sm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); justify-self: start; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: .85rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+</style>
 </head>
 <body>
 
@@ -1864,6 +2003,7 @@ function settingsBody() {
   const code = lsGet(LS.family);
   const body = el("div", { style: "display:grid;gap:16px" },
     pushBlock(),
+    themeBlock(),
     gcalSettingsBlock(),
     el("div", { class: "blk" },
       el("h4", { text: "가족 공유" }),
@@ -1954,6 +2094,29 @@ function settingsBody() {
         el("button", { class: "btn ghost", text: "백업 불러오기", onclick: () => importIn.click() })),
       importIn));
   return body;
+}
+
+// 화면 테마: 종이와 색을 따로 골라요. 이 휴대폰에만 저장되고 바로 바뀌어요 (applySkin은 <head>에 있어요).
+const SKINS = [["", "기본"], ["kraft", "갱지"], ["note", "줄노트"], ["grid", "모눈종이"], ["memo", "메모지"]];
+const COLORS = [
+  ["기본", [["", "원래색", "#EEF3F1", "#FFFFFF", "#23735F"], ["dark", "다크"]]],
+  ["눈이 편한 색", [["sage", "세이지", "#E9EEE6", "#F7F9F5", "#5E7D62"], ["lavender", "라벤더", "#ECEAF2", "#F9F8FC", "#7466A3"], ["sand", "모래", "#F1ECE4", "#FBF8F3", "#A0785A"], ["mist", "안개 하늘", "#E7EEF3", "#F7FAFC", "#4F7A99"]]],
+  ["또렷한 색", [["berry", "딸기", "#FFE1E8", "#FFFFFF", "#E6335A"], ["lemon", "레몬", "#FFF1A0", "#FFFDF0", "#E07F00"], ["ocean", "바다", "#C9E9FF", "#FFFFFF", "#0A7FD0"], ["grape", "포도", "#E7D9FF", "#FFFFFF", "#7B3FE4"]]],
+];
+function themeBlock() {
+  const pick = (key, val, box) => { lsSet(key, val); applySkin(); box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === val))); };
+  const skinBox = el("div", { class: "skins" }), cur = lsGet("yw.skin");
+  for (const [v, n] of SKINS) skinBox.append(el("button", { type: "button", class: "skin", "data-v": v, "aria-pressed": String(v === cur), onclick: () => pick("yw.skin", v, skinBox) },
+    el("i", { "data-s": v, "aria-hidden": "true" }), n));
+  const colorBox = el("div", { style: "display:grid;gap:8px" }), curC = lsGet("yw.color");
+  for (const [g, list] of COLORS) colorBox.append(el("p", { class: "note", text: g }),
+    el("div", { class: "skins sm" }, ...list.map(([v, n, bg, sf, ac]) => el("button", { type: "button", class: "skin", "data-v": v, "aria-pressed": String(v === curC), onclick: () => pick("yw.color", v, colorBox) },
+      el("i", { class: "pal" + (v === "dark" ? " dk" : ""), style: bg ? `--pb:${bg};--ps:${sf};--pa:${ac}` : "", "aria-hidden": "true" }), n))));
+  return el("div", { class: "blk" },
+    el("h4", { text: "화면 테마" }),
+    el("p", { class: "note", text: "종이와 색을 따로 골라요. 이 휴대폰에만 적용돼요. 원래색은 휴대폰이 어두운 모드일 때 저절로 어두워져요." }),
+    el("p", { class: "note", style: "font-weight:700;color:var(--ink)", text: "종이" }), skinBox,
+    el("p", { class: "note", style: "font-weight:700;color:var(--ink);margin-top:6px", text: "색" }), colorBox);
 }
 
 async function exportBackup() {
