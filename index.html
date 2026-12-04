@@ -460,6 +460,11 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .mpick button small { color: var(--muted); font-size: .75rem; }
 .mpick button[aria-selected="true"] { background: var(--surface-2); font-weight: 700; }
 .mpick button.none { color: var(--muted); }
+.mrow.hrow { grid-template-columns: 1.5fr 1.2fr repeat(4, minmax(0, 1fr)); }
+.mrow .hot { color: var(--danger, #C0392B); font-weight: 700; }
+.hday { display: grid; gap: 4px; padding: 6px 8px 10px; background: var(--surface-2); border-radius: 8px; font-size: .84rem; }
+.hday > div { display: flex; gap: 8px; }
+.hday .t { color: var(--muted); min-width: 3em; font-variant-numeric: tabular-nums; }
 .msum { color: var(--muted); font-size: .8rem; margin: 8px 2px 0; }
 .hmon { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; overflow: hidden; }
 .hmon > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; background: var(--surface-2); }
@@ -905,6 +910,10 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
       <section class="gcard">
         <div class="gcard-h"><h3>💩 대변 간격</h3><small>최근 7번</small></div>
         <div id="hPoop"></div>
+      </section>
+      <section class="gcard" id="hMonCard">
+        <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
+        <div id="hMonths"></div>
       </section>
       <section class="gcard">
         <h3>열이 날 때</h3>
@@ -3029,7 +3038,7 @@ function hRecRow(e, main, cls) {
 }
 const emptyS = t => el("p", { class: "empty-s", text: t });
 // 건강 카드: recent records first, then "지난 기록 더 보기" shows every record grouped by month (older months fetched once).
-const hAll = { temp: false, med: false, hosp: false, poop: false };
+
 // 달 넘겨보기: "26년 12월" label with ‹ › arrows; tapping the label opens a scrolling list of every month.
 const monSel = {}; let monPickK = null;
 const ymLabel = ym => `${ym.slice(2, 4)}년 ${+ym.slice(5)}월`;
@@ -3057,27 +3066,62 @@ function monthNav(k, list, cnt, onMove) {
   return [nav, sel];
 }
 document.addEventListener("click", e => { if (monPickK && !e.target.closest(".mnav")) { monPickK = null; renderGrow(); } });
-const H_LBL = { temp: ["최근 72시간", "달별 전체 기록"], med: ["최근 72시간", "달별 전체 기록"], hosp: ["최근 3번", "달별 전체 기록"], poop: ["최근 7번", "달별 전체 기록"] };
+const H_LBL = { temp: "최근 72시간", med: "최근 72시간", hosp: "최근 3번", poop: "최근 7번" };
+// 건강 카드는 최근 기록만. 지난 기록은 아래 "📅 달별로 보기" 한 곳에서 체온·투약·병원·대변·접종을 함께 봐요.
 function hMoreList(k, box, recent, all, sum, row, recentNodes) {
-  const unloaded = fam && logsOn && !olderCare;
-  const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = H_LBL[k][hAll[k] ? 1 : 0];
-  if (!hAll[k]) {
-    const rest = all.length - recent.length, more = rest > 0 || unloaded;
-    $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
-      ...(more ? [el("button", { type: "button", class: "more", text: rest > 0 ? `지난 기록 더 보기 (${rest}개${unloaded ? "+" : ""})` : "지난 기록 더 보기",
-        onclick: () => { hAll[k] = true; monSel[k] = null; if (fam && logsOn && !olderCare) loadOlderCare(); else renderGrow(); } })] : []));
-    return;
-  }
+  const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = H_LBL[k];
+  const more = all.length > recent.length || (fam && logsOn && !olderCare);
+  $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
+    ...(more ? [el("button", { type: "button", class: "more", text: "지난 기록은 달별로 보기 ›",
+      onclick: () => $("#hMonCard").scrollIntoView({ block: "start", behavior: "smooth" }) })] : []));
+}
+// 건강 탭 "달별로 보기": 한 달의 체온·투약·병원·대변·예방접종을 한 표로. 날짜를 누르면 그날 기록이 펼쳐져요.
+let hMonDay = null;
+function renderHealthMonths() {
+  const box = $("#hMonths"); if (!box) return;
+  const unloaded = fam && logsOn && !olderCare, nowT = Date.now();
+  const ents = careEntries(["temp", "med", "hosp", "poop"], historyCare()).filter(e => e.at <= nowT && (e.k !== "temp" || e.v));
+  for (const d of VDOSES) { const v = vaxDone[d.id]; if (ymdOk(v)) ents.push({ k: "vax", id: d.id, day: "d" + v.replace(/-/g, ""), at: parseYmd(v), nm: vName(d) }); }
+  const byDay = new Map();
+  for (const e of ents) { if (!byDay.has(e.day)) byDay.set(e.day, []); byDay.get(e.day).push(e); }
   const months = new Map();
-  for (const e of all) { const ym = ymOf(e.at); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(e); }
-  const back = el("button", { type: "button", class: "more", text: `${H_LBL[k][0]}만 보기`, onclick: () => { hAll[k] = false; monPickK = null; renderGrow(); } });
-  if (!all.length) { $(box).replaceChildren(emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요"), back); return; }
-  const keys = [...months.keys()].sort().reverse(), now = ymOf(new Date());
-  if (!monSel[k]) monSel[k] = keys[0];   // 처음엔 기록이 있는 가장 최근 달
-  const [nav, sel] = monthNav(k, monthRange(keys[keys.length - 1], keys[0] > now ? keys[0] : now), ym => months.has(ym) ? `${months.get(ym).length}개` : "");
-  const list = months.get(sel) || [];
-  $(box).replaceChildren(nav, list.length ? el("p", { class: "msum", text: sum(list) }) : null, el("div", { class: "recs" }, ...(list.length ? list.map(row) : [emptyS("이 달에는 기록이 없어요")])),
-    ...(olderBusy ? [emptyS("더 지난 기록을 불러오는 중이에요…")] : []), back);
+  for (const dk of [...byDay.keys()].sort().reverse()) { const ym = `${dk.slice(1, 5)}-${dk.slice(5, 7)}`; if (!months.has(ym)) months.set(ym, []); months.get(ym).push(dk); }
+  const now = ymOf(new Date()), keys = [...months.keys()].sort().reverse(), oldest = keys.length ? keys[keys.length - 1] : now, newest = keys[0] > now ? keys[0] : now;
+  const [nav, ym] = monthNav("hm", monthRange(oldest < now ? oldest : now, newest), m => months.has(m) ? `${months.get(m).length}일` : "",
+    unloaded && !olderBusy ? () => loadOlderCare() : null);
+  const days = months.get(ym) || [];
+  if (!days.length) { box.replaceChildren(nav, emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "이 달에는 건강 기록이 없어요")); return; }
+  const all = days.flatMap(dk => byDay.get(dk)), of = k => all.filter(e => e.k === k);
+  const temps = of("temp"), meds = of("med"), hosp = of("hosp"), poops = of("poop"), vax = of("vax");
+  const hotDays = new Set(temps.filter(e => tempLevel(e.v) === "hot").map(e => e.day)).size;
+  const medNm = e => e.nm.replace(/^해열제 \((.+)\)$/, "$1"), top = (list, f) => { const c = {}; for (const e of list) c[f(e)] = (c[f(e)] || 0) + 1; const ks = Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]); return ks.slice(0, 2).join(", ") + (ks.length > 2 ? " 등" : ""); };
+  const stat = (ic, k, main, sub) => el("div", { class: "mst" }, el("span", { class: "k", text: `${ic} ${k}` }), el("b", { text: main }), sub ? el("small", { text: sub }) : null);
+  const poopDays = new Set(poops.map(e => e.day)).size;
+  const desc = e => e.k === "temp" ? `🌡️ ${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`
+    : e.k === "med" ? `💊 ${healthDesc(e)}` : e.k === "hosp" ? `🏥 ${e.nm}${e.memo ? ` · ${e.memo}` : ""}`
+    : e.k === "poop" ? `💩 ${[POOP_C[e.c]?.[0], POOP_X[e.tx]].filter(Boolean).join(" · ") || "대변"}` : `💉 ${e.nm}`;
+  const rows = [];
+  for (const dk of days) {
+    const list = byDay.get(dk), dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`), n = k => list.filter(e => e.k === k).length;
+    const tv = list.filter(e => e.k === "temp").map(e => e.v), mx = tv.length ? Math.max(...tv) : null, open = hMonDay === dk;
+    rows.push(el("button", { type: "button", class: "mrow hrow", role: "row", "aria-expanded": String(open), "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 건강 기록 ${open ? "접기" : "펼치기"}`,
+        onclick: () => { hMonDay = open ? null : dk; renderGrow(); } },
+      el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
+      el("span", { class: mx != null && tempLevel(mx) === "hot" ? "hot" : "", text: mx != null ? `${fmtT(mx)}°` : "·" }),
+      ...["med", "hosp", "poop", "vax"].map(k => el("span", { text: n(k) ? String(n(k)) : "·" }))));
+    if (open) rows.push(el("div", { class: "hday" }, ...list.sort((a, b) => a.at - b.at).map(e =>
+      el("div", {}, el("span", { class: "t", text: e.k === "vax" ? "" : hm(e.at) }), el("span", { text: desc(e) })))));
+  }
+  box.replaceChildren(nav,
+    el("div", { class: "mstats" },
+      stat("🌡️", "체온", temps.length ? `최고 ${fmtT(Math.max(...temps.map(e => e.v)))}°` : "기록 없음", temps.length ? `${temps.length}번 잼${hotDays ? ` · 열난 날 ${hotDays}일` : ""}` : null),
+      stat("💊", "투약", `${meds.length}번`, meds.length ? top(meds, medNm) : null),
+      stat("🏥", "병원", `${hosp.length}번`, hosp.length ? top(hosp, e => e.nm) : null),
+      stat("💩", "대변", poopDays ? `하루 ${+(poops.length / poopDays).toFixed(1)}번` : "기록 없음", poops.length ? `총 ${poops.length}번` : null),
+      stat("💉", "접종", `${vax.length}개`, vax.length ? vax.map(e => e.nm).slice(0, 2).join(", ") + (vax.length > 2 ? " 등" : "") : null)),
+    el("div", { class: "mdays", role: "table", "aria-label": `${ymLabel(ym)} 날짜별 건강 기록` },
+      el("div", { class: "mrow hrow mh", role: "row" }, ...["날짜", "🌡️", "💊", "🏥", "💩", "💉"].map(x => el("span", { role: "columnheader", text: x }))), ...rows),
+    ...(olderBusy ? [emptyS("지난 기록을 불러오는 중이에요…")] : []));
 }
 function tempChart(list) {
   const box = $("#hTempChart");
@@ -3170,6 +3214,7 @@ function renderHealth(ageDays, born) {
       const days = new Set(list.map(e => e.day)).size; return `${list.length}번 · ${days}일 동안 · 하루 평균 ${+(list.length / days).toFixed(1)}번`; },
     e => { const nx = poopAll[poopAll.indexOf(e) + 1]; return hRecRow(e, el("span", {}, poopDesc(e), nx ? el("small", { text: `앞 대변과 ${durText(Math.round((e.at - nx.at) / 6e4))}` }) : null), POOP_C[e.c]?.[2] ? "warn" : ""); },
     poopNodes);
+  renderHealthMonths();
   $("#hGuide").replaceChildren(...[
     born && ageDays < 90 ? "지금 영웅이는 생후 3개월 전이에요. 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요." : "생후 3개월 전 아기가 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요.",
     "보통 38.0도 이상을 열로 봐요. 귀·이마·겨드랑이로 잰 값은 조금씩 달라서, 같은 체온계로 같은 곳을 재서 비교하세요.",
