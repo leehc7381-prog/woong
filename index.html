@@ -447,6 +447,20 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .vxrow .dots i.skip { border-style: dashed; }
 .vxrow small { display: block; color: var(--muted); font-size: .74rem; }
 .recs { display: grid; gap: 4px; }
+.mnav { display: flex; align-items: center; gap: 6px; margin-top: 8px; position: relative; }
+.mnav > button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; border-radius: 10px; min-height: 40px; cursor: pointer; }
+.mnav .mar { width: 44px; font-size: 1.2rem; line-height: 1; }
+.mnav .mar:disabled { opacity: .35; cursor: default; }
+.mnav .mlbl { flex: 1; font-weight: 700; font-size: .95rem; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.mnav .mlbl small { color: var(--muted); font-weight: 400; font-size: .76rem; }
+.mnav .mlbl::after { content: "▾"; color: var(--muted); font-size: .8rem; }
+.mnav .mlbl[aria-expanded="true"]::after { content: "▴"; }
+.mpick { position: absolute; z-index: 30; top: calc(100% + 4px); left: 50px; right: 50px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; background: var(--surface, var(--bg)); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 4px; }
+.mpick button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; border: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; padding: 10px 12px; border-radius: 8px; cursor: pointer; text-align: left; }
+.mpick button small { color: var(--muted); font-size: .75rem; }
+.mpick button[aria-selected="true"] { background: var(--surface-2); font-weight: 700; }
+.mpick button.none { color: var(--muted); }
+.msum { color: var(--muted); font-size: .8rem; margin: 8px 2px 0; }
 .hmon { border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; overflow: hidden; }
 .hmon > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 12px; background: var(--surface-2); }
 .hmon > summary::-webkit-details-marker { display: none; }
@@ -3015,7 +3029,34 @@ function hRecRow(e, main, cls) {
 }
 const emptyS = t => el("p", { class: "empty-s", text: t });
 // 건강 카드: recent records first, then "지난 기록 더 보기" shows every record grouped by month (older months fetched once).
-const hAll = { temp: false, med: false, hosp: false, poop: false }, hMonOpen = new Set();
+const hAll = { temp: false, med: false, hosp: false, poop: false };
+// 달 넘겨보기: "26년 12월" label with ‹ › arrows; tapping the label opens a scrolling list of every month.
+const monSel = {}; let monPickK = null;
+const ymLabel = ym => `${ym.slice(2, 4)}년 ${+ym.slice(5)}월`;
+const ymOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+function monthRange(oldest, newest) {   // newest first, every month between
+  const out = []; let y = +newest.slice(0, 4), m = +newest.slice(5);
+  for (;;) { const ym = `${y}-${String(m).padStart(2, "0")}`; out.push(ym); if (ym <= oldest || out.length > 240) break; if (--m < 1) { m = 12; y--; } }
+  return out;
+}
+// list: months newest first. cnt(ym) → short text such as "5일" ("" = 기록 없음). onMove runs before the month changes (e.g. to fetch older months).
+function monthNav(k, list, cnt, onMove) {
+  const sel = list.includes(monSel[k]) ? monSel[k] : list[0], i = list.indexOf(sel), open = monPickK === k;
+  const go = ym => { onMove?.(); monSel[k] = ym; monPickK = null; renderGrow(); };
+  const nav = el("div", { class: "mnav" },
+    el("button", { type: "button", class: "mar", "aria-label": "이전 달", text: "‹", disabled: i >= list.length - 1 && !onMove, onclick: () => i < list.length - 1 ? go(list[i + 1]) : (onMove?.(), renderGrow()) }),
+    el("button", { type: "button", class: "mlbl", "aria-haspopup": "listbox", "aria-expanded": String(open), "aria-label": `${ymLabel(sel)}, 다른 달 고르기`,
+      onclick: () => { if (!open) onMove?.(); monPickK = open ? null : k; renderGrow(); } }, ymLabel(sel), cnt(sel) ? el("small", { text: cnt(sel) }) : null),
+    el("button", { type: "button", class: "mar", "aria-label": "다음 달", text: "›", disabled: i <= 0, onclick: () => go(list[i - 1]) }));
+  if (open) {
+    const pick = el("div", { class: "mpick", role: "listbox", "aria-label": "달 고르기" }, ...list.map(ym => { const c = cnt(ym);
+      return el("button", { type: "button", role: "option", class: c ? "" : "none", "aria-selected": String(ym === sel), onclick: () => go(ym) }, el("span", { text: ymLabel(ym) }), el("small", { text: c || "기록 없음" })); }));
+    nav.append(pick);
+    requestAnimationFrame(() => { const b = pick.querySelector('[aria-selected="true"]'); if (b) pick.scrollTop = b.offsetTop - pick.clientHeight / 2 + b.offsetHeight / 2; });
+  }
+  return [nav, sel];
+}
+document.addEventListener("click", e => { if (monPickK && !e.target.closest(".mnav")) { monPickK = null; renderGrow(); } });
 const H_LBL = { temp: ["최근 72시간", "달별 전체 기록"], med: ["최근 72시간", "달별 전체 기록"], hosp: ["최근 3번", "달별 전체 기록"], poop: ["최근 7번", "달별 전체 기록"] };
 function hMoreList(k, box, recent, all, sum, row, recentNodes) {
   const unloaded = fam && logsOn && !olderCare;
@@ -3024,19 +3065,19 @@ function hMoreList(k, box, recent, all, sum, row, recentNodes) {
     const rest = all.length - recent.length, more = rest > 0 || unloaded;
     $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
       ...(more ? [el("button", { type: "button", class: "more", text: rest > 0 ? `지난 기록 더 보기 (${rest}개${unloaded ? "+" : ""})` : "지난 기록 더 보기",
-        onclick: () => { hAll[k] = true; if (fam && logsOn && !olderCare) loadOlderCare(); else renderGrow(); } })] : []));
+        onclick: () => { hAll[k] = true; monSel[k] = null; if (fam && logsOn && !olderCare) loadOlderCare(); else renderGrow(); } })] : []));
     return;
   }
   const months = new Map();
-  for (const e of all) { const ym = `${e.at.getFullYear()}-${String(e.at.getMonth() + 1).padStart(2, "0")}`; if (!months.has(ym)) months.set(ym, []); months.get(ym).push(e); }
-  const first = months.keys().next().value;
-  $(box).replaceChildren(...(all.length ? [...months].map(([ym, list]) => {
-      const key = `${k}-${ym}`, d = el("details", { class: "hmon" }, el("summary", {}, el("b", { text: `${+ym.slice(0, 4)}년 ${+ym.slice(5)}월` }), el("span", { text: sum(list) })), el("div", { class: "recs" }, ...list.map(row)));
-      d.open = hMonOpen.has(key) || (!hMonOpen.has(key + "-") && ym === first);
-      d.addEventListener("toggle", () => { hMonOpen.delete(key); hMonOpen.delete(key + "-"); hMonOpen.add(d.open ? key : key + "-"); });
-      return d; }) : [emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요")]),
-    ...(olderBusy && all.length ? [emptyS("더 지난 기록을 불러오는 중이에요…")] : []),
-    el("button", { type: "button", class: "more", text: `${H_LBL[k][0]}만 보기`, onclick: () => { hAll[k] = false; renderGrow(); } }));
+  for (const e of all) { const ym = ymOf(e.at); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(e); }
+  const back = el("button", { type: "button", class: "more", text: `${H_LBL[k][0]}만 보기`, onclick: () => { hAll[k] = false; monPickK = null; renderGrow(); } });
+  if (!all.length) { $(box).replaceChildren(emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "지난 기록이 없어요"), back); return; }
+  const keys = [...months.keys()].sort().reverse(), now = ymOf(new Date());
+  if (!monSel[k]) monSel[k] = keys[0];   // 처음엔 기록이 있는 가장 최근 달
+  const [nav, sel] = monthNav(k, monthRange(keys[keys.length - 1], keys[0] > now ? keys[0] : now), ym => months.has(ym) ? `${months.get(ym).length}개` : "");
+  const list = months.get(sel) || [];
+  $(box).replaceChildren(nav, list.length ? el("p", { class: "msum", text: sum(list) }) : null, el("div", { class: "recs" }, ...(list.length ? list.map(row) : [emptyS("이 달에는 기록이 없어요")])),
+    ...(olderBusy ? [emptyS("더 지난 기록을 불러오는 중이에요…")] : []), back);
 }
 function tempChart(list) {
   const box = $("#hTempChart");
@@ -4468,35 +4509,37 @@ function renderCareMonths() {
   const box = $("#careMonths"); if (!box) return;
   const sums = careDaySums(historyCare()), unloaded = fam && logsOn && !olderCare;
   const months = new Map();
-  for (const dk of Object.keys(sums).sort().reverse()) { const ym = dk.slice(1, 7); if (!months.has(ym)) months.set(ym, []); months.get(ym).push(dk); }
-  const first = months.keys().next().value, avg = (n, d) => { const v = Math.round(n / d * 10) / 10; return Number.isInteger(v) ? v : v.toFixed(1); };
-  box.replaceChildren(...[...months].map(([ym, days]) => {
-    const n = days.length, tot = days.reduce((a, dk) => { for (const [k, v] of Object.entries(sums[dk])) a[k] = (a[k] || 0) + v; return a; }, {});
-    const key = `rec-${ym}`, title = `${+ym.slice(0, 4)}년 ${+ym.slice(4)}월`;
-    const stat = (ic, k, main, sub) => el("div", { class: "mst" }, el("span", { class: "k", text: `${ic} ${k}` }), el("b", { text: main }), sub ? el("small", { text: sub }) : null);
-    const d = el("details", { class: "hmon cmon" },
-      el("summary", {}, el("b", { text: title }), el("span", { text: `${n}일 · 수유 하루 ${avg(tot.feed, n)}번` })),
-      el("div", { class: "mstats" },
-        stat("🍼", "수유", `하루 ${avg(tot.feed, n)}번`, `총 ${tot.feed}번${tot.ml ? ` · 하루 ${Math.round(tot.ml / n)}ml` : ""}`),
-        stat("🥛", "유축", `총 ${tot.pump}번`, tot.pml ? `총 ${tot.pml}ml` : null),
-        stat("💧", "소변", `하루 ${avg(tot.pee, n)}번`, `총 ${tot.pee}번`),
-        stat("💩", "대변", `하루 ${avg(tot.poop, n)}번`, `총 ${tot.poop}번`),
-        stat("😴", "잠", `하루 ${hrs(Math.round(tot.sleep / n))}`, null)),
-      el("div", { class: "mdays", role: "table", "aria-label": `${title} 날짜별 기록` },
-        el("div", { class: "mrow mh", role: "row" }, ...["날짜", "🍼", "🥛", "💧", "💩", "😴"].map(x => el("span", { role: "columnheader", text: x }))),
-        ...days.map(dk => { const o = sums[dk], dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`);
-          return el("button", { type: "button", class: "mrow", role: "row", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 기록 보기`,
-              onclick: () => { careDay = dt; careDelAsk = null; renderGrow(); $("#dayLabel")?.closest(".gcard")?.scrollIntoView({ block: "start", behavior: "smooth" }); } },
-            el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
-            el("span", {}, o.feed ? String(o.feed) : "·", o.ml ? el("small", { text: `${o.ml}ml` }) : null),
-            el("span", {}, o.pump ? String(o.pump) : "·", o.pml ? el("small", { text: `${o.pml}ml` }) : null),
-            el("span", { text: o.pee ? String(o.pee) : "·" }), el("span", { text: o.poop ? String(o.poop) : "·" }),
-            el("span", { text: o.sleep ? hrs(o.sleep).replace("시간", "h").replace(/ (\d+)분/, " $1m") : "·" })); })));
-    d.open = hMonOpen.has(key) || (!hMonOpen.has(key + "-") && ym === first);
-    d.addEventListener("toggle", () => { hMonOpen.delete(key); hMonOpen.delete(key + "-"); hMonOpen.add(d.open ? key : key + "-"); });
-    return d;
-  }), ...(!months.size ? [emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "아직 기록이 없어요")] : []),
-    ...(unloaded ? [el("button", { type: "button", class: "more", text: olderBusy ? "불러오는 중이에요…" : "이전 달 더 보기", disabled: olderBusy, onclick: () => loadOlderCare() })] : []));
+  for (const dk of Object.keys(sums).sort().reverse()) { const ym = `${dk.slice(1, 5)}-${dk.slice(5, 7)}`; if (!months.has(ym)) months.set(ym, []); months.get(ym).push(dk); }
+  const now = ymOf(new Date()), keys = [...months.keys()], oldest = keys.length ? keys[keys.length - 1] : now;
+  const avg = (n, d) => { const v = Math.round(n / d * 10) / 10; return Number.isInteger(v) ? v : v.toFixed(1); };
+  // 지난 달 기록은 처음 넘겨볼 때 한 번 불러와요.
+  const [nav, ym] = monthNav("rec", monthRange(oldest < now ? oldest : now, now), m => months.has(m) ? `${months.get(m).length}일` : "",
+    unloaded && !olderBusy ? () => loadOlderCare() : null);
+  const days = months.get(ym) || [], title = ymLabel(ym);
+  if (!days.length) {
+    box.replaceChildren(nav, emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "이 달에는 기록이 없어요"));
+    return;
+  }
+  const n = days.length, tot = days.reduce((a, dk) => { for (const [k, v] of Object.entries(sums[dk])) a[k] = (a[k] || 0) + v; return a; }, {});
+  const stat = (ic, k, main, sub) => el("div", { class: "mst" }, el("span", { class: "k", text: `${ic} ${k}` }), el("b", { text: main }), sub ? el("small", { text: sub }) : null);
+  box.replaceChildren(nav,
+    el("div", { class: "mstats" },
+      stat("🍼", "수유", `하루 ${avg(tot.feed, n)}번`, `총 ${tot.feed}번${tot.ml ? ` · 하루 ${Math.round(tot.ml / n)}ml` : ""}`),
+      stat("🥛", "유축", `총 ${tot.pump}번`, tot.pml ? `총 ${tot.pml}ml` : null),
+      stat("💧", "소변", `하루 ${avg(tot.pee, n)}번`, `총 ${tot.pee}번`),
+      stat("💩", "대변", `하루 ${avg(tot.poop, n)}번`, `총 ${tot.poop}번`),
+      stat("😴", "잠", `하루 ${hrs(Math.round(tot.sleep / n))}`, null)),
+    el("div", { class: "mdays", role: "table", "aria-label": `${title} 날짜별 기록` },
+      el("div", { class: "mrow mh", role: "row" }, ...["날짜", "🍼", "🥛", "💧", "💩", "😴"].map(x => el("span", { role: "columnheader", text: x }))),
+      ...days.map(dk => { const o = sums[dk], dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`);
+        return el("button", { type: "button", class: "mrow", role: "row", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 기록 보기`,
+            onclick: () => { careDay = dt; careDelAsk = null; renderGrow(); $("#dayLabel")?.closest(".gcard")?.scrollIntoView({ block: "start", behavior: "smooth" }); } },
+          el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
+          el("span", {}, o.feed ? String(o.feed) : "·", o.ml ? el("small", { text: `${o.ml}ml` }) : null),
+          el("span", {}, o.pump ? String(o.pump) : "·", o.pml ? el("small", { text: `${o.pml}ml` }) : null),
+          el("span", { text: o.pee ? String(o.pee) : "·" }), el("span", { text: o.poop ? String(o.poop) : "·" }),
+          el("span", { text: o.sleep ? hrs(o.sleep).replace("시간", "h").replace(/ (\d+)분/, " $1m") : "·" })); })),
+    ...(olderBusy ? [emptyS("지난 기록을 불러오는 중이에요…")] : []));
 }
 function careSummary(d) {
   const list = Object.values(care[dayKey(d)] || {});
