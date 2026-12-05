@@ -103,7 +103,7 @@ async function patch(H, sets, dels) {
   const push = Object.fromEntries(Object.entries(sets).map(([id, f]) => [id, { mapValue: { fields: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, S(v)])) } }]));
   await call(`${DOC_URL}?${q}&currentDocument.exists=true`, { method: "PATCH", headers: H, body: JSON.stringify({ fields: { events: { mapValue: { fields: { push: { mapValue: { fields: push } } } } } } }) });
 }
-const tally = { phones: 0, sent: 0, failed: 0, gone: 0, waited: 0 };
+const tally = { phones: 0, sent: 0, failed: 0, expired: 0, gone: 0, waited: 0 };
 // One look at the family doc: send to every phone whose time has come. Returns minutes until the next phone's time (within LOOKAHEAD) or null.
 async function once(first) {
   const auth = await signIn();
@@ -139,9 +139,15 @@ async function once(first) {
         await webpush.sendNotification({ endpoint: s.ep, keys: { p256dh: s.p, auth: s.a } }, JSON.stringify(msg), { vapidDetails: vapid, TTL: 6 * 3600, urgency: "high" });
         tally.sent++; console.log(`보냈어요: ${who} · 알림 ${msg.body.split("\n").length}줄`);
       } catch (e) {
-        tally.failed++;
-        console.log(`::warning::못 보냈어요: ${who} ${e.statusCode || ""} ${String(e.body || e.message).replace(/\s+/g, " ").slice(0, 160)}`);
-        if (e.statusCode === 404 || e.statusCode === 410) gone.push(id);   // 휴대폰이 알림을 끄거나 앱을 지웠어요
+        if (e.statusCode === 404 || e.statusCode === 410) {
+          // 휴대폰 쪽 알림 주소가 끝났어요 (크롬이 주소를 바꾸거나, 알림을 끄거나, 앱을 지웠을 때). 실패가 아니라 정리할 일이에요.
+          // 지우면 그 휴대폰이 앱을 열 때 새 주소로 다시 등록되고, 그날 못 받은 알림은 다음 실행에서 가요.
+          tally.expired++; gone.push(id);
+          console.log(`::warning::${who} 알림 주소가 만료됐어요. 이 휴대폰에서 앱을 한 번 열면 다시 연결돼요.`);
+        } else {
+          tally.failed++;
+          console.log(`::warning::못 보냈어요: ${who} ${e.statusCode || ""} ${String(e.body || e.message).replace(/\s+/g, " ").slice(0, 160)}`);
+        }
       }
     }
     if (gone.length && !DRY) await patch(H, {}, gone).then(() => { tally.gone += gone.length; console.log(`끝난 구독 ${gone.length}개를 지웠어요.`); }, e => console.log("끝난 구독을 못 지웠어요:", e.message));
@@ -161,8 +167,9 @@ async function main() {
     }
   } finally {
     // 기록 요약 (숫자만, 공개 기록이라 내용은 안 남겨요). 실행 목록의 주석으로도 보여요.
-    console.log(`::notice::휴대폰 ${tally.phones}대 · 보냄 ${tally.sent} · 실패 ${tally.failed} · 지운 구독 ${tally.gone} · 기다린 시간 ${tally.waited}분`);
+    console.log(`::notice::휴대폰 ${tally.phones}대 · 보냄 ${tally.sent} · 실패 ${tally.failed} · 만료 ${tally.expired} · 지운 구독 ${tally.gone} · 기다린 시간 ${tally.waited}분`);
   }
+  // 진짜 실패(알림 서버 오류 등)만 빨간 실패로. 만료된 주소 정리는 실패 메일을 보내지 않아요.
   if (!DRY && tally.failed && !tally.sent) process.exitCode = 1;
 }
 
