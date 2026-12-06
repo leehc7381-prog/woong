@@ -143,7 +143,9 @@ async function once(first) {
           // 휴대폰 쪽 알림 주소가 끝났어요 (크롬이 주소를 바꾸거나, 알림을 끄거나, 앱을 지웠을 때). 실패가 아니라 정리할 일이에요.
           // 지우면 그 휴대폰이 앱을 열 때 새 주소로 다시 등록되고, 그날 못 받은 알림은 다음 실행에서 가요.
           tally.expired++; gone.push(id);
-          console.log(`::warning::${who} 알림 주소가 만료됐어요. 이 휴대폰에서 앱을 한 번 열면 다시 연결돼요.`);
+          // 원인 찾기용 숫자만: 그 주소가 등록된 지 몇 시간 됐는지, 왜 새로 등록됐었는지 (내용·주소는 안 남겨요)
+          const age = s.at ? Math.round((Date.now() - +s.at) / 36e5) : "?";
+          console.log(`::warning::${who} 알림 주소가 만료됐어요 (등록 ${age}시간 뒤, ${String(s.why || "-").slice(0, 12)}). 이 휴대폰에서 앱을 한 번 열면 다시 연결돼요.`);
         } else {
           tally.failed++;
           console.log(`::warning::못 보냈어요: ${who} ${e.statusCode || ""} ${String(e.body || e.message).replace(/\s+/g, " ").slice(0, 160)}`);
