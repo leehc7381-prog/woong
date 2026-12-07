@@ -4397,15 +4397,23 @@ async function ensurePushKey() {
 // Subscribes (or re-subscribes when the key changed) and saves this phone's address on the family doc.
 async function pushSubscribe() {
   const reg = await navigator.serviceWorker.ready, key = await ensurePushKey(), want = b64u(pushAppKey(key));
-  let sub = await reg.pushManager.getSubscription();
-  if (sub && (!sub.options?.applicationServerKey || b64u(sub.options.applicationServerKey) !== want)) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  let sub = await reg.pushManager.getSubscription(), why = "";
+  // Why the address changed, kept on the record so the morning job's log can tell a browser rotation from our own re-subscribe:
+  // new = first time, key = our key changed, lost = the browser had no subscription any more, chg = the browser handed out a different address.
+  const lastEp = lsGet("yw.pushEp");
+  if (sub && (!sub.options?.applicationServerKey || b64u(sub.options.applicationServerKey) !== want)) { await sub.unsubscribe().catch(() => {}); sub = null; why = "key"; }
+  else if (!sub) why = lastEp ? "lost" : "new";
+  else if (lastEp && sub.endpoint !== lastEp) why = "chg";
   sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushAppKey(key) });
   const j = sub.toJSON(), id = pushId() || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const old = pushSubs[id], rec = { ...(old || {}), ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, dev: devName(), h: pushTime() };
   // Field by field, so the morning job's "sent" mark on the same phone is never overwritten.
-  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h)
-    await fam.update(Object.fromEntries(Object.entries({ ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() }).map(([k, v]) => [`events.push.${id}.${k}`, v])));
-  lsSet("yw.pushId", id); pushSubs[id] = rec;
+  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h) {
+    const f = { ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() };
+    if (!old || old.ep !== rec.ep) f.why = (why || (old ? "srv" : "gone")) + (navigator.standalone || matchMedia("(display-mode: standalone)").matches ? ":app" : ":tab");
+    await fam.update(Object.fromEntries(Object.entries(f).map(([k, v]) => [`events.push.${id}.${k}`, v])));
+  }
+  lsSet("yw.pushId", id); lsSet("yw.pushEp", rec.ep); pushSubs[id] = rec;
   // Same phone saved twice (its stored id was lost, e.g. site data cleared): drop the older copies so it gets one message, not two.
   const dup = Object.keys(pushSubs).filter(x => x !== id && pushSubs[x].ep === rec.ep);
   if (dup.length) { await fam.update(Object.fromEntries(dup.map(x => [`events.push.${x}`, firebase.firestore.FieldValue.delete()]))); dup.forEach(x => delete pushSubs[x]); }
