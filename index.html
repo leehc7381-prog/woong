@@ -730,6 +730,56 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 }
 /* iPhone zooms the page in when a text box under 16px gets focus; keep every typing box at 16px on touch screens. */
 @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), textarea, select { font-size: 16px !important; } }
+
+/* 광주 서구 지원사업 (seogu-support.json) */
+.sp-entry { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0; border-left: 4px solid var(--c-docs); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; color: var(--ink); }
+.sp-entry .ic { font-size: 1.5rem; flex: none; }
+.sp-entry b { display: block; font-size: .95rem; }
+.sp-entry small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+.sp-entry .go { margin-left: auto; color: var(--c-docs); font-weight: 700; flex: none; font-size: .85rem; }
+.sp-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin: 0 -2px; scrollbar-width: none; }
+.sp-tabs button { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 7px 12px; font-size: .84rem; }
+.sp-tabs button[aria-selected="true"] { background: var(--c-docs); border-color: var(--c-docs); color: #fff; font-weight: 700; }
+.sp-tabs button.mine { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.sp-tabs button.mine[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.sp-intro { margin: 0 0 10px; font-size: .8rem; color: var(--muted); line-height: 1.5; }
+.sp-h { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 8px; }
+.sp-h h3 { margin: 0; font-size: .95rem; }
+.sp-h small { color: var(--muted); font-size: .78rem; }
+.sp-h.yes h3 { color: var(--accent); }
+.sp-sec { margin: 4px 0 6px; font-size: .74rem; color: var(--muted); font-weight: 700; }
+.sp-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+.sp-card.yes { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.sp-card.no { opacity: .72; }
+.sp-card > summary { list-style: none; cursor: pointer; padding: 10px 12px; display: grid; gap: 3px; }
+.sp-card > summary::-webkit-details-marker { display: none; }
+.sp-card .tt { font-weight: 700; font-size: .9rem; line-height: 1.35; }
+.sp-card .tt .n { color: var(--c-docs); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.sp-card .br { color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sp-card .tg { display: flex; gap: 5px; flex-wrap: wrap; }
+.sp-card .tg span { font-size: .7rem; border-radius: 999px; padding: 1px 7px; background: var(--surface-2); color: var(--muted); }
+.sp-card .tg .due { background: var(--yolk-soft); color: var(--ink); font-weight: 700; }
+.sp-card .tg .late { background: none; border: 1px solid var(--danger); color: var(--danger); }
+.sp-body { padding: 0 12px 12px; display: grid; gap: 8px; }
+.sp-rows { margin: 0; display: grid; gap: 6px; }
+.sp-rows div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; font-size: .84rem; line-height: 1.5; }
+.sp-rows dt { color: var(--c-docs); font-weight: 700; font-size: .78rem; padding-top: 1px; word-break: keep-all; }
+.sp-rows dd { margin: 0; white-space: pre-line; }
+.sp-calls { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-calls a, .sp-calls span, .sp-link { font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; color: var(--ink); text-decoration: none; background: var(--surface-2); }
+.sp-calls a b { color: var(--accent); }
+.sp-mark { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sp-mark > span { font-size: .78rem; color: var(--muted); margin-right: 2px; }
+.sp-mark button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: .82rem; }
+.sp-mark button[aria-pressed="true"].y { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.sp-mark button[aria-pressed="true"].n { background: var(--muted); border-color: var(--muted); color: var(--surface); font-weight: 700; }
+.sp-todo { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: var(--yolk-soft); border-radius: 10px; padding: 8px 10px; font-size: .8rem; }
+.sp-todo small { display: block; color: var(--muted); font-size: .72rem; margin-top: 1px; }
+.sp-fold > summary { cursor: pointer; font-size: .85rem; color: var(--muted); padding: 10px 2px; }
+.sp-empty { font-size: .84rem; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 12px; line-height: 1.5; }
+.sp-site { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .84rem; }
+.sp-site a { font-weight: 700; color: var(--c-docs); }
+.sp-src { font-size: .74rem; color: var(--muted); margin-top: 14px; line-height: 1.5; }
 </style>
 <script>
 /* 화면 테마: 이 휴대폰에만 저장. yw.skin = 종이 (갱지·줄노트·모눈종이·메모지), yw.color = 색 ("" 원래색, "dark" 다크, 그 밖은 색 이름).
@@ -1284,6 +1334,8 @@ function renderList() {
   $("#listTitle").textContent = q ? "검색 결과" : fav ? "★ 즐겨찾기" : c ? (selSub ? `${c.name} · ${selSub}` : c.name)
     : selStage === cur ? "지금 영웅이에게 필요한 꿀팁" : selStage === "all" ? "모든 꿀팁" : `${st.name} 꿀팁 미리보기`;
   const box = $("#list"); box.replaceChildren();
+  const showSup = q ? SUP_RE.test(q) : c ? c.id === "docs" && !selSub : !fav && ["prenatal", "newborn", "all"].includes(selStage);
+  if (showSup) box.append(supEntry());
   if (!loaded) { $("#listSub").textContent = ""; box.append(emptyBox("꿀팁을 불러오는 중이에요", "잠시만 기다려 주세요.")); return; }
   const items = sortTips(tips.filter(t => {
     if (fav && !t.starred) return false;
@@ -2244,6 +2296,117 @@ function attach(seedIfEmpty) {
   }, () => { loaded = true; showBanner("꿀팁 목록에 연결하지 못했어요. 새로고침해 주세요."); render(); }));
 }
 
+// ---------- 광주 서구 출산·육아 지원사업 (seogu-support.json, from the 2026 leaflet) ----------
+// Each program can be marked 해당 (y) / 미해당 (n). Marks live in the family doc as growth.sup.{id}, so both phones see them.
+let supData = null, supLoading = null, supTab = "birth", supOpen = false;
+const SUP_RE = /서구|지원사업|지원금|수당|급여|바우처|축하금|산후|첫만남|유축기|난임|다자녀|보육료/;
+function loadSupport() {
+  if (supData) return Promise.resolve(supData);
+  if (!supLoading) supLoading = fetch("seogu-support.json?v=1", { cache: "no-cache" }).then(r => r.ok ? r.json() : Promise.reject()).then(d => (supData = d))
+    .catch(() => { supLoading = null; return null; });
+  return supLoading;
+}
+const supMark = id => (growth.sup || {})[id] || "";
+async function setSupMark(id, v) {
+  growth.sup = growth.sup || {};
+  if (v) growth.sup[id] = v; else delete growth.sup[id];
+  supRedraw();
+  try { if (fam) await fam.update({ [`growth.sup.${id}`]: v || firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
+  catch { showBanner("해당 표시를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+// 마감일 = 태어난 날(아직이면 예정일)부터 days일째.
+function supDue(days) { if (!days) return ""; const b = birth(); return ymd(new Date(b.getFullYear(), b.getMonth(), b.getDate() + days - 1)); }
+const supMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+function supEntry() {
+  const n = Object.values(growth.sup || {}).filter(v => v === "y").length;
+  return el("button", { type: "button", class: "sp-entry", onclick: openSupport },
+    el("span", { class: "ic", text: "📍" }),
+    el("span", {}, el("b", { text: "광주 서구 출산·육아 지원사업" }),
+      el("small", { text: n ? `우리 해당 ${n}개 · 임신·출산·양육·다자녀 2026년 안내` : "임신·출산·양육·다자녀 2026년 안내 · 해당 표시해 두기" })),
+    el("span", { class: "go", text: "열기 ›" }));
+}
+function supCard(it, open) {
+  const m = supMark(it.id), due = it.todo ? supDue(it.todo.days) : "", late = due && due < ymd(today0());
+  const telOf = t => t.replace(/[^0-9]/g, "");
+  const markBtn = (v, label) => el("button", { type: "button", class: v, "aria-pressed": String(m === v), text: label,
+    onclick: e => { e.preventDefault(); setSupMark(it.id, m === v ? "" : v); } });
+  let todoBox = null;
+  if (it.todo) {
+    const x = str(it.todo.x, 80) + (due ? ` (~${supMD(due)})` : "");
+    const b = el("button", { type: "button", class: "tohome" });
+    const paint = () => { const on = !!todoOpenId(x); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 ✓" : "＋할 일"; b.disabled = on; };
+    b.onclick = () => { if (!todoOpenId(x)) todoAdd(x, false, null, due || undefined); paint(); };
+    paint();
+    todoBox = el("div", { class: "sp-todo" },
+      el("span", {}, due ? `마감 ${supMD(due)}${birthDate ? "" : " (예정일 기준)"}` : "기한 없음 · 나중에 할 일로",
+        el("small", { text: it.todo.why || "홈 '할 일'에 넣어 두면 잊지 않아요." })), b);
+  }
+  return el("details", { class: "sp-card" + (m === "y" ? " yes" : m === "n" ? " no" : ""), open: open || null },
+    el("summary", {},
+      el("span", { class: "tt" }, el("span", { class: "n", text: String(it.no).padStart(2, "0") }), it.t),
+      it.brief ? el("span", { class: "br", text: it.brief }) : null,
+      el("span", { class: "tg" }, it._showStage ? el("span", { text: it._stage }) : null,
+        due ? el("span", { class: late ? "due late" : "due", text: late ? `기한 ${supMD(due)} 지남` : `마감 ${supMD(due)}` }) : null,
+        m === "y" ? el("span", { text: "✓ 해당" }) : m === "n" ? el("span", { text: "미해당" }) : null)),
+    el("div", { class: "sp-body" },
+      el("dl", { class: "sp-rows" }, (it.rows || []).map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))),
+      todoBox,
+      (it.call || []).length ? el("div", { class: "sp-calls" }, it.call.map(([n, t]) => t
+        ? el("a", { href: "tel:" + telOf(t) }, `${n ? n + " " : ""}`, el("b", { text: "☎ " + t }))
+        : el("span", { text: n }))) : null,
+      safeUrl(it.link) ? el("a", { class: "sp-link", href: safeUrl(it.link), target: "_blank", rel: "noopener noreferrer", text: "신청 홈페이지 열기 ↗" }) : null,
+      el("div", { class: "sp-mark" }, el("span", { text: "우리 집은" }), markBtn("y", "✓ 해당"), markBtn("n", "미해당"))));
+}
+function supRedraw() { if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
+function drawSupport() {
+  const box = $("#spBox"); if (!box || !supData) return;
+  const keepY = $("#sheet").scrollTop;
+  const openIds = new Set([...box.querySelectorAll("details.sp-card[open]")].map(d => d.dataset.id));
+  const stages = supData.stages || [];
+  const all = stages.flatMap(s => s.sections.flatMap(sec => sec.items.map(it => ({ ...it, _stage: s.name, _sec: sec.name }))));
+  const yes = all.filter(it => supMark(it.id) === "y");
+  const tabs = el("div", { class: "sp-tabs", role: "tablist" },
+    el("button", { type: "button", role: "tab", class: "mine", "aria-selected": String(supTab === "mine"), onclick: () => { supTab = "mine"; drawSupport(); $("#sheet").scrollTop = 0; } }, `✓ 우리 해당 ${yes.length}`),
+    stages.map(s => el("button", { type: "button", role: "tab", "aria-selected": String(supTab === s.id), onclick: () => { supTab = s.id; drawSupport(); $("#sheet").scrollTop = 0; } }, s.name)),
+    el("button", { type: "button", role: "tab", "aria-selected": String(supTab === "sites"), onclick: () => { supTab = "sites"; drawSupport(); } }, "정보 사이트"));
+  const card = it => { const c = supCard(it, openIds.has(it.id)); c.dataset.id = it.id; return c; };
+  const out = [tabs];
+  if (supTab === "mine") {
+    out.push(el("p", { class: "sp-intro", text: "‘해당’으로 표시한 것만 모았어요. 마감이 가까운 것부터 보여요." }));
+    if (!yes.length) out.push(el("div", { class: "sp-empty", text: "아직 ‘해당’으로 표시한 게 없어요. 출산·양육 탭에서 하나씩 열어 보고 아래 ‘✓ 해당’을 눌러 주세요. 아내 휴대폰에도 같이 보여요." }));
+    else out.push(...yes.sort((a, b) => (supDue(a.todo?.days) || "9999").localeCompare(supDue(b.todo?.days) || "9999")).map(it => card({ ...it, _showStage: true })));
+  } else if (supTab === "sites") {
+    out.push(...(supData.sites || []).map(x => el("div", { class: "sp-site" },
+      safeUrl(x.url) ? el("a", { href: safeUrl(x.url), target: "_blank", rel: "noopener noreferrer", text: x.name + " ↗" }) : el("b", { text: x.name }),
+      el("span", { text: x.desc }))));
+  } else {
+    const st = stages.find(s => s.id === supTab) || stages[0];
+    const items = all.filter(it => it._stage === st.name);
+    const y = items.filter(it => supMark(it.id) === "y"), u = items.filter(it => !supMark(it.id)), n = items.filter(it => supMark(it.id) === "n");
+    if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: "영웅이 태어나면 바로 챙길 것들이에요. 부모급여·아동수당은 전단지 ‘양육’ 쪽에 있어요." }));
+    if (y.length) out.push(el("div", { class: "sp-h yes" }, el("h3", { text: "✓ 우리 해당" }), el("small", { text: `${y.length}개` })), ...y.map(card));
+    if (u.length) {
+      out.push(el("div", { class: "sp-h" }, el("h3", { text: y.length || n.length ? "아직 안 정함" : "전체" }), el("small", { text: `${u.length}개 · 열어서 해당/미해당 표시` })));
+      let sec = null;
+      for (const it of u) { if (it._sec !== sec) { sec = it._sec; out.push(el("div", { class: "sp-sec", text: sec })); } out.push(card(it)); }
+    }
+    if (n.length) out.push(el("details", { class: "sp-fold" }, el("summary", { text: `미해당 ${n.length}개 보기` }), ...n.map(card)));
+  }
+  out.push(el("p", { class: "sp-src", text: `출처: ${supData.source}. ${supData.sourceNote} 문의: ${supData.office}` }));
+  box.replaceChildren(...out);
+  $("#sheet").scrollTop = keepY;
+}
+async function openSupport() {
+  const box = el("div", { id: "spBox" }, el("div", { class: "sp-empty", text: "불러오는 중이에요…" }));
+  openSheet("광주 서구 출산·육아 지원사업", box);
+  supOpen = true; sheetOnClose = () => { supOpen = false; };
+  const d = await loadSupport();
+  if (!supOpen) return;
+  if (!d) { box.replaceChildren(el("div", { class: "sp-empty", text: "불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요." })); return; }
+  if (supTab === "birth" && Object.values(growth.sup || {}).includes("y")) supTab = "mine";
+  drawSupport();
+}
+
 // ---------- Auto-collected tips (tips-feed.json, curated by Claude with sources) ----------
 function normTip(t) {
   let cat = OLD_CAT[t.category] || t.category;
@@ -2552,19 +2715,20 @@ const GROW_SRCS = {
   cdc: ["미국 CDC · 발달 이정표 (Learn the Signs. Act Early.)", "https://www.cdc.gov/act-early/milestones/index.html"],
 };
 const CHECKUPS = [[0.5, 1.2, "1차 영유아검진 (생후 14~35일)"], [4, 6, "2차 영유아검진 (생후 4~6개월)"], [9, 12, "3차 영유아검진 (생후 9~12개월)"], [18, 24, "4차 영유아검진 (생후 18~24개월)"], [30, 36, "5차 영유아검진 (생후 30~36개월)"]];
-let growth = { done: {}, meds: {} }, msBand = null;
+let growth = { done: {}, meds: {}, sup: {} }, msBand = null;
 
 function readGrowth(x) {
   const g = x && typeof x === "object" ? x : {};
   const done = {}; for (const [id, v] of Object.entries(g.done || {})) if (typeof v === "string") done[id] = v.slice(0, 10);
   const meds = {}; for (const [id, m] of Object.entries(g.meds && typeof g.meds === "object" ? g.meds : {})) { const r = readMedP(m); if (/^m[a-z0-9]{4,20}$/.test(id) && r) meds[id] = r; }
-  return { done, meds };
+  const sup = {}; for (const [id, v] of Object.entries(g.sup && typeof g.sup === "object" ? g.sup : {})) if (/^[a-z][0-9]{2}$/.test(id) && (v === "y" || v === "n")) sup[id] = v;
+  return { done, meds, sup };
 }
 async function saveGrowth() {
   try { if (fam) await fam.update({ "growth.done": growth.done }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); }
+function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
 function bandFor(months) { let b = MILESTONES[0]; for (const x of MILESTONES) if (months >= x.m - 0.5) b = x; return b; }
 
 // ---------- Daily care log (family doc field care.{dYYYYMMDD}.{id}) ----------
