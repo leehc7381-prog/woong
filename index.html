@@ -1729,7 +1729,7 @@ function openDetail(id) {
       return el("div", { class: "crow" },
         el("label", { class: "check" + (it.done ? " done" : ""), for: `ck-${id}-${i}` }, cb, el("span", { text: it.text })),
         it.done ? null : homeTodoBtn(it.text, id));
-    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '나중에 할 일'에 들어가요." }));
+    }), el("p", { class: "hint", text: "＋홈을 누르면 홈 화면 '나중에 할 일'에 들어가요. 한 번 더 누르면 빠져요." }));
   };
   drawChecks(t.checklist || []);
 
@@ -2352,8 +2352,8 @@ function supCard(it, open) {
   if (it.todo && !done) {
     const x = supTodoText(it);
     const b = el("button", { type: "button", class: "tohome" });
-    const paint = () => { const on = !!todoOpenId(x); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 ✓" : "＋할 일"; b.disabled = on; };
-    b.onclick = () => { if (!todoOpenId(x)) todoAdd(x, false, null, due || undefined); paint(); };
+    const paint = () => { const on = !!todoOpenId(x); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 · 빼기" : "＋할 일"; };
+    b.onclick = () => { const id = todoOpenId(x); if (id) todoDel(id); else todoAdd(x, false, null, due || undefined); paint(); };
     paint();
     todoBox = el("div", { class: "sp-todo" },
       el("span", {}, due ? `마감 ${supMD(due)}${birthDate ? "" : " (예정일 기준)"}` : "기한 없음 · 나중에 할 일로",
@@ -4366,12 +4366,13 @@ function homeTodoBtn(text, tipId) {
   const paint = () => {
     const on = !!todoOpenId(text);
     b.className = "tohome" + (on ? " on" : "");
-    b.textContent = on ? "홈에 있음 ✓" : "＋홈";
-    b.disabled = on;
-    b.setAttribute("aria-label", on ? `${text}: 이미 홈 할 일에 있어요` : `${text}: 홈 할 일에 넣기`);
+    b.textContent = on ? "홈에 있음 · 빼기" : "＋홈";
+    b.setAttribute("aria-label", on ? `${text}: 홈 할 일에서 빼기` : `${text}: 홈 할 일에 넣기`);
   };
+  // A second tap takes it off the home list again (only while it is still open there).
   b.onclick = () => {
-    if (!todoOpenId(text)) todoAdd(text, false, tipId);
+    const id = todoOpenId(text);
+    if (id) todoDel(id); else todoAdd(text, false, tipId);
     paint();
   };
   paint(); return b;
