@@ -40,8 +40,24 @@ globalThis.WOONG = (() => {
     ["dtap5", "dtap", 5, [48, 0], [84, 0], "n", "만 4~6세"], ["ipv4", "ipv", 4, [48, 0], [84, 0], "n", "만 4~6세"], ["mmr2", "mmr", 2, [48, 0], [84, 0], "n", "만 4~6세"],
     ["je4", "je", 4, [72, 0], [84, 0], "c", "불활성화 백신만, 만 6세. 생백신으로 맞았으면 '해당 없음'을 눌러 주세요."],
   ];
-  // 영유아검진 [id, months, days, title, note]
-  const CHECK_EV = [["c1", 0, 14, "1차 영유아검진", "생후 14~35일"], ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월"], ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월"], ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월"]];
+  // 영유아검진·구강검진 [id, 시작 [months, days], title, note, 끝 [months, days], 예약 팁]. 국민건강보험공단 영유아 건강검진 (8번 + 구강 4번)
+  const CHECK_EV = [
+    ["c1", 0, 14, "1차 영유아검진", "생후 14~35일", [0, 35], "태어나고 2주 뒤부터라 퇴원하면 바로 예약해요."],
+    ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월", [7, -1], "6개월 접종 날 같이 받으면 한 번에 끝나요."],
+    ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월", [13, -1], ""],
+    ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월", [25, -1], "구강검진 1차(치과)도 같이 잡아요."],
+    ["o1", 18, 0, "구강검진 1차", "생후 18~29개월 · 치과", [30, -1], "검진 기관으로 등록된 치과에서 받아요."],
+    ["c5", 30, 0, "5차 영유아검진", "생후 30~36개월", [37, -1], "구강검진 2차(치과)도 같이 잡아요."],
+    ["o2", 30, 0, "구강검진 2차", "생후 30~41개월 · 치과", [42, -1], "검진 기관으로 등록된 치과에서 받아요."],
+    ["c6", 42, 0, "6차 영유아검진", "생후 42~48개월", [49, -1], "구강검진 3차(치과)도 같이 잡아요."],
+    ["o3", 42, 0, "구강검진 3차", "생후 42~53개월 · 치과", [54, -1], "검진 기관으로 등록된 치과에서 받아요."],
+    ["c7", 54, 0, "7차 영유아검진", "생후 54~60개월", [61, -1], "구강검진 4차(치과)도 같이 잡아요."],
+    ["o4", 54, 0, "구강검진 4차", "생후 54~65개월 · 치과", [66, -1], "검진 기관으로 등록된 치과에서 받아요."],
+    ["c8", 66, 0, "8차 영유아검진", "생후 66~71개월", [72, -1], "마지막 영유아검진이에요."],
+  ];
+  // 검진·접종 '예약하기' 할 일: 시작하는 날 4주(28일) 전부터 홈에 떠요. 태어나기 전에는 안 떠요 (1차 검진·BCG 는 태어나자마자).
+  // 예약했으면 vax.bk_<id> = 예약 체크한 날. 검진을 받았거나(vax.<id>) 접종을 다 맞았거나 기간이 지나면 사라져요.
+  const BOOK_LEAD = 28;
 
   // 광주 서구 지원사업 중 신청 기한이 있는 것 [태어난 날부터 며칠째까지, 알림에 쓸 이름]. seogu-support.json 의 todo.days 와 같아야 해요 (test-digest 가 확인).
   // 가족이 '해당'으로 표시하고 아직 '신청 완료'를 안 한 것만, 마감 7일 전부터 아침 알림에 나와요.
@@ -69,6 +85,37 @@ globalThis.WOONG = (() => {
     if (sh.off === true) return null;
     const o = str(obj(sh.o)["d" + ds.replace(/-/g, "")], 8);
     return o || SHIFT_CYCLE[((dayDiff(ds, ymdOk(sh.a) ? sh.a : SHIFT_ANCHOR) % 4) + 4) % 4];
+  }
+
+  // birth = 생일(없으면 예정일), vax = 가족 문서 vax. [{ id: "bk_c2", kind: chk|vac, title, sub, tip, d: 시작일, end: 마지막 날, booked }]
+  function bookings(birth, vax, today) {
+    vax = obj(vax);
+    if (!ymdOk(birth) || today < birth) return [];
+    const out = [];
+    const add = (key, kind, title, sub, tip, d, end, done) => {
+      const from = addMD(d, 0, -BOOK_LEAD);
+      if (done || today > end || today < (from > birth ? from : birth)) return;
+      const bk = vax["bk_" + key];
+      out.push({ id: "bk_" + key, kind, title, sub, tip, d, end, booked: ymdOk(bk) ? bk : "" });
+    };
+    for (const [id, m, d, title, note, to, tip] of CHECK_EV)
+      add(id, "chk", title, note, tip, addMD(birth, m, d), addMD(birth, ...to), ymdOk(vax[id]));
+    // 접종은 같은 날 맞는 것끼리 한 번에 (캘린더와 같은 묶음). B형간염 1차는 분만한 병원에서 맞아서 빼요.
+    const g = {};
+    for (const [id, v, n, from, to, kind, , calDay] of VDOSES) {
+      if (kind === "o" || id === "hepb1" || vax[id] === "skip") continue;
+      const day = calDay || from, x = g[day.join(".")] ||= { day, ids: [], byN: {}, end: "" }, end = addMD(birth, ...to);
+      x.ids.push(id); (x.byN[n] ||= []).push(VAC[v][0]);
+      if (!x.end || end < x.end) x.end = end;
+    }
+    for (const x of Object.values(g)) {
+      const [m, dd] = x.day, names = Object.entries(x.byN).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ");
+      const label = m && !dd ? (m < 36 ? `${m}개월` : `만 ${Math.floor(m / 12)}세`) : names;
+      const tip = x.ids.includes("bcg1") ? "피내용 BCG(무료)는 맞히는 곳이 적어요. 소아과나 보건소에 맞힐 수 있는지 먼저 물어보고 예약해요."
+        : x.ids.length > 2 ? "한 번에 여러 대를 맞아서 오래 걸려요. 예약해 두면 덜 기다려요." : "";
+      add(x.ids[0], "vac", `${label} 접종`, names, tip, addMD(birth, m, dd), x.end, x.ids.every(id => ymdOk(vax[id]) || vax[id] === "skip"));
+    }
+    return out.sort((a, b) => a.d.localeCompare(b.d) || (a.kind === b.kind ? 0 : a.kind === "chk" ? -1 : 1));
   }
 
   // 알림 한 장. doc 은 가족 문서 모양 그대로 ({ events: { <일정>, shift, todo }, vax, birthDate }).
@@ -100,6 +147,10 @@ globalThis.WOONG = (() => {
       cal.push({ s: "💉 " + Object.entries(left).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ") + est });
     for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id])) cal.push({ s: `🩺 ${title}${est}` });
 
+    // 검진·접종 예약하기 (4주 전부터, 예약 체크 전까지) 한 줄로
+    const bks = bookings(birth, vax, today).filter(b => !b.booked);
+    if (bks.length) cal.push({ s: `📞 예약하기: ${bks.map(b => b.title).join(", ")}${est}` });
+
     // 지원사업 신청 마감 (해당 표시, 신청 완료 전, 마감 7일 안). 그날 날짜가 붙은 홈 할 일로 이미 나오는 건 빼요.
     const g = obj(doc.growth), sup = obj(g.sup), supDone = obj(g.supDone);
     const supLines = [];
@@ -130,5 +181,5 @@ globalThis.WOONG = (() => {
     };
   }
 
-  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff };
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff };
 })();
