@@ -25,7 +25,7 @@ t("앱과 알림 작업이 같은 계산을 써요", () => {
 });
 
 t("표가 다 있어요", () => {
-  assert.ok(W.VDOSES.length >= 30); assert.equal(W.CHECK_EV.length, 4);
+  assert.ok(W.VDOSES.length >= 30); assert.equal(W.CHECK_EV.filter(c => c[0][0] === "c").length, 8); assert.equal(W.CHECK_EV.filter(c => c[0][0] === "o").length, 4);
   for (const d of W.VDOSES) assert.ok(W.VAC[d[1]], `VAC 에 ${d[1]} 없음`);
 });
 
@@ -72,8 +72,26 @@ t("접종·검진 날", () => {
 });
 t("많으면 7줄까지", () => {
   const todo = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`t${i}`, { x: `일 ${i}`, d: "2027-01-05", at: i }]));
-  const b = W.digest({ birthDate: "2026-12-10", events: { shift: { off: true }, todo } }, "2027-01-05").body.split("\n");
+  const b = W.digest({ birthDate: "2026-12-10", vax: { bk_c1: "2026-12-11", bk_bcg1: "2026-12-11", bk_hepb2: "2026-12-11" }, events: { shift: { off: true }, todo } }, "2027-01-05").body.split("\n");
   assert.equal(b.length, 8); assert.equal(b[7], "…그리고 3개 더");
+});
+
+t("검진·접종 예약하기: 4주 전부터, 태어난 뒤에만", () => {
+  const ids = (vax, day, birth = "2026-12-15") => W.bookings(birth, vax, day).filter(b => !b.booked).map(b => b.id).join(",");
+  assert.equal(ids({}, "2026-12-14"), "");                              // 태어나기 전엔 없어요
+  assert.equal(ids({}, "2026-12-15"), "bk_bcg1,bk_c1");                  // 1차 검진·BCG 는 태어나자마자
+  assert.equal(ids({}, "2026-12-18"), "bk_bcg1,bk_c1,bk_hepb2");         // 1개월 접종(1/15) 28일 전
+  assert.equal(ids({ bk_bcg1: "2026-12-16", c1: "2027-01-02" }, "2027-01-03"), "bk_hepb2");
+  assert.equal(ids({ hepb2: "2027-01-15" }, "2027-01-20"), "bk_dtap1");   // 다 맞으면 사라지고, 2개월 접종(2/15)은 1/18부터
+  assert.equal(ids({ bk_dtap1: "x" }, "2027-03-17"), "");                // 2차 검진(4/15) 은 3/18부터
+  assert.equal(ids({ bk_dtap1: "2027-01-20" }, "2027-03-18"), "bk_c2,bk_dtap2");
+  assert.equal(ids({}, "2028-05-18", "2026-12-15").split(",").filter(x => /bk_[co]/.test(x)).join(","), "bk_c4,bk_o1"); // 4차 + 구강 1차
+  assert.equal(ids({}, "2026-12-29", "2026-12-25"), "bk_bcg1,bk_c1,bk_hepb2"); // 생일을 바꾸면 같이 옮겨져요
+  const one = W.bookings("2026-12-15", {}, "2027-03-20").find(b => b.id === "bk_c2");
+  assert.equal(one.d, "2027-04-15"); assert.equal(one.end, "2027-07-14");
+  assert.match(W.digest({ birthDate: "2026-12-15", events: { shift: { off: true } } }, "2026-12-16").body, /^📞 예약하기: BCG 접종, 1차 영유아검진$/m);
+  assert.match(W.digest({ events: { shift: { off: true } } }, "2026-12-16").body, /📞 예약하기: .*\(예정일 기준\)/);
+  assert.doesNotMatch(W.digest({ birthDate: "2026-12-15", vax: { bk_bcg1: "2026-12-15", bk_c1: "2026-12-15" } }, "2026-12-16").body, /📞/);
 });
 
 process.env.WOONG_FAMILY = "yw-test-0000-0000";
