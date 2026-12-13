@@ -5335,12 +5335,12 @@ function localCommand(s) {
   // 예방접종: "BCG 맞았어", "B형간염 2차 맞음", "2개월 접종 맞았어"
   if (!ask && /맞았|맞음|맞고\s*왔|접종\s*(했|함|완료)/.test(rest)) {
     const VK = [["bcg", /BCG|결핵/i], ["hepa", /A형\s*간염/], ["hepb", /B형\s*간염|HepB/i], ["dtap", /DTaP|디티|디프테리아|파상풍|백일해/i], ["ipv", /폴리오|소아마비|IPV/i], ["hib", /Hib|뇌수막염/i],
-      ["pcv", /폐렴구균|프리베나|PCV/i], ["rv", /로타/], ["flu", /독감|인플루엔자/], ["mmr", /MMR|홍역/i], ["var", /수두/], ["je", /일본뇌염/], ["men", /수막구균|멘비오/]];
+      ["pcv", /폐렴구균|프리베나|PCV/i], ["rv", /로타/], ["flu", /독감|인플루엔자/], ["mmr", /MMR|홍역/i], ["var", /수두/], ["je", /일본뇌염/], ["men", /수막구균|멘비오/], ["rsv", /RSV|베이포투스|엔플론시아|항체\s*주사/i]];
     const nn = rest.match(/(\d)\s*차/), mo = rest.match(/(\d{1,2})\s*개월\s*(?:접종|예방접종|주사)/);
     let ids = [];
     const open = x => !ymdOk(vaxDone[x.id]) && vaxDone[x.id] !== "skip" && vDate(x.from) <= now;   // only doses whose time has come
     for (const [v, re] of VK) if (re.test(rest)) { const d = VDOSES.find(x => x.v === v && (nn ? x.n === +nn[1] && vDate(x.from) <= now : open(x))); if (d) ids.push(d.id); }
-    if (!ids.length && mo) ids = VDOSES.filter(x => x.kind === "n" && x.from[0] === +mo[1] && !x.from[1] && open(x)).map(x => x.id);
+    if (!ids.length && mo) ids = VDOSES.filter(x => (x.kind === "n" || x.id === "hepb2") && x.from[0] === +mo[1] && !x.from[1] && open(x)).map(x => x.id);
     if (!ids.length) return { reply: `아직 맞을 때가 안 됐거나 이미 체크된 접종이에요.${birthDate ? "" : " 지금은 예정일 기준이라, 태어났으면 설정에서 생일을 먼저 넣어 주세요."} 건강 → 예방접종에서 확인할 수 있어요.` };
     if (ids.length) acts.push({ type: "vax", ids, date: today });
   }
