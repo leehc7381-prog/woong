@@ -779,6 +779,13 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 .sp-empty { font-size: .84rem; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 12px; line-height: 1.5; }
 .sp-site { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .84rem; }
 .sp-site a { font-weight: 700; color: var(--c-docs); }
+.sp-ckw { display: inline-flex; vertical-align: -3px; margin-right: 6px; padding: 2px; }
+.sp-ck { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.sp-card.done .nm { text-decoration: line-through; text-decoration-color: var(--muted); color: var(--muted); }
+.sp-card .tg .fin { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.sp-srcs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .76rem; }
+.sp-srcs span { color: var(--muted); }
+.sp-srcs a { color: var(--c-docs); }
 .sp-src { font-size: .74rem; color: var(--muted); margin-top: 14px; line-height: 1.5; }
 </style>
 <script>
@@ -2314,6 +2321,17 @@ async function setSupMark(id, v) {
   try { if (fam) await fam.update({ [`growth.sup.${id}`]: v || firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("해당 표시를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
+// 신청 완료 체크: growth.supDone.{id} = 체크한 날. Its home to-do (same text) is ticked too.
+const supIsDone = id => !!(growth.supDone || {})[id];
+async function setSupDone(it, on) {
+  growth.supDone = growth.supDone || {};
+  if (on) growth.supDone[it.id] = ymd(today0()); else delete growth.supDone[it.id];
+  if (on && it.todo) { const tid = todoOpenId(supTodoText(it)); if (tid) todoSet(tid, { done: true }); }
+  supRedraw();
+  try { if (fam) await fam.update({ [`growth.supDone.${it.id}`]: on ? growth.supDone[it.id] : firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
+  catch { showBanner("신청 완료 표시를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+const supTodoText = it => { const due = supDue(it.todo?.days); return str(it.todo?.x, 80) + (due ? ` (~${supMD(due)})` : ""); };
 // 마감일 = 태어난 날(아직이면 예정일)부터 days일째.
 function supDue(days) { if (!days) return ""; const b = birth(); return ymd(new Date(b.getFullYear(), b.getMonth(), b.getDate() + days - 1)); }
 const supMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -2326,13 +2344,13 @@ function supEntry() {
     el("span", { class: "go", text: "열기 ›" }));
 }
 function supCard(it, open) {
-  const m = supMark(it.id), due = it.todo ? supDue(it.todo.days) : "", late = due && due < ymd(today0());
+  const m = supMark(it.id), done = supIsDone(it.id), due = it.todo ? supDue(it.todo.days) : "", late = !done && due && due < ymd(today0());
   const telOf = t => t.replace(/[^0-9]/g, "");
   const markBtn = (v, label) => el("button", { type: "button", class: v, "aria-pressed": String(m === v), text: label,
     onclick: e => { e.preventDefault(); setSupMark(it.id, m === v ? "" : v); } });
   let todoBox = null;
-  if (it.todo) {
-    const x = str(it.todo.x, 80) + (due ? ` (~${supMD(due)})` : "");
+  if (it.todo && !done) {
+    const x = supTodoText(it);
     const b = el("button", { type: "button", class: "tohome" });
     const paint = () => { const on = !!todoOpenId(x); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 ✓" : "＋할 일"; b.disabled = on; };
     b.onclick = () => { if (!todoOpenId(x)) todoAdd(x, false, null, due || undefined); paint(); };
@@ -2341,12 +2359,15 @@ function supCard(it, open) {
       el("span", {}, due ? `마감 ${supMD(due)}${birthDate ? "" : " (예정일 기준)"}` : "기한 없음 · 나중에 할 일로",
         el("small", { text: it.todo.why || "홈 '할 일'에 넣어 두면 잊지 않아요." })), b);
   }
-  return el("details", { class: "sp-card" + (m === "y" ? " yes" : m === "n" ? " no" : ""), open: open || null },
+  const ck = el("input", { type: "checkbox", class: "sp-ck", checked: done || null, "aria-label": `${it.t} 신청 완료` });
+  ck.addEventListener("click", e => e.stopPropagation());
+  ck.addEventListener("change", () => setSupDone(it, ck.checked));
+  return el("details", { class: "sp-card" + (m === "y" ? " yes" : m === "n" ? " no" : "") + (done ? " done" : ""), open: open || null },
     el("summary", {},
-      el("span", { class: "tt" }, el("span", { class: "n", text: String(it.no).padStart(2, "0") }), it.t),
+      el("span", { class: "tt" }, el("label", { class: "sp-ckw", onclick: e => e.stopPropagation() }, ck), el("span", { class: "n", text: String(it.no).padStart(2, "0") }), el("span", { class: "nm", text: it.t })),
       it.brief ? el("span", { class: "br", text: it.brief }) : null,
-      el("span", { class: "tg" }, it._showStage ? el("span", { text: it._stage }) : null,
-        due ? el("span", { class: late ? "due late" : "due", text: late ? `기한 ${supMD(due)} 지남` : `마감 ${supMD(due)}` }) : null,
+      el("span", { class: "tg" },
+        done ? el("span", { class: "fin", text: `✓ 신청 완료 ${supMD(growth.supDone[it.id])}` }) : due ? el("span", { class: late ? "due late" : "due", text: late ? `기한 ${supMD(due)} 지남` : `마감 ${supMD(due)}` }) : null,
         m === "y" ? el("span", { text: "✓ 해당" }) : m === "n" ? el("span", { text: "미해당" }) : null)),
     el("div", { class: "sp-body" },
       el("dl", { class: "sp-rows" }, (it.rows || []).map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))),
@@ -2354,6 +2375,8 @@ function supCard(it, open) {
       (it.call || []).length ? el("div", { class: "sp-calls" }, it.call.map(([n, t]) => t
         ? el("a", { href: "tel:" + telOf(t) }, `${n ? n + " " : ""}`, el("b", { text: "☎ " + t }))
         : el("span", { text: n }))) : null,
+      (it.src || []).some(([, u]) => safeUrl(u)) ? el("div", { class: "sp-srcs" }, el("span", { text: "더 보기" }),
+        it.src.filter(([, u]) => safeUrl(u)).map(([n, u]) => el("a", { href: safeUrl(u), target: "_blank", rel: "noopener noreferrer", text: n + " ↗" }))) : null,
       safeUrl(it.link) ? el("a", { class: "sp-link", href: safeUrl(it.link), target: "_blank", rel: "noopener noreferrer", text: "신청 홈페이지 열기 ↗" }) : null,
       el("div", { class: "sp-mark" }, el("span", { text: "우리 집은" }), markBtn("y", "✓ 해당"), markBtn("n", "미해당"))));
 }
@@ -2372,9 +2395,14 @@ function drawSupport() {
   const card = it => { const c = supCard(it, openIds.has(it.id)); c.dataset.id = it.id; return c; };
   const out = [tabs];
   if (supTab === "mine") {
-    out.push(el("p", { class: "sp-intro", text: "‘해당’으로 표시한 것만 모았어요. 마감이 가까운 것부터 보여요." }));
+    out.push(el("p", { class: "sp-intro", text: "‘해당’으로 표시한 것만 단계별로 모았어요. 마감이 가까운 것부터, 신청 완료한 건 아래로 내려가요. 출산·양육 탭에도 그대로 남아 있어요." }));
     if (!yes.length) out.push(el("div", { class: "sp-empty", text: "아직 ‘해당’으로 표시한 게 없어요. 출산·양육 탭에서 하나씩 열어 보고 아래 ‘✓ 해당’을 눌러 주세요. 아내 휴대폰에도 같이 보여요." }));
-    else out.push(...yes.sort((a, b) => (supDue(a.todo?.days) || "9999").localeCompare(supDue(b.todo?.days) || "9999")).map(it => card({ ...it, _showStage: true })));
+    else for (const s of stages) {
+      const g = yes.filter(it => it._stage === s.name).sort((a, b) => supIsDone(a.id) - supIsDone(b.id) || (supDue(a.todo?.days) || "9999").localeCompare(supDue(b.todo?.days) || "9999"));
+      if (!g.length) continue;
+      const nd = g.filter(it => supIsDone(it.id)).length;
+      out.push(el("div", { class: "sp-h yes" }, el("h3", { text: s.name }), el("small", { text: `${g.length}개${nd ? ` · 신청 완료 ${nd}` : ""}` })), ...g.map(card));
+    }
   } else if (supTab === "sites") {
     out.push(...(supData.sites || []).map(x => el("div", { class: "sp-site" },
       safeUrl(x.url) ? el("a", { href: safeUrl(x.url), target: "_blank", rel: "noopener noreferrer", text: x.name + " ↗" }) : el("b", { text: x.name }),
@@ -2382,15 +2410,11 @@ function drawSupport() {
   } else {
     const st = stages.find(s => s.id === supTab) || stages[0];
     const items = all.filter(it => it._stage === st.name);
-    const y = items.filter(it => supMark(it.id) === "y"), u = items.filter(it => !supMark(it.id)), n = items.filter(it => supMark(it.id) === "n");
+    const ny = items.filter(it => supMark(it.id) === "y").length, nn = items.filter(it => supMark(it.id) === "n").length, nd = items.filter(it => supIsDone(it.id)).length;
     if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: "영웅이 태어나면 바로 챙길 것들이에요. 부모급여·아동수당은 전단지 ‘양육’ 쪽에 있어요." }));
-    if (y.length) out.push(el("div", { class: "sp-h yes" }, el("h3", { text: "✓ 우리 해당" }), el("small", { text: `${y.length}개` })), ...y.map(card));
-    if (u.length) {
-      out.push(el("div", { class: "sp-h" }, el("h3", { text: y.length || n.length ? "아직 안 정함" : "전체" }), el("small", { text: `${u.length}개 · 열어서 해당/미해당 표시` })));
-      let sec = null;
-      for (const it of u) { if (it._sec !== sec) { sec = it._sec; out.push(el("div", { class: "sp-sec", text: sec })); } out.push(card(it)); }
-    }
-    if (n.length) out.push(el("details", { class: "sp-fold" }, el("summary", { text: `미해당 ${n.length}개 보기` }), ...n.map(card)));
+    out.push(el("p", { class: "sp-intro", text: `${items.length}개 · 해당 ${ny} · 미해당 ${nn} · 신청 완료 ${nd}. 눌러서 열고 ‘해당/미해당’을 고르면 ‘✓ 우리 해당’ 탭에도 모여요. 왼쪽 네모는 신청을 마쳤을 때 체크해요.` }));
+    let sec = null;
+    for (const it of items) { if (it._sec !== sec) { sec = it._sec; out.push(el("div", { class: "sp-h" }, el("h3", { text: sec }))); } out.push(card(it)); }
   }
   out.push(el("p", { class: "sp-src", text: `출처: ${supData.source}. ${supData.sourceNote} 문의: ${supData.office}` }));
   box.replaceChildren(...out);
@@ -2439,6 +2463,8 @@ async function syncFeed() {
     if (!r.ok) return;
     const feed = await r.json();
     const known = Object.fromEntries(allTips.map(t => [t.id, t]));
+    // Tips taken out of the feed (e.g. now covered by the 광주 서구 지원사업 sheet) are hidden once. Only auto/example tips, never the family's own.
+    for (const rid of arr(feed.retired)) { const cur = known[rid]; if (cur && !cur.hidden && (cur.auto || cur.example)) await tipsCol.doc(rid).update({ hidden: true }); }
     for (const f of Array.isArray(feed.tips) ? feed.tips : []) {
       if (!f || !/^[a-z0-9-]{3,60}$/.test(f.id || "")) continue;
       const id = "auto-" + f.id, cur = known[id], rev = Number(f.rev) || 1;
@@ -2715,14 +2741,15 @@ const GROW_SRCS = {
   cdc: ["미국 CDC · 발달 이정표 (Learn the Signs. Act Early.)", "https://www.cdc.gov/act-early/milestones/index.html"],
 };
 const CHECKUPS = [[0.5, 1.2, "1차 영유아검진 (생후 14~35일)"], [4, 6, "2차 영유아검진 (생후 4~6개월)"], [9, 12, "3차 영유아검진 (생후 9~12개월)"], [18, 24, "4차 영유아검진 (생후 18~24개월)"], [30, 36, "5차 영유아검진 (생후 30~36개월)"]];
-let growth = { done: {}, meds: {}, sup: {} }, msBand = null;
+let growth = { done: {}, meds: {}, sup: {}, supDone: {} }, msBand = null;
 
 function readGrowth(x) {
   const g = x && typeof x === "object" ? x : {};
   const done = {}; for (const [id, v] of Object.entries(g.done || {})) if (typeof v === "string") done[id] = v.slice(0, 10);
   const meds = {}; for (const [id, m] of Object.entries(g.meds && typeof g.meds === "object" ? g.meds : {})) { const r = readMedP(m); if (/^m[a-z0-9]{4,20}$/.test(id) && r) meds[id] = r; }
   const sup = {}; for (const [id, v] of Object.entries(g.sup && typeof g.sup === "object" ? g.sup : {})) if (/^[a-z][0-9]{2}$/.test(id) && (v === "y" || v === "n")) sup[id] = v;
-  return { done, meds, sup };
+  const supDone = {}; for (const [id, v] of Object.entries(g.supDone && typeof g.supDone === "object" ? g.supDone : {})) if (/^[a-z][0-9]{2}$/.test(id) && typeof v === "string") supDone[id] = v.slice(0, 10);
+  return { done, meds, sup, supDone };
 }
 async function saveGrowth() {
   try { if (fam) await fam.update({ "growth.done": growth.done }); else lsSet("yw.growth", JSON.stringify(growth)); }
