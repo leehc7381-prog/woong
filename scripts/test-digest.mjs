@@ -100,4 +100,24 @@ t("GitHub 가 일찍 돌면 기다렸다가 보내요", () => {
   assert.equal(waitFor({ h: "00:30" }, at("2026-12-02T23:00")), 90);           // 자정 넘어 다음 날 회차
   assert.equal(waitFor({ h: "00:30", sent: "2026-12-03" }, at("2026-12-02T23:00")), null);
 });
+
+t("지원사업 신청 마감 알림", () => {
+  const sup = JSON.parse(readFileSync(join(ROOT, "seogu-support.json"), "utf8"));
+  const days = Object.fromEntries(sup.stages.flatMap(s => s.sections.flatMap(x => x.items)).filter(i => i.todo?.days).map(i => [i.id, i.todo.days]));
+  assert.deepEqual(Object.fromEntries(Object.entries(W.SUP_DUE).map(([k, v]) => [k, v[0]])), days, "seogu-support.json 의 todo.days 와 SUP_DUE 가 달라요");
+  const base = { birthDate: "2026-12-15", events: { todo: {} }, growth: { sup: { b06: "y", r21: "y", b05: "n" }, supDone: {} } };
+  // b06: 12/15 + 29일 = 1/13 마감. 1/6 은 D-7, 1/5 는 아직.
+  assert.match(W.digest(base, "2027-01-06").body, /📌 첫만남이용권·광주 출산축하금 신청 마감 D-7/);
+  assert.doesNotMatch(W.digest(base, "2027-01-05").body, /📌/);
+  assert.match(W.digest(base, "2027-01-13").body, /첫만남이용권·광주 출산축하금 신청 오늘 마감/);
+  assert.doesNotMatch(W.digest(base, "2027-01-14").body, /첫만남/);
+  // 신청 완료했거나, 오늘 날짜 홈 할 일로 이미 나오면 빼요. 미해당은 안 나와요.
+  assert.doesNotMatch(W.digest({ ...base, growth: { ...base.growth, supDone: { b06: "2026-12-20" } } }, "2027-01-10").body, /첫만남/);
+  const withTodo = { ...base, events: { todo: { t1: { x: "첫만남 신청", d: "2027-01-10", done: false, at: 1, sp: "b06" } } } };
+  assert.doesNotMatch(W.digest(withTodo, "2027-01-10").body, /📌 첫만남/);
+  assert.match(W.digest(withTodo, "2027-01-10").body, /☐ 첫만남 신청/);
+  assert.doesNotMatch(W.digest(base, "2027-01-12").body, /희망아이/);
+  // 생일을 안 넣었으면 예정일 기준이라고 붙여요.
+  assert.match(W.digest({ ...base, birthDate: undefined }, "2027-01-06").body, /D-7 \(예정일 기준\)/);
+});
 console.log(`\n${n}개 모두 통과`);

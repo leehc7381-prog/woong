@@ -43,6 +43,14 @@ globalThis.WOONG = (() => {
   // 영유아검진 [id, months, days, title, note]
   const CHECK_EV = [["c1", 0, 14, "1차 영유아검진", "생후 14~35일"], ["c2", 4, 0, "2차 영유아검진", "생후 4~6개월"], ["c3", 9, 0, "3차 영유아검진", "생후 9~12개월"], ["c4", 18, 0, "4차 영유아검진", "생후 18~24개월"]];
 
+  // 광주 서구 지원사업 중 신청 기한이 있는 것 [태어난 날부터 며칠째까지, 알림에 쓸 이름]. seogu-support.json 의 todo.days 와 같아야 해요 (test-digest 가 확인).
+  // 가족이 '해당'으로 표시하고 아직 '신청 완료'를 안 한 것만, 마감 7일 전부터 아침 알림에 나와요.
+  const SUP_DUE = {
+    p04: [1, "서구 임신출산축하용품"], b06: [30, "첫만남이용권·광주 출산축하금"], b05: [30, "서구 희망아이 산모산후관리비"],
+    b04: [60, "광주형 산후조리비"], b12: [60, "산모·신생아 건강관리"], r21: [60, "부모급여"], r19: [60, "아동수당"],
+  };
+  const SUP_WARN = 7;
+
   // ---------- 날짜 (모두 "YYYY-MM-DD" 글자로, 시간대와 상관없이) ----------
   const pad = n => String(n).padStart(2, "0");
   const ymdOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
@@ -92,6 +100,18 @@ globalThis.WOONG = (() => {
       cal.push({ s: "💉 " + Object.entries(left).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ") + est });
     for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id])) cal.push({ s: `🩺 ${title}${est}` });
 
+    // 지원사업 신청 마감 (해당 표시, 신청 완료 전, 마감 7일 안). 그날 날짜가 붙은 홈 할 일로 이미 나오는 건 빼요.
+    const g = obj(doc.growth), sup = obj(g.sup), supDone = obj(g.supDone);
+    const supLines = [];
+    for (const [id, [days, name]] of Object.entries(SUP_DUE)) {
+      if (sup[id] !== "y" || supDone[id]) continue;
+      const due = addMD(birth, 0, days - 1), left = dayDiff(due, today);
+      if (left < 0 || left > SUP_WARN) continue;
+      if (Object.values(todo).some(v => v && v.sp === id && v.done !== true && v.c !== true && ymdOk(v.d) && v.d <= today)) continue;
+      supLines.push({ left, s: `📌 ${name} 신청 ${left ? `마감 D-${left}` : "오늘 마감"}${est}` });
+    }
+    supLines.sort((a, b) => a.left - b.left).forEach(x => cal.push({ s: x.s }));
+
     // 오늘 할 일: 날짜가 붙은 것 중 아직 안 한 것 (밀린 것도 남아 있어요)
     const open = Object.values(todo).filter(v => v && typeof v === "object" && v.c !== true && v.done !== true && str(v.x, 80));
     const items = open.filter(v => ymdOk(v.d) && v.d <= today).sort((a, b) => (+a.at || 0) - (+b.at || 0))
@@ -110,5 +130,5 @@ globalThis.WOONG = (() => {
     };
   }
 
-  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, digest, shiftLabel, addMD, dayDiff };
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff };
 })();

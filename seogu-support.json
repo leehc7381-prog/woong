@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "title": "광주 서구 출산·육아 지원사업",
  "source": "광주 서구 2026 출산장려 사업 안내",
  "sourceNote": "광주광역시 서구 「2026년도 출산장려 사업 안내」 전단지를 옮겨 적었어요. 금액·대상·기한은 바뀔 수 있으니 신청 전 문의처에 한 번 더 확인해 주세요.",
@@ -67,7 +67,8 @@
          "광주아이키움 · 출생 경제적 지원",
          "https://www.xn--hc0by27bu6atul3dc6t.kr/main/contents/pregnancyEcny3Menu"
         ]
-       ]
+       ],
+       "onestop": true
       },
       {
        "id": "b04",
@@ -314,7 +315,8 @@
          "광주아이키움 · 출생 경제적 지원",
          "https://www.xn--hc0by27bu6atul3dc6t.kr/main/contents/pregnancyEcny3Menu"
         ]
-       ]
+       ],
+       "onestop": true
       }
      ]
     },
@@ -561,7 +563,8 @@
          "정부24 · 행복출산 원스톱",
          "https://www.gov.kr/portal/service/serviceInfo/174000000029"
         ]
-       ]
+       ],
+       "onestop": true
       },
       {
        "id": "r19",
@@ -610,7 +613,8 @@
          "정부24 · 행복출산 원스톱",
          "https://www.gov.kr/portal/service/serviceInfo/174000000029"
         ]
-       ]
+       ],
+       "onestop": true
       },
       {
        "id": "r20",
@@ -2519,5 +2523,6 @@
    "url": "https://www.voucher.go.kr",
    "desc": "건강보험 임신·출산 진료비, 청소년 산모 임신·출산 의료비, 기저귀조제분유, 첫만남이용권 등"
   }
- ]
+ ],
+ "onestopNote": "출생신고할 때 주민센터나 정부24에서 '행복출산 원스톱 서비스'를 같이 신청하면 한 번에 신청돼요. 지역·시기에 따라 빠지는 게 있을 수 있으니 신청서에서 체크된 항목을 확인해 주세요."
 }
