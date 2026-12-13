@@ -4,6 +4,90 @@
  "note": "Claude가 공식 자료를 보고 모은 꿀팁. rev를 올리면 앱이 내용을 갱신해요.",
  "tips": [
   {
+   "id": "diaper-rash",
+   "category": "bath",
+   "subcategory": "기저귀",
+   "when": "기저귀 쓰는 내내",
+   "stages": [
+    "newborn",
+    "m1_3",
+    "m3_6",
+    "m6_12"
+   ],
+   "title": "기저귀 발진: 자주 갈고, 연고는 두껍게 덮어 두기",
+   "summary": "기저귀를 자주 갈고, 향 없는 물티슈나 물로 살살 닦은 뒤 산화아연 연고나 바셀린을 두껍게 발라요. 깨끗한 연고는 닦아내지 말고 위에 덧발라요.",
+   "points": [
+    "무향·무알코올 물티슈 또는 물과 순한 세정제로 닦고 톡톡 말리기",
+    "심하면 물을 뿌려 문지르지 말고 헹구기",
+    "기저귀는 흡수 잘 되는 걸로, 밤에는 조금 느슨하게",
+    "항생제 연고는 오히려 자극이 될 수 있어 쓰지 않기",
+    "곰팡이(칸디다) 발진: 경계가 뚜렷한 선홍색, 사타구니 주름이 더 심함 → 소아과 처방 크림"
+   ],
+   "steps": [
+    "기저귀 갈 때마다 닦고 완전히 말리기",
+    "연고를 두껍게 바르기",
+    "2~3일 해도 안 좋아지면 소아과"
+   ],
+   "checklist": [
+    "산화아연 기저귀 연고 준비"
+   ],
+   "cautions": [
+    "물집·고름·진물·딱지가 생기거나 열이 같이 나면 바로 소아과에 가요."
+   ],
+   "tags": [
+    "기저귀발진",
+    "엉덩이",
+    "연고",
+    "칸디다"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 기저귀 발진",
+     "url": "https://www.healthychildren.org/English/ages-stages/baby/diapers-clothing/Pages/Diaper-Rash.aspx",
+     "date": "2024-12-18"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-14"
+  },
+  {
+   "id": "newborn-nail-trim",
+   "category": "bath",
+   "subcategory": "배꼽·피부·손톱",
+   "when": "생후 첫 주부터",
+   "stages": [
+    "newborn",
+    "m1_3"
+   ],
+   "title": "신생아 손톱은 잘 때, 일주일에 두 번 다듬기",
+   "summary": "신생아 손톱은 빨리 자라서 처음 몇 주는 일주일에 두 번쯤 다듬어요. 아기가 잠들었을 때나 목욕 후 얌전할 때가 편해요.",
+   "points": [
+    "부드러운 손톱줄, 아기 손톱깎이, 끝이 둥근 가위 중 편한 것",
+    "손끝 살을 아래로 살짝 눌러서 손톱과 떨어뜨린 뒤 깎기",
+    "발톱은 천천히 자라서 한 달에 한두 번이면 충분",
+    "손톱을 입으로 물어뜯어 주면 피부 감염이 생길 수 있어요"
+   ],
+   "steps": [],
+   "checklist": [
+    "아기 손톱깎이·손톱줄 준비"
+   ],
+   "cautions": [],
+   "tags": [
+    "손톱",
+    "신생아",
+    "얼굴긁힘"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 손발톱 관리",
+     "url": "https://www.healthychildren.org/English/ages-stages/baby/bathing-skin-care/Pages/Nail-Care-Fingers-and-Toes.aspx",
+     "date": "2026-11-12"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-14"
+  },
+  {
    "id": "newborn-sponge-bath",
    "category": "bath",
    "subcategory": "목욕",
@@ -114,11 +198,15 @@
     "처음 2일은 한 번에 약 15mL, 그 뒤로는 30~60mL 정도 먹어요",
     "분유 먹는 아기는 첫 하루이틀에 소변 기저귀 5개 이상, 모유 아기는 젖이 돌 때까지 조금 적을 수 있어요",
     "첫 변은 검고 끈적한 태변 → 며칠 뒤 모유는 겨자색 알갱이 변, 분유는 황갈색 변",
-    "배고파할 때마다 먹이는 게 기본이에요 (하루 14~17시간 자요)"
+    "배고파할 때마다 먹이는 게 기본이에요 (하루 14~17시간 자요)",
+    "모유 먹는 아기: 하루 8~12번 수유, 생후 5~7일엔 소변 기저귀 6개 이상·노란 변 하루 3~4번 이상",
+    "변 색: 1~2일 검은 태변 → 3~4일 초록·노란색으로 바뀌면 잘 먹고 있다는 신호",
+    "처음 며칠 체중이 태어날 때보다 8~10%까지 빠지는 건 정상이에요"
    ],
    "steps": [
     "앱 발달 탭에 수유·소변·대변을 그때그때 기록",
-    "생후 5일쯤 하루 소변 기저귀 수 확인"
+    "생후 5일쯤 하루 소변 기저귀 수 확인",
+    "퇴원 후 48시간 안에 소아과에서 체중 확인"
    ],
    "checklist": [],
    "cautions": [
@@ -136,10 +224,15 @@
      "name": "미국소아과학회 HealthyChildren · 신생아 첫 주",
      "url": "https://www.healthychildren.org/English/ages-stages/prenatal/delivery-beyond/Pages/Bringing-Baby-Home.aspx",
      "date": "2023-08-14"
+    },
+    {
+     "name": "미국소아과학회 HealthyChildren · 모유를 충분히 먹는지 보는 법",
+     "url": "https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/pages/How-to-Tell-if-Baby-is-Getting-Enough-Milk.aspx",
+     "date": "2025-01-13"
     }
    ],
-   "rev": 1,
-   "checkedAt": "2026-11-30"
+   "rev": 2,
+   "checkedAt": "2026-12-14"
   },
   {
    "id": "newborn-call-doctor",
