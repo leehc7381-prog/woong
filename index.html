@@ -385,16 +385,11 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .recform .btn.ghost { background: none; border: 1px solid var(--line); color: var(--ink); }
 .rec .warn { color: var(--danger); }
 .gpane { display: grid; gap: 16px; min-width: 0; }
-.gsub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
-.gsub a { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .86rem; }
-.gsub a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-.gsub .bd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .7rem; line-height: 18px; vertical-align: 1px; }
-.vxnext { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-decoration: none; color: var(--ink); }
-.vxnext .ic { font-size: 1.4rem; }
-.vxnext b { display: block; font-size: .92rem; }
-.vxnext small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.4; word-break: keep-all; }
-.vxnext small.late { color: var(--danger); font-weight: 700; }
-.vxnext .go { color: var(--accent); font-weight: 700; font-size: .84rem; white-space: nowrap; }
+.htabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+.htabs a { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .8rem; position: relative; }
+.htabs a .e { font-size: 1.15rem; line-height: 1.2; }
+.htabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.htabs .bd { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; line-height: 16px; }
 #gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #gHealth > section > .warnbox, #hAlert { margin: 0; font-size: .84rem; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--ink); }
@@ -1058,9 +1053,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
   <div id="growView" class="view" hidden>
     <div class="grow-h"><h2 id="growTitle">영웅이 기록</h2><small id="growSub"></small></div>
-    <nav class="gsub" id="healthNav" aria-label="건강 보기" hidden>
-      <a href="#health" id="gsHealth">🌡️ 체온·투약·병원</a><a href="#health/vax" id="gsVax">💉 접종·검진</a>
-    </nav>
 
     <div class="gpane" id="gRec">
     <section class="gcard">
@@ -1104,6 +1096,13 @@ body { background-image: var(--tex); background-attachment: fixed; }
     </section>
     </div>
 
+    <nav class="htabs" id="healthNav" aria-label="건강 보기" hidden>
+      <a href="#health" data-t="temp"><span class="e" aria-hidden="true">🌡️</span>체온</a>
+      <a href="#health/med" data-t="med"><span class="e" aria-hidden="true">💊</span>투약</a>
+      <a href="#health/hosp" data-t="hosp"><span class="e" aria-hidden="true">🏥</span>병원</a>
+      <a href="#health/vax" data-t="vax"><span class="e" aria-hidden="true">💉</span>접종</a>
+      <a href="#health/chk" data-t="chk"><span class="e" aria-hidden="true">🩺</span>검진</a>
+    </nav>
     <div class="gpane" id="gHealth" hidden>
       <section class="gcard">
         <div class="hsum" id="hSum"></div>
@@ -1115,22 +1114,21 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <form id="hForm" class="recform" hidden></form>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
       </section>
-      <section class="gcard"><a class="vxnext" id="hVax" href="#health/vax"></a></section>
-      <section class="gcard">
+      <section class="gcard" data-ht="temp">
         <div class="gcard-h"><h3>🌡️ 체온</h3><small>최근 72시간</small></div>
         <div class="tchart" id="hTempChart"></div>
         <div class="recs" id="hTemp"></div>
       </section>
-      <section class="gcard">
+      <section class="gcard" data-ht="med">
         <div class="gcard-h"><h3>💊 투약</h3><small>최근 72시간</small></div>
         <div id="hMeds"></div>
         <div class="recs" id="hMed"></div>
       </section>
-      <section class="gcard">
+      <section class="gcard" data-ht="hosp">
         <div class="gcard-h"><h3>🏥 병원</h3><small>최근 3번</small></div>
         <div class="recs" id="hHosp"></div>
       </section>
-      <section class="gcard">
+      <section class="gcard" data-ht="hosp">
         <div class="gcard-h"><h3>💩 대변 간격</h3><small>최근 7번</small></div>
         <div id="hPoop"></div>
       </section>
@@ -1138,7 +1136,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
         <div id="hMonths"></div>
       </section>
-      <section class="gcard">
+      <section class="gcard" data-ht="temp med">
         <h3>열이 날 때</h3>
         <ul class="hguide" id="hGuide"></ul>
         <div class="blk src"><h4>출처</h4><ul class="srcs" id="hSrcs"></ul></div>
@@ -1150,7 +1148,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <section class="gcard">
         <div class="gcard-h"><h3 id="vxHead">💉 예방접종</h3><small id="vxCount"></small></div>
         <div class="mtabs" role="tablist" aria-label="예방접종 보기">
-          <button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">🩺 영유아검진</button>
+          <button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk" hidden>🩺 영유아검진</button>
         </div>
         <p class="note" id="vxIntro"></p>
       </section>
@@ -1397,8 +1395,11 @@ function renderList() {
   }
 }
 
-// 기록 tab = #grow, 건강 tab = #health (+ #health/vax). Old #grow/health, #grow/vax links still work.
-const growSub = () => { const h = location.hash; return h === "#health/vax" || h === "#grow/vax" ? "vax" : h === "#health" || h.startsWith("#health/") || h === "#grow/health" ? "health" : "rec"; };
+// 기록 tab = #grow, 건강 tab = #health with 5 small tabs: #health (체온), #health/med, #health/hosp, #health/vax, #health/chk.
+// Old #grow/health, #grow/vax links still work.
+const growSub = () => { const h = location.hash; return h === "#health" || h.startsWith("#health/") || h === "#grow/health" || h === "#grow/vax" ? "health" : "rec"; };
+const H_TABS = ["temp", "med", "hosp", "vax", "chk"];
+const healthTab = () => { const h = location.hash; if (h === "#grow/vax") return "vax"; const t = h.startsWith("#health/") ? h.slice(8) : ""; return H_TABS.includes(t) ? t : "temp"; };
 function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") || h === "#health" || h.startsWith("#health/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
@@ -3350,14 +3351,22 @@ function renderGrow() {
   $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
   const sub = growSub();
   $("#growTitle").textContent = sub !== "rec" ? "영웅이 건강" : born ? `영웅이 생후 ${ageDays + 1}일` : "영웅이 기록";
-  $("#healthNav").hidden = sub === "rec"; $("#gRec").hidden = sub !== "rec";
-  for (const [id, pane, k] of [["#gsHealth", "#gHealth", "health"], ["#gsVax", "#gVax", "vax"]]) {
-    $(pane).hidden = sub !== k; if (sub === k) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current");
+  $("#gRec").hidden = sub !== "rec"; $("#healthNav").hidden = sub === "rec";
+  if (sub !== "rec") {
+    const ht = healthTab(), care = ["temp", "med", "hosp"].includes(ht);
+    for (const a of document.querySelectorAll("#healthNav a")) { if (a.dataset.t === ht) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    const vxDue = VDOSES.filter(d => ["now", "late"].includes(vStatus(d)) && d.kind !== "o").length;
+    const chkDue = CHECK_EV.filter(([id, m, d, , , to]) => ["now", "late"].includes(chkStatus(id, ymd(babyDate(m, d)), ymd(babyDate(...to))))).length;
+    for (const [t, n, w] of [["vax", vxDue, "맞을 것"], ["chk", chkDue, "받을 것"]]) {
+      const a = document.querySelector(`#healthNav a[data-t="${t}"]`); a.querySelector(".bd")?.remove();
+      if (n) a.append(el("span", { class: "bd", "aria-label": `${w} ${n}개`, text: String(n) }));
+    }
+    $("#gHealth").hidden = !care; $("#gVax").hidden = care;
+    for (const sec of document.querySelectorAll("#gHealth [data-ht]")) sec.hidden = !sec.dataset.ht.split(" ").includes(ht);
+    if (care) renderHealth(ageDays, born);
+    else { vxMode = ht === "chk" ? "chk" : vxMode === "chk" ? "date" : vxMode; $("#gVax .mtabs").hidden = ht === "chk"; renderVax(born); }
+    return;
   }
-  const vxDue = VDOSES.filter(d => ["now", "late"].includes(vStatus(d)) && d.kind !== "o").length;
-  $("#gsVax").replaceChildren("💉 접종·검진", vxDue ? el("span", { class: "bd", "aria-label": `맞을 것 ${vxDue}개`, text: String(vxDue) }) : "");
-  if (sub === "health") return renderHealth(ageDays, born);
-  if (sub === "vax") return renderVax(born);
   renderCare(ageDays, born);
   renderCareMonths();
   // milestones
@@ -3652,16 +3661,6 @@ function historyCare() {
 }
 function renderHealth(ageDays, born) {
   olderRefresh(false);
-  { // 예방접종 한 줄: 놓친 것 > 지금 맞을 것 > 다음 예정
-    const nat = VDOSES.filter(d => d.kind !== "o").sort((a, b) => vDate(a.from) - vDate(b.from));
-    const late = nat.filter(d => vStatus(d) === "late"), now = nat.filter(d => vStatus(d) === "now"), next = nat.find(d => ["soon", "later"].includes(vStatus(d)));
-    const nm = list => list.slice(0, 3).map(vName).join(", ") + (list.length > 3 ? ` 외 ${list.length - 3}개` : "");
-    const line = late.length ? el("small", { class: "late", text: `놓친 접종 ${late.length}개: ${nm(late)}` })
-      : now.length ? el("small", { text: `지금 맞을 때: ${nm(now)}` })
-      : next ? el("small", { text: `다음: ${nm(nat.filter(d => +vDate(d.from) === +vDate(next.from) && !["done", "skip"].includes(vStatus(d))))} · ${dotYmd(ymd(vDate(next.from)))}부터` })
-      : el("small", { text: "국가예방접종을 모두 마쳤어요" });
-    $("#hVax").replaceChildren(el("span", { class: "ic", "aria-hidden": "true", text: "💉" }), el("span", {}, el("b", { text: "예방접종" }), line), el("span", { class: "go", text: "전체 보기 ›" }));
-  }
   const cut = Date.now() - 72 * 36e5;
   const temps = careEntries(["temp"]).filter(e => e.v), meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare()), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
   const lt = temps[0], lm = meds[0], ms = medStatus(), nx = ms.nx;
@@ -4602,7 +4601,7 @@ function bookSheet(b) {
         : el("li", { text: "아기 컨디션이 좋은 오전으로 잡고, 열이 나면 미뤄요." }),
       b.tip ? el("li", { text: b.tip }) : null),
     el("button", { type: "button", class: "btn", text: b.booked ? "예약 체크 취소" : "예약했어요", onclick: () => { closeSheet(); vaxSet([b.id], b.booked ? "" : ymd(today0())); } }),
-    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxMode = b.kind === "chk" ? "chk" : "date"; location.hash = "#health/vax"; renderGrow(); } })));
+    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } })));
 }
 function bookItem(b) {
   const key = "b:" + b.id, asking = todoOkAsk === key, done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉";
