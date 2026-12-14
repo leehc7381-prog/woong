@@ -113,9 +113,9 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .tabs { display: grid; grid-template-columns: 44px repeat(4, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
-/* The record card takes only the width its short lines need (at most 42%); the schedule gets the rest. */
-.today { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(42%); gap: 8px; }
-.tcell .v .sub { font-size: .76rem; color: var(--muted); }
+/* The record card is about 31% wide (user asked 1.5x the old content-fit width); longer lines wrap inside it. */
+.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 31%); gap: 8px; }
+.tcell .v .sub { font-size: .76rem; color: var(--muted); } .tcell .v .ml { white-space: nowrap; }
 .tcell .v.evs { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: start; }
 .tcell .v.evs div + div { margin-top: 0; }
 .tcell .v.evs .sh, .tcell .v.evs .rg { grid-column: 1 / -1; }
@@ -5202,8 +5202,8 @@ function renderToday() {
     el("a", { class: "tcell", href: "#grow" }, el("span", { class: "k", text: "오늘 기록" }),
       // One item per line so this card stays narrow.
       dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변", "잠"].map(k => el("div", { text: `${k} …` }))) :
-      el("span", { class: "v" }, el("div", { text: `수유 ${c.feeds}번${c.ml ? ` · ${c.ml}ml` : ""}` }), el("div", { text: `소변 ${c.pee}번` }), el("div", { text: `대변 ${c.poop}번` }),
-        el("div", { text: `잠 ${c.sleep ? hrs(c.sleep) : "0"}` }), c.pump ? el("div", { text: `유축 ${c.pump}번${c.pumpMl ? ` · ${c.pumpMl}ml` : ""}` }) : null,
+      el("span", { class: "v" }, el("div", {}, el("span", { class: "ml", text: `수유 ${c.feeds}번` }), c.ml ? el("span", { class: "sub ml", text: ` ${c.ml}ml` }) : null), el("div", { text: `소변 ${c.pee}번` }), el("div", { text: `대변 ${c.poop}번` }),
+        el("div", { text: `잠 ${c.sleep ? hrs(c.sleep) : "0"}` }), c.pump ? el("div", {}, el("span", { class: "ml", text: `유축 ${c.pump}번` }), c.pumpMl ? el("span", { class: "sub ml", text: ` ${c.pumpMl}ml` }) : null) : null,
         (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
         ago ? el("div", { class: "sub", text: ago }) : null,
         slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
