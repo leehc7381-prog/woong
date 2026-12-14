@@ -947,8 +947,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .skin i.pal { height: 30px; background: linear-gradient(var(--pa) 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(var(--ps) 0 0) 50% 50% / 70% 60% no-repeat, var(--pb); }
 .skin i.pal.dk { background: linear-gradient(#5BC1A4 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(#1A2421 0 0) 50% 50% / 70% 60% no-repeat, #121917; }
 .skins.sm { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); justify-self: start; }
-.seg button { border: 0; background: none; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: .85rem; color: var(--muted); }
+/* 꽉 찬 폭에 칸을 똑같이 나누고, 글자는 한 줄로 ('유축 모유'·'오른쪽'이 두 줄로 꺾이지 않게) */
+.seg { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); }
+.seg button { flex: 1 1 0; white-space: nowrap; border: 0; background: none; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: .85rem; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
 </style>
 </head>
