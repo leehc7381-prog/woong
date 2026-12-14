@@ -7,9 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="영웅이노트">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<!-- Firebase lives next to the app (vendor/, same 10.12.2 files as gstatic), so if the app opens, sharing opens too.
+     If those copies fail anyway, try Google's copies once. -->
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js"></script>
+<script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
 <script src="woong-data.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -5981,7 +5984,11 @@ async function boot() {
   renderDday(); render();
   // The gear opens settings; pressed again it goes back to where you were.
   $("#setBtn").addEventListener("click", () => { if (curView() !== "set") return openSettings(); location.hash = setFrom; });
+  // A phone that already joined a family must never fall back to the empty this-phone-only list:
+  // it looks like everything was deleted, and anything written there never reaches the family.
+  const savedCode = lsGet(LS.family), joined = !!(savedCode && CODE_RE.test(savedCode) && window.FIREBASE_CONFIG);
   if (!hasFirebase()) {
+    if (joined) return offlineScreen();
     startLocal();
     if (window.FIREBASE_CONFIG && !window.firebase) showBanner("공유 저장소에 연결하지 못해서 지금은 이 휴대폰에만 저장돼요. 인터넷 연결을 확인하고 새로고침해 주세요.");
     return;
@@ -5990,10 +5997,27 @@ async function boot() {
     firebase.initializeApp(window.FIREBASE_CONFIG);
     try { await firebase.firestore().enablePersistence({ synchronizeTabs: true }); } catch {}
     await firebase.auth().signInAnonymously();
-  } catch (e) { showBanner("공유 저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요."); startLocal(); return; }
+  } catch (e) {
+    if (joined) return offlineScreen();
+    showBanner("공유 저장소에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요."); startLocal(); return;
+  }
   const code = lsGet(LS.family);
   if (code && CODE_RE.test(code)) startFamily(code, false);
   else { loaded = true; render(); openOnboarding(false); }
+}
+// Joined phone that can't reach the shared storage: say so plainly and retry, instead of an empty app.
+function offlineScreen() {
+  const retry = () => location.reload();
+  const box = el("div", { id: "offline", role: "alertdialog", "aria-modal": "true",
+      style: "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:var(--bg,#f6f1e7)" },
+    el("div", { style: "max-width:360px;display:grid;gap:14px;text-align:center" },
+      el("h2", { style: "margin:0", text: "가족 저장소에 연결하지 못했어요" }),
+      el("p", { style: "margin:0;line-height:1.6", text: "기록은 지워지지 않고 그대로 있어요. 인터넷(와이파이·데이터)을 확인한 뒤 다시 시도해 주세요." }),
+      el("button", { class: "btn", text: "다시 시도", onclick: retry }),
+      el("p", { class: "note", style: "margin:0", text: "인터넷이 다시 연결되면 저절로 다시 시도해요." })));
+  document.body.append(box);
+  addEventListener("online", retry, { once: true });
+  setTimeout(() => { if (navigator.onLine) retry(); }, 20000);
 }
 boot();
 })();
