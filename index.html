@@ -3526,7 +3526,10 @@ function healthForm(k) {
     const ps = medPresets().filter(p => !p.ended);
     // 약봉투 사진으로 약 등록 (건강 탭 투약 카드와 같은 기능). 사진을 고르면 이 창 대신 약봉투 읽기 창이 떠요.
     const bagIn = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => { const fl = e.target.files?.[0]; e.target.value = ""; if (fl) medFromPhoto(fl); } });
-    kids.push(el("div", { class: "pick" }, bagIn, el("button", { type: "button", class: "btn ghost sm", text: "📷 약봉투 사진 올리기", onclick: () => bagIn.click() })));
+    kids.push(el("div", { class: "pick" }, bagIn,
+      el("div", { class: "medadd" }, el("button", { type: "button", class: "btn ghost sm", text: "📷 약봉투 사진 올리기", onclick: () => bagIn.click() }),
+        el("button", { type: "button", class: "toggle", text: "직접 등록", onclick: () => medEditSheet(null, null) })),
+      ps.length ? null : el("span", { style: "font-size:.74rem", text: "약봉투를 찍으면 약 이름·먹는 양·하루 몇 번을 읽어서 등록해요. 다음부터는 '먹였어요' 한 번으로 기록돼요. 사진은 저장하지 않아요." })));
     if (ps.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "등록한 약 바로 기록" }, "약봉투로 등록한 약 (누르면 지금 시간으로 기록)",
       el("div", { class: "chips" }, ps.map(p => el("button", { type: "button", text: `💊 ${p.nm}${p.ds ? " " + p.ds : ""}`, onclick: () => { healthForm(null); medGive(p.id, true); } })))));
     kids.push(el("div", { class: "pick", role: "group", "aria-label": "약" },
@@ -3829,15 +3832,12 @@ function renderMedPresets(ms) {
             el("button", { type: "button", text: " 취소", onclick: () => { medDelAsk = null; renderGrow(); } }))
           : el("button", { type: "button", text: "목록에서 빼기", onclick: () => { medDelAsk = p.id; renderGrow(); } })));
   };
-  const photoIn = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) medFromPhoto(f); } });
+  // 약봉투 사진·직접 등록 버튼은 ＋ 기록(투약 기록 창) 안에 있어요.
   box.replaceChildren(...[
     live.length || ended.length ? el("div", { class: "medps" }, ...live.map(row),
       ended.length ? el("button", { type: "button", class: "toggle", style: "justify-self:start", text: medShowEnded ? "다 먹은 약 숨기기" : `다 먹은 약 ${ended.length}개 보기`, onclick: () => { medShowEnded = !medShowEnded; renderGrow(); } }) : null,
       ...(medShowEnded ? ended.map(row) : [])) : null,
-    el("div", { class: "medadd" }, photoIn,
-      el("button", { type: "button", class: "btn ghost sm", text: "📷 약봉투 찍어서 등록", onclick: () => photoIn.click() }),
-      el("button", { type: "button", class: "toggle", text: "직접 등록", onclick: () => medEditSheet(null, null) })),
-    all.length ? null : el("p", { class: "note", style: "margin:6px 0 10px;font-size:.76rem", text: "약봉투를 찍으면 약 이름·먹는 양·하루 몇 번을 읽어서 등록해요. 다음부터는 '먹였어요' 한 번으로 기록돼요. 사진은 저장하지 않아요." })].filter(Boolean));
+    ].filter(Boolean));
 }
 // Phone photos are big. A 1600px JPEG is plenty to read a bag and much quicker to send.
 async function shrinkPhoto(f, max = 1600) {
