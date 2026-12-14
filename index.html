@@ -394,18 +394,17 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .htabs .bd { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; line-height: 16px; }
 #gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* 건강 칸 기록: 최근 기록 한 줄 + 작은 ＋기록, 열면 값 휠과 시간 휠이 나란히 (시안 A) */
+/* 건강 칸 기록: 최근 기록 한 줄 + 작은 ＋기록, 열면 값 휠과 시간 휠이 나란히 (시안 C) */
 .htop { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 14px; padding-right: 10px; }
 .htop .hsum { flex: 1; min-width: 0; grid-template-columns: 1fr; }
 .htop .hsum .metric { background: none; }
 #gHealth .htop .qadd { display: block; }
 #gHealth .htop .qadd button { padding: 7px 14px; border-radius: 999px; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-size: .88rem; white-space: nowrap; }
 #gHealth .htop .qadd button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.hfh { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
-.hfh .sp { flex: 1; }
+.hfh { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+#hForm.hsheet { margin-top: 0; padding-bottom: 6px; }
 .hdate { position: relative; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .82rem; background: var(--surface); color: var(--ink); font-weight: 600; }
 .hdate input { position: absolute; inset: 0; opacity: 0; width: 100%; padding: 0; }
-.hfx { border: 0; background: none; font-size: 1.05rem; color: var(--muted); padding: 2px 6px; }
 #hForm .numw.wide .twcol { width: 64px; flex-basis: 64px; }
 #hForm > p.ask, #hForm > .warnbox { grid-column: 1 / -1; margin: 0; }
 #hForm .hhint { align-self: center; font-size: .78rem; color: var(--muted); line-height: 1.5; margin: 0; }
@@ -1131,7 +1130,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
           <button type="button" data-h="hosp" aria-label="병원 기록하기">＋ 기록</button>
         </div>
         </div>
-        <form id="hForm" class="recform" hidden></form>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
       </section>
       <section class="gcard" data-ht="temp">
@@ -3503,16 +3501,22 @@ function medStatus() {
   return { nx: nx.join(" · "), warns };
 }
 let hOpen = null, medSel = "acet";
+// 체온·투약·병원 기록 창은 아래에서 올라오는 창(시안 C). 투약 약 고르기처럼 다시 그릴 때는 열린 창 안에서 바꿔요.
+const hPress = k => document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
 function healthForm(k) {
-  const f = $("#hForm"); hOpen = k;
-  document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
-  if (!k) { f.hidden = true; f.replaceChildren(); return; }
+  if (!k) { const was = hOpen; hOpen = null; hPress(null); if (was && $("#hForm")) closeSheet(); return; }
+  let f = $("#hForm");
+  if (!f || !hOpen) {
+    f = el("form", { id: "hForm", class: "recform hsheet" });
+    openSheet(`${CARE_K[k]} 기록`, f);
+    sheetOnClose = () => { hOpen = null; hPress(null); };
+  }
+  hOpen = k; hPress(k);
   const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true, "aria-label": "날짜" }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
   // 날짜는 '오늘 ▾' 작은 칩. 누르면 달력이 떠요.
   const dTx = el("span", {}), dSet = () => { const v = dIn.value, t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5)); dTx.textContent = `${v === t ? "오늘" : v === y ? "어제" : ""} ${+v.slice(5, 7)}/${+v.slice(8)} ▾`.trim(); };
   dIn.addEventListener("change", dSet); dSet();
-  const kids = [el("div", { class: "hfh" }, `${CARE_K[k]} 기록`, el("span", { class: "sp" }), el("label", { class: "hdate" }, dTx, dIn),
-    el("button", { type: "button", class: "hfx", "aria-label": "닫기", text: "✕", onclick: () => healthForm(null) }))];
+  const kids = [el("div", { class: "hfh" }, el("label", { class: "hdate" }, dTx, dIn))];
   const tLab = el("label", {}, "시간", tIn);
   if (k === "temp") {
     const lt = careEntries(["temp"]).find(e => e.v);
@@ -3520,6 +3524,9 @@ function healthForm(k) {
   } else if (k === "med") {
     const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
     const ps = medPresets().filter(p => !p.ended);
+    // 약봉투 사진으로 약 등록 (건강 탭 투약 카드와 같은 기능). 사진을 고르면 이 창 대신 약봉투 읽기 창이 떠요.
+    const bagIn = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => { const fl = e.target.files?.[0]; e.target.value = ""; if (fl) medFromPhoto(fl); } });
+    kids.push(el("div", { class: "pick" }, bagIn, el("button", { type: "button", class: "btn ghost sm", text: "📷 약봉투 사진 올리기", onclick: () => bagIn.click() })));
     if (ps.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "등록한 약 바로 기록" }, "약봉투로 등록한 약 (누르면 지금 시간으로 기록)",
       el("div", { class: "chips" }, ps.map(p => el("button", { type: "button", text: `💊 ${p.nm}${p.ds ? " " + p.ds : ""}`, onclick: () => { healthForm(null); medGive(p.id, true); } })))));
     kids.push(el("div", { class: "pick", role: "group", "aria-label": "약" },
