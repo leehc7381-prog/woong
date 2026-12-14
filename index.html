@@ -394,10 +394,21 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .htabs .bd { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; line-height: 16px; }
 #gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#gHealth .qadd.three { grid-template-columns: 1fr; }
-#gHealth .qadd button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; padding: 12px 0; font-size: .95rem; }
-#gHealth .qadd .e { font-size: 1.3rem; }
-#gHealth .hsum { grid-template-columns: 1fr; }
+/* 건강 칸 기록: 최근 기록 한 줄 + 작은 ＋기록, 열면 값 휠과 시간 휠이 나란히 (시안 A) */
+.htop { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 14px; padding-right: 10px; }
+.htop .hsum { flex: 1; min-width: 0; grid-template-columns: 1fr; }
+.htop .hsum .metric { background: none; }
+#gHealth .htop .qadd { display: block; }
+#gHealth .htop .qadd button { padding: 7px 14px; border-radius: 999px; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-size: .88rem; white-space: nowrap; }
+#gHealth .htop .qadd button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.hfh { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); }
+.hfh .sp { flex: 1; }
+.hdate { position: relative; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .82rem; background: var(--surface); color: var(--ink); font-weight: 600; }
+.hdate input { position: absolute; inset: 0; opacity: 0; width: 100%; padding: 0; }
+.hfx { border: 0; background: none; font-size: 1.05rem; color: var(--muted); padding: 2px 6px; }
+#hForm .numw.wide .twcol { width: 64px; flex-basis: 64px; }
+#hForm > p.ask, #hForm > .warnbox { grid-column: 1 / -1; margin: 0; }
+#hForm .hhint { align-self: center; font-size: .78rem; color: var(--muted); line-height: 1.5; margin: 0; }
 #gHealth > section > .warnbox, #hAlert { margin: 0; font-size: .84rem; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--ink); }
 .hsum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hsum .metric .v { font-size: 1.15rem; }
@@ -1112,11 +1123,13 @@ body { background-image: var(--tex); background-attachment: fixed; }
     </nav>
     <div class="gpane" id="gHealth" hidden>
       <section class="gcard">
+        <div class="htop">
         <div class="hsum" id="hSum"></div>
         <div class="qadd three" role="group" aria-label="건강 기록 추가">
-          <button type="button" data-h="temp"><span class="e" aria-hidden="true">🌡️</span>체온 기록하기</button>
-          <button type="button" data-h="med"><span class="e" aria-hidden="true">💊</span>투약 기록하기</button>
-          <button type="button" data-h="hosp"><span class="e" aria-hidden="true">🏥</span>병원 기록하기</button>
+          <button type="button" data-h="temp" aria-label="체온 기록하기">＋ 기록</button>
+          <button type="button" data-h="med" aria-label="투약 기록하기">＋ 기록</button>
+          <button type="button" data-h="hosp" aria-label="병원 기록하기">＋ 기록</button>
+        </div>
         </div>
         <form id="hForm" class="recform" hidden></form>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
@@ -3494,17 +3507,22 @@ function healthForm(k) {
   const f = $("#hForm"); hOpen = k;
   document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
   if (!k) { f.hidden = true; f.replaceChildren(); return; }
-  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
-  const kids = [];
+  const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true, "aria-label": "날짜" }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
+  // 날짜는 '오늘 ▾' 작은 칩. 누르면 달력이 떠요.
+  const dTx = el("span", {}), dSet = () => { const v = dIn.value, t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5)); dTx.textContent = `${v === t ? "오늘" : v === y ? "어제" : ""} ${+v.slice(5, 7)}/${+v.slice(8)} ▾`.trim(); };
+  dIn.addEventListener("change", dSet); dSet();
+  const kids = [el("div", { class: "hfh" }, `${CARE_K[k]} 기록`, el("span", { class: "sp" }), el("label", { class: "hdate" }, dTx, dIn),
+    el("button", { type: "button", class: "hfx", "aria-label": "닫기", text: "✕", onclick: () => healthForm(null) }))];
+  const tLab = el("label", {}, "시간", tIn);
   if (k === "temp") {
     const lt = careEntries(["temp"]).find(e => e.v);
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "체온", numWheel({ id: "hfV", min: 34, max: 43, step: 0.1, unit: "°C", value: lt?.v || 36.8, "aria-label": "체온" })));
+    kids.push(el("label", {}, "체온", numWheel({ id: "hfV", min: 34, max: 43, step: 0.1, unit: "°C", value: lt?.v || 36.8, "aria-label": "체온" })), tLab);
   } else if (k === "med") {
     const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
     const ps = medPresets().filter(p => !p.ended);
     if (ps.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "등록한 약 바로 기록" }, "약봉투로 등록한 약 (누르면 지금 시간으로 기록)",
       el("div", { class: "chips" }, ps.map(p => el("button", { type: "button", text: `💊 ${p.nm}${p.ds ? " " + p.ds : ""}`, onclick: () => { healthForm(null); medGive(p.id, true); } })))));
-    kids.push(el("div", { class: "pick", role: "group", "aria-label": "약" }, "무슨 약인가요",
+    kids.push(el("div", { class: "pick", role: "group", "aria-label": "약" },
       el("div", { class: "chips" }, [...Object.entries(MEDS).map(([id, m]) => [id, m[0].replace("해열제 ", "")]), ["other", "다른 약"]].map(([id, nm]) =>
         el("button", { type: "button", "aria-pressed": String(medSel === id), text: nm, onclick: () => { medSel = id; healthForm("med"); } })))));
     if (medSel !== "other") kids.push(el("p", { class: "ask", style: "font-size:.78rem;color:var(--muted)", text: MEDS[medSel][3] }));
@@ -3513,14 +3531,18 @@ function healthForm(k) {
     else kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 유산균, 비타민D, 감기약", value: other, required: true })));
     // Number wheel + unit wheel for every medicine. 해열제 starts at the last dose given (or ml).
     const lastDs = medSel === "other" ? "" : careEntries(["med"]).find(e => e.nm === MEDS[medSel][0])?.ds;
-    kids.push(el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("hfDs", keep || lastDs || "", medSel === "other" ? "포" : "ml")));
+    kids.push(el("div", { class: "pick", style: "grid-column: auto" }, "얼마나 (선택)", doseInput("hfDs", keep || lastDs || "", medSel === "other" ? "포" : "ml")), tLab);
   } else {
-    kids.push(el("label", { style: "grid-column: 1 / -1" }, "병원 이름", el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "예: 우리소아청소년과", required: true })),
-      el("label", { style: "grid-column: 1 / -1" }, "왜 갔나요 · 들은 말 (선택)", el("input", { type: "text", id: "hfMemo", maxlength: "120", placeholder: "예: 1차 영유아검진, 콧물 · 3일 뒤 다시" })));
+    // 전에 간 병원은 칩으로 골라요.
+    const nmIn = el("input", { type: "text", id: "hfNm", maxlength: "30", placeholder: "병원 이름 (예: 우리소아청소년과)", required: true, "aria-label": "병원 이름" });
+    const past = [...new Set(careEntries(["hosp"], historyCare()).map(e => e.nm))].slice(0, 4);
+    if (past.length) kids.push(el("div", { class: "pick", role: "group", "aria-label": "전에 간 병원" },
+      el("div", { class: "chips" }, past.map(nm => el("button", { type: "button", text: nm, onclick: () => { nmIn.value = nm; $("#hfMemo")?.focus(); } })))));
+    kids.push(el("div", { style: "grid-column: 1 / -1" }, nmIn),
+      el("div", { style: "grid-column: 1 / -1" }, el("input", { type: "text", id: "hfMemo", maxlength: "120", placeholder: "왜 갔나요 · 들은 말 (선택)", "aria-label": "왜 갔나요 · 들은 말" })),
+      el("p", { class: "hhint", text: past.length ? "전에 간 병원은 위에서 골라요" : "한 번 넣은 병원은 다음부터 골라요" }), tLab);
   }
-  kids.push(el("label", {}, "날짜", dIn), el("label", {}, "시간", tIn),
-    el("div", { class: "row2" }, el("button", { class: "btn ghost", type: "button", text: "취소", onclick: () => healthForm(null) }),
-      el("button", { class: "btn", type: "submit", text: `${CARE_K[k]} 기록하기` })));
+  kids.push(el("button", { class: "btn", type: "submit", text: "저장" }));
   f.replaceChildren(...kids); f.hidden = false;
   f.onsubmit = ev => {
     ev.preventDefault();
