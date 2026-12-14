@@ -394,6 +394,10 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .htabs .bd { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; line-height: 16px; }
 #gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#gHealth .qadd.three { grid-template-columns: 1fr; }
+#gHealth .qadd button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; padding: 12px 0; font-size: .95rem; }
+#gHealth .qadd .e { font-size: 1.3rem; }
+#gHealth .hsum { grid-template-columns: 1fr; }
 #gHealth > section > .warnbox, #hAlert { margin: 0; font-size: .84rem; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--ink); }
 .hsum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hsum .metric .v { font-size: 1.15rem; }
@@ -1110,9 +1114,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <section class="gcard">
         <div class="hsum" id="hSum"></div>
         <div class="qadd three" role="group" aria-label="건강 기록 추가">
-          <button type="button" data-h="temp"><span class="e" aria-hidden="true">🌡️</span>체온</button>
-          <button type="button" data-h="med"><span class="e" aria-hidden="true">💊</span>투약</button>
-          <button type="button" data-h="hosp"><span class="e" aria-hidden="true">🏥</span>병원</button>
+          <button type="button" data-h="temp"><span class="e" aria-hidden="true">🌡️</span>체온 기록하기</button>
+          <button type="button" data-h="med"><span class="e" aria-hidden="true">💊</span>투약 기록하기</button>
+          <button type="button" data-h="hosp"><span class="e" aria-hidden="true">🏥</span>병원 기록하기</button>
         </div>
         <form id="hForm" class="recform" hidden></form>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
@@ -3366,7 +3370,11 @@ function renderGrow() {
     }
     $("#gHealth").hidden = !care; $("#gVax").hidden = care;
     for (const sec of document.querySelectorAll("#gHealth [data-ht]")) sec.hidden = !sec.dataset.ht.split(" ").includes(ht);
-    if (care) renderHealth(ageDays, born);
+    if (care) {
+      if (hOpen && hOpen !== ht) healthForm(null);
+      for (const b of document.querySelectorAll("#gHealth .qadd button")) b.hidden = b.dataset.h !== ht;
+      renderHealth(ageDays, born, ht);
+    }
     else { vxMode = ht === "chk" ? "chk" : vxMode === "chk" ? "date" : vxMode; $("#gVax .mtabs").hidden = ht === "chk"; renderVax(born); }
     return;
   }
@@ -3662,16 +3670,21 @@ function historyCare() {
   for (const [d, day] of careDays(olderCare)) if (!logMonths.get(monthOfDay(d))?.ready) old[d] = day;
   return { ...readCare(old), ...care };
 }
-function renderHealth(ageDays, born) {
+function renderHealth(ageDays, born, ht) {
   olderRefresh(false);
   const cut = Date.now() - 72 * 36e5;
   const temps = careEntries(["temp"]).filter(e => e.v), meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare()), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
   const lt = temps[0], lm = meds[0], ms = medStatus(), nx = ms.nx;
-  $("#hSum").replaceChildren(
-    el("div", { class: "metric" }, el("span", { class: "k", text: "🌡️ 최근 체온" }), el("span", { class: "v" + (lt && tempLevel(lt.v) === "hot" ? " hot" : ""), text: lt ? `${fmtT(lt.v)}°` : "기록 없음" }),
-      lt ? el("span", { class: "n", text: agoText(lt.at) }) : null),
-    el("div", { class: "metric" }, el("span", { class: "k", text: "💊 최근 투약" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lm ? lm.nm.replace(/^해열제 \((.+)\)$/, "$1") : "기록 없음" }),
-      lm ? el("span", { class: "n", text: agoText(lm.at) + (lm.ds ? ` · ${lm.ds}` : "") }) : null, nx ? el("span", { class: "n", text: nx }) : null));
+  // 칸마다 그 칸의 최근 기록 하나만: 체온 칸 → 최근 체온, 투약 칸 → 최근 투약, 병원 칸 → 최근 병원.
+  const lh = hosp[0];
+  $("#hSum").replaceChildren(ht === "med"
+    ? el("div", { class: "metric" }, el("span", { class: "k", text: "💊 최근 투약" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lm ? lm.nm.replace(/^해열제 \((.+)\)$/, "$1") : "기록 없음" }),
+      lm ? el("span", { class: "n", text: agoText(lm.at) + (lm.ds ? ` · ${lm.ds}` : "") }) : null, nx ? el("span", { class: "n", text: nx }) : null)
+    : ht === "hosp"
+    ? el("div", { class: "metric" }, el("span", { class: "k", text: "🏥 최근 병원" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lh ? lh.nm : "기록 없음" }),
+      lh ? el("span", { class: "n", text: agoText(lh.at) + (lh.memo ? ` · ${lh.memo}` : "") }) : null)
+    : el("div", { class: "metric" }, el("span", { class: "k", text: "🌡️ 최근 체온" }), el("span", { class: "v" + (lt && tempLevel(lt.v) === "hot" ? " hot" : ""), text: lt ? `${fmtT(lt.v)}°` : "기록 없음" }),
+      lt ? el("span", { class: "n", text: agoText(lt.at) }) : null));
   const alert = [lt && Date.now() - lt.at < 24 * 36e5 ? feverNote(lt.v, Math.round((lt.at - birth()) / 864e5)) : "", ...ms.warns].filter((x, i, a) => x && a.indexOf(x) === i).join(" ");
   $("#hAlert").hidden = !alert; $("#hAlert").textContent = alert;
   const t72 = temps.filter(e => e.at >= cut);
