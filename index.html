@@ -110,7 +110,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .th.ph { display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--accent)) 16%, var(--surface)); color: var(--cc, var(--accent)); font-family: var(--f-display); font-size: 1.5rem; }
 .fav .th.ph { font-size: 2rem; }
 .more-stage { justify-self: start; }
-.tabs { display: grid; grid-template-columns: 44px repeat(4, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 /* The record card is about 31% wide (user asked 1.5x the old content-fit width); longer lines wrap inside it. */
@@ -965,6 +965,41 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--surface-2); }
 .seg button { flex: 1 1 0; white-space: nowrap; border: 0; background: none; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: .85rem; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: var(--shadow); }
+/* 가계부 */
+.mhead .mtot { display: grid; gap: 4px; }
+.mhead .mtot > b { font-size: 1.8rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.mhead .mtot small { color: var(--muted); font-size: .84rem; }
+.mhead .mtot small b { color: var(--ink); }
+.mhead .note { margin: 0; }
+.mh4 { margin: 4px 0 0; font-size: .86rem; color: var(--muted); }
+.msum { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+.msum span { color: var(--muted); font-size: .84rem; } .msum b { font-size: 1.2rem; }
+.mbars { display: grid; gap: 7px; }
+.mbar { display: grid; grid-template-columns: 8.6em minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.mbar .mbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar .mbt { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.mbar .mbt i { display: block; height: 100%; border-radius: 5px; }
+.mbar .mba { width: 8.6em; text-align: right; font-weight: 700; white-space: nowrap; }
+.mbar .mba small { color: var(--muted); font-weight: 400; margin-left: 5px; display: inline-block; min-width: 2.6em; }
+.mlist { display: grid; gap: 10px; }
+.mdh { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); padding: 0 2px 4px; border-bottom: 1px solid var(--line); }
+.mrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 7px 2px; text-align: left; color: var(--ink); font: inherit; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.mrow .mi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem; }
+.mrow .mt { min-width: 0; overflow-wrap: anywhere; }
+.mrow .mt small { display: block; color: var(--muted); font-size: .74rem; }
+.mmons { display: grid; gap: 2px; }
+.mmon { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; border: 0; border-top: 1px solid var(--line); background: none; padding: 9px 2px; font: inherit; color: var(--ink); text-align: left; font-variant-numeric: tabular-nums; }
+.mmon small { color: var(--muted); font-size: .76rem; }
+#mForm .mamt { grid-column: 1 / -1; }
+#mForm .mwin { display: flex; align-items: center; gap: 6px; }
+#mForm .mwin input { font-size: 1.4rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+#mForm .mwin span { font-size: 1rem; color: var(--ink); font-weight: 700; }
+#mForm .mwon { justify-self: end; color: var(--accent); font-size: .8rem; min-height: 1em; }
+#mForm .mbump { grid-column: 1 / -1; }
+#mForm .mbump button { flex: 1; justify-content: center; }
+#mForm .mdel { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; justify-content: center; font-size: .84rem; }
+#mForm .mdel button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .82rem; color: var(--muted); }
+#mForm .mdel .yes { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -986,6 +1021,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <a href="#grow" class="tab" id="tabGrow">기록</a>
     <a href="#health" class="tab" id="tabHealth">건강</a>
     <a href="#cal" class="tab" id="tabCal">캘린더</a>
+    <a href="#money" class="tab" id="tabMoney">가계부</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
   </nav>
 
@@ -1054,6 +1090,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
   </section>
 
   <div id="setView" class="view" hidden></div>
+
+  <div id="moneyView" class="view" hidden></div>
 
   <div id="tipsView" class="view" hidden>
     <section class="cats" id="cats" aria-label="카테고리"></section>
@@ -1418,14 +1456,14 @@ function renderList() {
 const growSub = () => { const h = location.hash; return h === "#health" || h.startsWith("#health/") || h === "#grow/health" || h === "#grow/vax" ? "health" : "rec"; };
 const H_TABS = ["temp", "med", "hosp", "vax", "chk"];
 const healthTab = () => { const h = location.hash; if (h === "#grow/vax") return "vax"; const t = h.startsWith("#health/") ? h.slice(8) : ""; return H_TABS.includes(t) ? t : "temp"; };
-function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") || h === "#health" || h.startsWith("#health/") ? "grow" : h === "#cal" ? "cal" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
+function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") || h === "#health" || h.startsWith("#health/") ? "grow" : h === "#cal" ? "cal" : h === "#money" ? "money" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
-  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
+  for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
   const tv = v === "grow" && growSub() !== "rec" ? "health" : v;
-  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
-  if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings();
+  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
@@ -2890,7 +2928,7 @@ const GROW_SRCS = {
   aap1: ["미국소아과학회(AAP) · 1개월 발달", "https://www.healthychildren.org/English/ages-stages/baby/Pages/Developmental-Milestones-1-Month.aspx"],
   cdc: ["미국 CDC · 발달 이정표 (Learn the Signs. Act Early.)", "https://www.cdc.gov/act-early/milestones/index.html"],
 };
-let growth = { done: {}, meds: {}, sup: {}, supDone: {}, supAmt: {}, supQ: {} }, msBand = null;
+let growth = { done: {}, meds: {}, sup: {}, supDone: {}, supAmt: {}, supQ: {}, money: {} }, msBand = null;
 
 function readGrowth(x) {
   const g = x && typeof x === "object" ? x : {};
@@ -2900,14 +2938,152 @@ function readGrowth(x) {
   const supDone = {}; for (const [id, v] of Object.entries(g.supDone && typeof g.supDone === "object" ? g.supDone : {})) if (/^[a-z][0-9]{2}$/.test(id) && typeof v === "string") supDone[id] = v.slice(0, 10);
   const supAmt = {}; for (const [id, v] of Object.entries(g.supAmt && typeof g.supAmt === "object" ? g.supAmt : {})) if (/^[a-z][0-9]{2}$/.test(id) && Number.isFinite(+v) && +v > 0) supAmt[id] = +v;
   const supQ = {}; for (const [k, v] of Object.entries(g.supQ && typeof g.supQ === "object" ? g.supQ : {})) if (/^[a-z]{1,8}$/.test(k) && typeof v === "string") supQ[k] = v.slice(0, 4);
-  return { done, meds, sup, supDone, supAmt, supQ };
+  const money = {}; for (const [id, v] of Object.entries(g.money && typeof g.money === "object" ? g.money : {})) { const r = readMoney(v); if (/^x[a-z0-9]{4,24}$/.test(id) && r) money[id] = r; }
+  return { done, meds, sup, supDone, supAmt, supQ, money };
 }
 async function saveGrowth() {
   try { if (fam) await fam.update({ "growth.done": growth.done }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
+function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); if (curView() === "money") renderMoney(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
 function bandFor(months) { let b = MILESTONES[0]; for (const x of MILESTONES) if (months >= x.m - 0.5) b = x; return b; }
+
+// ---------- 가계부 (family doc growth.money.{id} = { d: "YYYY-MM-DD", a: 원, c: 분류, t: "무엇", m: "메모" }) ----------
+// growth 아래에 두어서 Firestore 규칙을 바꾸지 않아도 돼요. 한 건이 100바이트 남짓이라 몇 천 건도 괜찮아요.
+const MONEY_C = {
+  diaper: ["기저귀·물티슈", "🧷", "--c-bath", /기저귀|물티슈|하기스|팸퍼스|보솜이|나비잠|밤부|팬티형|밴드형/],
+  feed: ["분유·수유", "🍼", "--c-feed", /분유|젖병|젖꼭지|수유|유축|모유|소독기|포트|트루맘|압타밀|앱솔루트|노발락|일동|남양|매일|이유식|쪽쪽이|노리개/],
+  gear: ["육아용품", "🛒", "--c-gear", /유모차|카시트|아기\s*띠|힙시트|침대|범퍼|바운서|모빌|체온계|콧물|흡입기|손톱|가습기|매트|요람|아기\s*의자|역류\s*방지|쿠션|기저귀\s*(갈이|함)/],
+  wear: ["옷·침구", "👕", "--c-play", /옷|내복|배냇|바디\s*수트|우주복|양말|모자|속싸개|겉싸개|스와들|이불|베개|담요|턱받이|손싸개|발싸개|수건|가제/],
+  bath: ["목욕·위생", "🛁", "--c-clean", /목욕|욕조|샴푸|바스|로션|크림|오일|세제|섬유\s*유연제|비누|면봉|파우더|보습/],
+  health: ["병원·약", "🏥", "--c-health", /병원|소아과|의원|약국|약|해열제|예방\s*접종|접종|주사|검사|진료|RSV|로타|검진/],
+  care: ["조리원·산후", "🤱", "--c-mom", /조리원|산후|도우미|마사지|복대|산모|출산|제왕|분만|입원|산부인과/],
+  play: ["장난감·책", "🧸", "--c-sleep", /장난감|책|딸랑이|초점|놀이|사진|촬영|앨범|스튜디오|백일|돌잔치/],
+  etc: ["기타", "📦", "--c-docs", null],
+};
+const wonFmt = n => `${Math.round(n).toLocaleString("ko-KR")}원`;
+// 큰 금액은 "123만 4,500원"처럼 읽기 쉽게
+const wonBig = n => { n = Math.round(n); const man = Math.floor(n / 10000), r = n % 10000; return man ? `${man.toLocaleString("ko-KR")}만${r ? ` ${r.toLocaleString("ko-KR")}` : ""}원` : wonFmt(n); };
+function readMoney(v) {
+  if (!v || typeof v !== "object" || !ymdOk(v.d)) return null;
+  const a = Math.round(+v.a); if (!Number.isFinite(a) || a <= 0 || a > 1e9) return null;
+  const e = { d: v.d, a, c: MONEY_C[v.c] ? v.c : "etc", t: str(v.t, 40) || "(이름 없음)" }; const m = str(v.m, 120); if (m) e.m = m;
+  return e;
+}
+const moneyGuess = t => { for (const [id, c] of Object.entries(MONEY_C)) if (c[3] && c[3].test(t || "")) return id; return "etc"; };
+const newMoneyId = () => "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, "0");
+// "3만 5천원", "35,000원", "3.5만원", "5천원", "12000" → 원
+function parseWon(s) {
+  const t = String(s || "").replace(/\s+/g, "");
+  let m = t.match(/(\d+(?:\.\d+)?)만(?:(\d+)천)?(\d+)?원?/); if (m) return Math.round(+m[1] * 1e4 + (+m[2] || 0) * 1e3 + (+m[3] || 0));
+  if ((m = t.match(/(\d+(?:\.\d+)?)천원?/))) return Math.round(+m[1] * 1e3);
+  if ((m = t.match(/(\d[\d,]*)원?/))) return +m[1].replace(/,/g, "") || 0;
+  return 0;
+}
+async function moneySave(id, e) {
+  if (e) growth.money[id] = e; else delete growth.money[id];
+  if (curView() === "money") renderMoney();
+  try { if (fam) await fam.update({ [`growth.money.${id}`]: e || firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
+  catch { showBanner("가계부를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
+let moneyMode = "month", moneyFlash = "";
+function moneyBars(list) {
+  const by = {}; let tot = 0; for (const e of list) { by[e.c] = (by[e.c] || 0) + e.a; tot += e.a; }
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), max = rows[0]?.[1] || 1;
+  return el("div", { class: "mbars" }, rows.map(([c, a]) => el("div", { class: "mbar" },
+    el("span", { class: "mbl", text: `${MONEY_C[c][1]} ${MONEY_C[c][0]}` }),
+    el("span", { class: "mbt" }, el("i", { style: `width:${Math.max(3, a / max * 100)}%;background:var(${MONEY_C[c][2]})` })),
+    el("span", { class: "mba" }, wonFmt(a), el("small", { text: `${Math.round(a / tot * 100)}%` })))));
+}
+function renderMoney() {
+  const box = $("#moneyView"); if (!box) return;
+  const all = moneyAll(), total = all.reduce((s, e) => s + e.a, 0), sup = typeof supTotal === "function" ? supTotal() * 1e4 : 0;
+  const now = ymOf(new Date()), months = new Map();
+  for (const e of all) { const ym = e.d.slice(0, 7); const x = months.get(ym) || { n: 0, a: 0 }; x.n++; x.a += e.a; months.set(ym, x); }
+  const oldest = all.length ? all[all.length - 1].d.slice(0, 7) : now, newest = all.length && all[0].d.slice(0, 7) > now ? all[0].d.slice(0, 7) : now;
+  const head = el("section", { class: "gcard mhead" },
+    el("div", { class: "gcard-h" }, el("h3", { text: "영웅이에게 쓴 돈" }), el("small", { text: all.length ? `${all.length}건 · ${md(all[all.length - 1].d)}부터` : "" })),
+    el("div", { class: "mtot" }, el("b", { text: wonBig(total) }),
+      sup ? el("small", {}, `받은 지원금 ${wonBig(sup)} · 빼면 `, el("b", { text: wonBig(Math.max(0, total - sup)) })) : null),
+    moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null,
+    el("button", { type: "button", class: "btn", text: "＋ 쓴 돈 적기", onclick: () => moneySheet(null) }),
+    el("p", { class: "note", text: "홈 비서에게 \"기저귀 3만 5천원 샀어\"라고 하거나, 영수증·주문 내역 사진을 올리고 \"가계부에 넣어줘\"라고 해도 돼요." }));
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "보기" }, [["month", "달별"], ["all", "전체"]].map(([k, l]) =>
+    el("button", { type: "button", "aria-pressed": String(moneyMode === k), text: l, onclick: () => { moneyMode = k; renderMoney(); } })));
+  const body = el("section", { class: "gcard" }, seg);
+  if (!all.length) body.append(el("p", { class: "empty-s", text: "아직 적은 게 없어요. 출산 준비하면서 산 것부터 하나씩 적어 보세요." }));
+  else if (moneyMode === "all") {
+    body.append(el("h4", { class: "mh4", text: "어디에 썼나" }), moneyBars(all), el("h4", { class: "mh4", text: "달마다" }),
+      el("div", { class: "mmons" }, [...months.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([ym, x]) =>
+        el("button", { type: "button", class: "mmon", onclick: () => { moneyMode = "month"; monSel.money = ym; renderMoney(); } },
+          el("span", { text: ymLabel(ym) }), el("small", { text: `${x.n}건` }), el("b", { text: wonFmt(x.a) })))));
+  } else {
+    const [nav, ym] = monthNav("money", monthRange(oldest < now ? oldest : now, newest), m => months.has(m) ? wonBig(months.get(m).a) : "");
+    const list = all.filter(e => e.d.slice(0, 7) === ym);
+    body.append(nav);
+    if (!list.length) body.append(el("p", { class: "empty-s", text: `${ymLabel(ym)}에는 적은 게 없어요.` }));
+    else {
+      body.append(el("div", { class: "msum" }, el("span", { text: `${list.length}건` }), el("b", { text: wonFmt(list.reduce((s, e) => s + e.a, 0)) })), moneyBars(list));
+      const days = new Map(); for (const e of list) { if (!days.has(e.d)) days.set(e.d, []); days.get(e.d).push(e); }
+      body.append(el("div", { class: "mlist" }, [...days.entries()].map(([d, es]) => el("div", { class: "mday" },
+        el("div", { class: "mdh" }, el("span", { text: fmtDay(parseYmd(d)) }), el("small", { text: wonFmt(es.reduce((s, e) => s + e.a, 0)) })),
+        es.map(e => el("button", { type: "button", class: "mrow", "aria-label": `${e.t} ${wonFmt(e.a)} 고치기`, onclick: () => moneySheet(e.id) },
+          el("span", { class: "mi", style: `background:color-mix(in srgb, var(${MONEY_C[e.c][2]}) 18%, var(--surface))`, text: MONEY_C[e.c][1] }),
+          el("span", { class: "mt" }, e.t, el("small", { text: [MONEY_C[e.c][0], e.m].filter(Boolean).join(" · ") })),
+          el("b", { text: wonFmt(e.a) })))))));
+    }
+  }
+  box.replaceChildren(head, body);
+}
+function moneySheet(id) {
+  const old = id ? growth.money[id] : null;
+  let cat = old ? old.c : "", catPicked = !!old, delAsk = false;
+  const f = el("form", { id: "mForm", class: "recform hsheet" });
+  const dIn = el("input", { type: "date", id: "mfD", value: old ? old.d : ymd(new Date()), required: true, "aria-label": "날짜" });
+  const dTx = el("span", {}), dSet = () => { const v = dIn.value, t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5)); dTx.textContent = ymdOk(v) ? `${v === t ? "오늘" : v === y ? "어제" : ""} ${v.slice(2, 4)}.${+v.slice(5, 7)}.${+v.slice(8)} ▾`.trim() : "날짜 ▾"; };
+  dIn.addEventListener("change", dSet); dSet();
+  const aIn = el("input", { type: "text", inputmode: "numeric", id: "mfA", placeholder: "0", value: old ? old.a.toLocaleString("ko-KR") : "", required: true, autocomplete: "off", "aria-label": "금액 (원)" });
+  const aHint = el("small", { class: "mwon" });
+  const aShow = () => { const n = +aIn.value.replace(/[^\d]/g, "") || 0; aHint.textContent = n >= 1e4 ? wonBig(n) : ""; };
+  aIn.addEventListener("input", () => { const n = aIn.value.replace(/[^\d]/g, "").slice(0, 9); aIn.value = n ? (+n).toLocaleString("ko-KR") : ""; aShow(); }); aShow();
+  const bump = n => { const v = (+aIn.value.replace(/[^\d]/g, "") || 0) + n; aIn.value = v.toLocaleString("ko-KR"); aShow(); };
+  const tIn = el("input", { type: "text", id: "mfT", maxlength: "40", placeholder: "무엇을 샀나요 (예: 기저귀 신생아용)", value: old ? old.t : "", required: true, "aria-label": "무엇" });
+  const mIn = el("input", { type: "text", id: "mfM", maxlength: "120", placeholder: "메모 (어디서 · 몇 개, 선택)", value: old?.m || "", "aria-label": "메모" });
+  const chips = el("div", { class: "chips" });
+  const drawChips = () => chips.replaceChildren(...Object.entries(MONEY_C).map(([k, c]) => el("button", { type: "button", "aria-pressed": String(cat === k), onclick: () => { cat = k; catPicked = true; drawChips(); } }, `${c[1]} ${c[0]}`)));
+  tIn.addEventListener("input", () => { if (!catPicked) { cat = moneyGuess(tIn.value); drawChips(); } });
+  drawChips();
+  const past = [...new Map(moneyAll().map(e => [e.t, e])).values()].slice(0, 6);
+  const kids = [
+    el("div", { class: "hfh" }, el("label", { class: "hdate" }, dTx, dIn)),
+    el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, aIn, el("span", { text: "원" })), aHint),
+    el("div", { class: "chips mbump" }, [[1e3, "+1천"], [1e4, "+1만"], [5e4, "+5만"], [1e5, "+10만"]].map(([n, l]) => el("button", { type: "button", text: l, onclick: () => bump(n) }))),
+    el("div", { style: "grid-column: 1 / -1" }, tIn),
+    !old && past.length ? el("div", { class: "pick", role: "group", "aria-label": "전에 산 것" }, "전에 산 것",
+      el("div", { class: "chips" }, past.map(e => el("button", { type: "button", text: e.t, onclick: () => { tIn.value = e.t; cat = e.c; catPicked = true; drawChips(); aIn.focus(); } })))) : null,
+    el("div", { class: "pick", role: "group", "aria-label": "분류" }, "분류", chips),
+    el("div", { style: "grid-column: 1 / -1" }, mIn),
+    el("button", { class: "btn", type: "submit", text: old ? "고친 것 저장" : "저장" }),
+  ];
+  const delBox = el("div", { class: "mdel" });
+  const drawDel = () => delBox.replaceChildren(...(delAsk
+    ? [el("span", { text: "이 기록을 지울까요?" }), el("button", { type: "button", class: "yes", text: "지우기", onclick: () => { closeSheet(); moneySave(id, null); } }), el("button", { type: "button", text: "취소", onclick: () => { delAsk = false; drawDel(); } })]
+    : [el("button", { type: "button", text: "이 기록 지우기", onclick: () => { delAsk = true; drawDel(); } })]));
+  if (old) { drawDel(); kids.push(delBox); }
+  f.replaceChildren(...kids.filter(Boolean));
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const e = readMoney({ d: dIn.value, a: +aIn.value.replace(/[^\d]/g, ""), c: cat || moneyGuess(tIn.value), t: tIn.value, m: mIn.value });
+    if (!e) { aIn.focus(); return; }
+    closeSheet();
+    moneyFlash = `${e.t} ${wonFmt(e.a)} ${old ? "고쳤어요" : "적었어요"}.`; monSel.money = e.d.slice(0, 7); moneyMode = "month";
+    moneySave(id || newMoneyId(), e);
+    setTimeout(() => { moneyFlash = ""; if (curView() === "money") renderMoney(); }, 4000);
+  };
+  openSheet(old ? "쓴 돈 고치기" : "쓴 돈 적기", f);
+  if (!old) setTimeout(() => aIn.focus(), 50);
+}
 
 // ---------- Daily care log (family doc field care.{dYYYYMMDD}.{id}) ----------
 const CARE_K = { feed: "수유", pump: "유축", pee: "소변", poop: "대변", sleep: "잠", temp: "체온", med: "투약", hosp: "병원" };
@@ -3587,14 +3763,15 @@ function monthRange(oldest, newest) {   // newest first, every month between
   for (;;) { const ym = `${y}-${String(m).padStart(2, "0")}`; out.push(ym); if (ym <= oldest || out.length > 240) break; if (--m < 1) { m = 12; y--; } }
   return out;
 }
+const monRerender = () => curView() === "money" ? renderMoney() : renderGrow();
 // list: months newest first. cnt(ym) → short text such as "5일" ("" = 기록 없음). onMove runs before the month changes (e.g. to fetch older months).
 function monthNav(k, list, cnt, onMove) {
   const sel = list.includes(monSel[k]) ? monSel[k] : list[0], i = list.indexOf(sel), open = monPickK === k;
-  const go = ym => { onMove?.(); monSel[k] = ym; monPickK = null; renderGrow(); };
+  const go = ym => { onMove?.(); monSel[k] = ym; monPickK = null; monRerender(); };
   const nav = el("div", { class: "mnav" },
-    el("button", { type: "button", class: "mar", "aria-label": "이전 달", text: "‹", disabled: i >= list.length - 1 && !onMove, onclick: () => i < list.length - 1 ? go(list[i + 1]) : (onMove?.(), renderGrow()) }),
+    el("button", { type: "button", class: "mar", "aria-label": "이전 달", text: "‹", disabled: i >= list.length - 1 && !onMove, onclick: () => i < list.length - 1 ? go(list[i + 1]) : (onMove?.(), monRerender()) }),
     el("button", { type: "button", class: "mlbl", "aria-haspopup": "listbox", "aria-expanded": String(open), "aria-label": `${ymLabel(sel)}, 다른 달 고르기`,
-      onclick: () => { if (!open) onMove?.(); monPickK = open ? null : k; renderGrow(); } }, ymLabel(sel), cnt(sel) ? el("small", { text: cnt(sel) }) : null),
+      onclick: () => { if (!open) onMove?.(); monPickK = open ? null : k; monRerender(); } }, ymLabel(sel), cnt(sel) ? el("small", { text: cnt(sel) }) : null),
     el("button", { type: "button", class: "mar", "aria-label": "다음 달", text: "›", disabled: i <= 0, onclick: () => go(list[i - 1]) }));
   if (open) {
     const pick = el("div", { class: "mpick", role: "listbox", "aria-label": "달 고르기" }, ...list.map(ym => { const c = cnt(ym);
@@ -3604,7 +3781,7 @@ function monthNav(k, list, cnt, onMove) {
   }
   return [nav, sel];
 }
-document.addEventListener("click", e => { if (monPickK && !e.target.closest(".mnav")) { monPickK = null; renderGrow(); } });
+document.addEventListener("click", e => { if (monPickK && !e.target.closest(".mnav")) { monPickK = null; monRerender(); } });
 const H_LBL = { temp: "최근 72시간", med: "최근 72시간", hosp: "최근 3번", poop: "최근 7번" };
 // 건강 카드는 최근 기록만. 지난 기록은 아래 "📅 달별로 보기" 한 곳에서 체온·투약·병원·대변·접종을 함께 봐요.
 function hMoreList(k, box, recent, all, sum, row, recentNodes) {
@@ -5361,6 +5538,12 @@ function localCommand(s) {
   }
   // quick care logs for today (anything with other dates or sleep goes to Gemini)
   if (/어제|그제|그저께|내일|모레|월\s*\d|\d\s*월|일정|잠|잤|재웠|낮잠/.test(s)) return null;
+  // 가계부: "기저귀 3만 5천원 샀어", "젖병 12,000원 가계부에 적어줘" (물음이면 Gemini가 가계부 자료를 보고 답해요)
+  const won = s.match(/\d[\d,.]*\s*(?:만\s*(?:\d+\s*천\s*)?(?:\d+\s*)?|천\s*)?원/);
+  if (won && !/\?|얼마|몇|언제|어디/.test(s)) {
+    const a = parseWon(won[0]), t = str(s.replace(won[0], " ").replace(/(을|를|은|는)?\s*(샀어요?|샀음|샀다|샀네|사왔\S*|구매\S*|결제\S*|주문\S*|썼어요?|씀|지출\S*|가계부\S*|적어\S*|넣어\S*|기록\S*|짜리|어치|주고|에\s*$)/g, " ").replace(/\s+/g, " "), 40);
+    if (a > 0 && t && !/^(을|를|에|로)$/.test(t)) return { reply: `가계부에 적었어요. 분류는 ${MONEY_C[moneyGuess(t)][0]}예요. 가계부 탭에서 고칠 수 있어요.`, actions: [{ type: "money", a, t, c: moneyGuess(t), date: today }] };
+  }
   const clock = parseClock(s), t = clock ? clock.t : hm(now), rest = clock ? s.replace(clock.raw, " ") : s;
   if (clock && t > hm(now)) return null;
   const acts = [], ask = /\?|얼마|언제|몇|어떻게|괜찮|될까|돼\?|해도/.test(rest);
@@ -5436,6 +5619,8 @@ function botPrompt(text) {
   today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
   "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
   목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
+- 가계부(영웅이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자,"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
+  분류: ${Object.entries(MONEY_C).map(([k, c]) => `${k}=${c[0]}`).join(", ")}. "3만 5천원"은 35000. 영수증·주문 내역 사진이면 아기·출산 관련 물건만 한 줄에 하나씩, 날짜는 영수증 날짜, 할인 뒤 실제로 낸 돈.
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
 - 날짜나 시간이 애매하면 가장 그럴듯하게 정하고 reply에 어떻게 정했는지 적어.
@@ -5450,6 +5635,10 @@ ${days}
 
 [할 일 (id 내용 상태)]
 ${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? (v.d > ymd(t0) ? ` (나중에 할 일, 마감 ${v.d})` : v.d < ymd(t0) ? ` (오늘 할 일, ${v.d}부터 밀린 일)` : " (오늘 할 일)") : " (나중에 할 일)"}`).join("\n") || "(없음)"}
+
+[가계부]
+${(() => { const all = moneyAll(); if (!all.length) return "(없음)"; const sum = l => l.reduce((x, e) => x + e.a, 0), ym = ymOf(t0), by = {}; all.forEach(e => { by[e.c] = (by[e.c] || 0) + e.a; });
+  return `지금까지 ${all.length}건 ${wonFmt(sum(all))}, 이번 달 ${wonFmt(sum(all.filter(e => e.d.slice(0, 7) === ym)))}\n분류별: ${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => `${MONEY_C[c][0]} ${wonFmt(a)}`).join(", ")}\n최근: ${all.slice(0, 15).map(e => `${e.d} ${e.t} ${wonFmt(e.a)}`).join(" / ")}`; })()}
 
 [최근 72시간 체온·투약·병원]
 ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5).slice(0, 20).map(e => `${ymd(e.at)} ${e.t} ${healthDesc(e)}`).join("\n") || "(없음)"}
@@ -5491,6 +5680,11 @@ function execActions(acts, said) {
       undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감)` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
       const id = a.id; todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
+    } else if (a?.type === "money") {
+      const e = readMoney({ d: ymdOk(a.date) && a.date <= ymd(new Date()) ? a.date : ymd(today0()), a: a.a, c: MONEY_C[a.c] ? a.c : moneyGuess(a.t), t: a.t, m: a.m });
+      if (!e) continue;
+      const id = newMoneyId() + done.length; moneySave(id, e); undos.push(() => moneySave(id, null));
+      done.push(`가계부: ${e.d === ymd(today0()) ? "" : md(e.d) + " "}${e.t} ${wonFmt(e.a)}`);
     } else if (a?.type === "event" && ymdOk(a.date) && str(a.title, 60)) {
       const id = "e" + Date.now().toString(36) + done.length, e = { d: a.date, t: /^\d{2}:\d{2}$/.test(a.t || "") ? a.t : "", title: str(a.title, 60), who: WHO_EV[a.who] ? a.who : "all" };
       if (ymdOk(a.date2) && a.date2 > a.date && a.date2 <= ymd(new Date(parseYmd(a.date).getTime() + 90 * 864e5))) e.d2 = a.date2;
