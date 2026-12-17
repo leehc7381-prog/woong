@@ -3022,15 +3022,15 @@ function diarySheet(day) {
   drawRow();
   const f = el("form", { class: "diaryform" }, ta, cnt, row);
   f.onsubmit = ev => { ev.preventDefault(); const t = str(ta.value, DIARY_MAX); closeSheet(); if (t !== old) diarySave(dk, t); };
-  openSheet(`📔 ${day.getMonth() + 1}월 ${day.getDate()}일 일기`, f);
+  openSheet(`${day.getMonth() + 1}월 ${day.getDate()}일 일기`, f);
   setTimeout(() => ta.focus(), 50);
 }
 function diaryCard(day) {
   const e = growth.diary[dayKey(day)];
   return el("button", { type: "button", class: "metric diary", "aria-label": e ? `${day.getMonth() + 1}월 ${day.getDate()}일 일기 고치기` : "일기 쓰기", onclick: () => diarySheet(day) },
-    el("span", { class: "k", text: "📔 일기" }),
+    el("span", { class: "k", text: "일기" }),
     el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 영웅이는 어땠나요?" : "이날 영웅이는 어땠나요?" }),
-    el("span", { class: "n", text: e ? "눌러서 고치기" : "✏️ 눌러서 쓰기" }));
+    el("span", { class: "n", text: e ? "눌러서 고치기" : "눌러서 쓰기" }));
 }
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 let moneyMode = "month", moneyFlash = "";
