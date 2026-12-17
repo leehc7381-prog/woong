@@ -656,7 +656,8 @@ button { cursor: pointer; }
 .scrim { position: fixed; inset: 0; background: rgba(10,20,17,.45); z-index: 30; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet-in { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 0; display: grid; gap: 14px; }
-#calDayCard { scroll-margin-top: 12px; }
+.calsh-btns { display: flex; align-items: center; gap: 8px; }
+#calDayCard { padding-bottom: 8px; }
 .ev.edit { cursor: pointer; }
 .ev .evmemo { display: block; font-size: .8rem; color: var(--ink); opacity: .85; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
 .ev.editing { background: var(--accent-soft); border-radius: 8px; }
@@ -1071,12 +1072,15 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <div id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
     </section>
-    <section class="gcard" id="calDayCard">
-      <div class="gcard-h"><h3 id="calDayTitle"></h3><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button></div>
-      <div id="calShift"></div>
-      <form id="evForm" class="recform" hidden></form>
-      <div class="evs" id="calDay"></div>
-    </section>
+    <div class="scrim" id="calScrim" hidden></div>
+    <div class="sheet" id="calSheet" hidden role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
+      <div class="sheet-in" id="calDayCard">
+        <div class="sheet-h"><h2 id="calDayTitle"></h2><span class="calsh-btns"><button type="button" class="btn ghost sm" id="calAddBtn">+ 일정</button><button type="button" class="x" id="calClose" aria-label="닫기">✕</button></span></div>
+        <div id="calShift"></div>
+        <form id="evForm" class="recform" hidden></form>
+        <div class="evs" id="calDay"></div>
+      </div>
+    </div>
     <p class="note">예방접종·영유아검진은 영웅이 생일(없으면 예정일) 기준으로 자동으로 넣었어요. 정확한 날짜는 소아과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener noreferrer">예방접종도우미</a>에서 확인해 주세요.</p>
   </div>
 
@@ -1485,6 +1489,7 @@ function curView() { const h = location.hash; return h === "#grow" || h.startsWi
 function showView() {
   const v = curView();
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
+  if (v !== "cal" && !$("#calSheet").hidden) closeCalDay();
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
   const tv = v === "grow" && growSub() !== "rec" ? "health" : v;
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
@@ -1506,7 +1511,7 @@ function openSheet(title, body) {
 }
 function closeSheet() {
   sheetGone();
-  $("#sheet").hidden = true; $("#scrim").hidden = true; document.body.style.overflow = "";
+  $("#sheet").hidden = true; $("#scrim").hidden = true; document.body.style.overflow = $("#calSheet").hidden ? "" : "hidden";
   images.forEach(i => URL.revokeObjectURL(i.url)); images = []; draft = null;
 }
 $("#scrim").addEventListener("click", closeSheet);
@@ -4330,10 +4335,15 @@ const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: [
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
 const CHECK_EV = WOONG.CHECK_EV;
 let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null, evEditId = null;
-// After tapping a date, slide down to that day's card unless it is already fully on screen.
-function showCalDay() {
-  const card = $("#calDayCard"); if (!card) return;
-  requestAnimationFrame(() => { const r = card.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) card.scrollIntoView({ block: "start", behavior: "smooth" }); });
+// Tapping a date opens that day (아빠 근무, 일정, + 일정) as a sheet sliding up from the bottom, like the 체온 기록 sheet.
+let calDayOpen = false;
+function showCalDay() { calDayOpen = true; renderCal(); $("#calSheet").scrollTop = 0; }
+function closeCalDay() { calDayOpen = false; shiftPickOpen = false; evDelAsk = null; evForm(null, false); calSheetDraw(); }
+function calSheetDraw() {
+  const open = curView() === "cal" && (calDayOpen || !$("#evForm").hidden);
+  const sh = $("#calSheet"), was = !sh.hidden;
+  sh.hidden = !open; $("#calScrim").hidden = !open;
+  if (open !== was) document.body.style.overflow = open ? "hidden" : ($("#sheet").hidden ? "" : "hidden");
 }
 const HEX = /^#[0-9a-f]{6}$/i;
 // Colors picked for an event. Without a text color, black or white is chosen so it stays readable on the background.
@@ -4688,7 +4698,7 @@ function renderCal() {
       if (i >= 35 && d.getMonth() !== m) break;
       const es = evsOn(list, ds), sh = shiftOn(ds), max = sh ? 3 : 4;
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
-        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
+        "aria-label": `${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
         el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${sh.work ? "work" : "rest"}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
         ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.vax && e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
@@ -4702,7 +4712,7 @@ function renderCal() {
     const rows = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
-      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); renderCal(); showCalDay(); } },
+      rows.push(el("button", { type: "button", "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, style: "font-size:.72rem;padding:0 8px", text: "아빠 " + sh.l })) : null,
           ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
@@ -4725,6 +4735,7 @@ function renderCal() {
   // While the add/edit form is open, the header shows only the date.
   const fo = !$("#evForm").hidden;
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
+  calSheetDraw();
   gcalBarDraw();
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.vax && e.done ? " vdone" : "") + (!e.vax ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
@@ -4751,6 +4762,9 @@ function setupCal() {
     g.classList.remove("slide-l", "slide-r"); void g.offsetWidth; g.classList.add(n > 0 ? "slide-l" : "slide-r");
   }, { passive: true });
   g.addEventListener("click", e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+  $("#calClose").addEventListener("click", closeCalDay);
+  $("#calScrim").addEventListener("click", closeCalDay);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#calSheet").hidden && $("#sheet").hidden) closeCalDay(); });
   $("#calAddBtn").addEventListener("click", () => { evForm(calSel || ymd(today0()), $("#evForm").hidden); renderCal(); });
 }
 
@@ -6267,8 +6281,8 @@ function handleShortcut() {
   if (go === "today") {
     calMode = "month"; calCursor = today0(); calSel = ymd(today0());
     history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#cal");
+    calDayOpen = true;
     showView();
-    setTimeout(() => $("#calDayTitle")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
     return;
   }
   if (!["feed", "pump", "pee", "poop"].includes(go)) return;
