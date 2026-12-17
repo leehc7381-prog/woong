@@ -355,6 +355,17 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .metric .k { font-size: .72rem; color: var(--muted); }
 .metric .v { font-family: var(--f-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .metric .p { font-size: .72rem; color: var(--accent); font-weight: 700; }
+.metric.diary { border: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer; align-content: start; }
+.metric.diary .dt { font-size: .82rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.metric.diary .dt.ph { color: var(--muted); }
+.metric.diary .n { color: var(--accent); font-weight: 700; }
+.diaryform { display: grid; gap: 10px; }
+.diaryform textarea { width: 100%; box-sizing: border-box; min-height: 140px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .95rem; line-height: 1.55; color: var(--ink); resize: vertical; }
+.diaryform .cnt { font-size: .72rem; color: var(--muted); text-align: right; margin-top: -6px; }
+.diaryform .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.diaryform .row .btn { flex: 1 1 auto; white-space: nowrap; }
+.diaryform .row .del { flex: 0 0 auto; width: auto; border: 1px solid var(--line); background: none; border-radius: 12px; padding: 10px 14px; color: var(--muted); font: inherit; }
+.diaryform .row .del.yes { color: var(--danger); border-color: var(--danger); }
 .mtabs { display: flex; gap: 6px; }
 .mtabs button { flex: 1; border: 1px solid var(--line); background: none; border-radius: 10px; padding: 5px 0; font-size: .82rem; }
 .mtabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; background: var(--accent-soft); }
@@ -2928,7 +2939,7 @@ const GROW_SRCS = {
   aap1: ["미국소아과학회(AAP) · 1개월 발달", "https://www.healthychildren.org/English/ages-stages/baby/Pages/Developmental-Milestones-1-Month.aspx"],
   cdc: ["미국 CDC · 발달 이정표 (Learn the Signs. Act Early.)", "https://www.cdc.gov/act-early/milestones/index.html"],
 };
-let growth = { done: {}, meds: {}, sup: {}, supDone: {}, supAmt: {}, supQ: {}, money: {} }, msBand = null;
+let growth = { done: {}, meds: {}, sup: {}, supDone: {}, supAmt: {}, supQ: {}, money: {}, diary: {} }, msBand = null;
 
 function readGrowth(x) {
   const g = x && typeof x === "object" ? x : {};
@@ -2939,7 +2950,8 @@ function readGrowth(x) {
   const supAmt = {}; for (const [id, v] of Object.entries(g.supAmt && typeof g.supAmt === "object" ? g.supAmt : {})) if (/^[a-z][0-9]{2}$/.test(id) && Number.isFinite(+v) && +v > 0) supAmt[id] = +v;
   const supQ = {}; for (const [k, v] of Object.entries(g.supQ && typeof g.supQ === "object" ? g.supQ : {})) if (/^[a-z]{1,8}$/.test(k) && typeof v === "string") supQ[k] = v.slice(0, 4);
   const money = {}; for (const [id, v] of Object.entries(g.money && typeof g.money === "object" ? g.money : {})) { const r = readMoney(v); if (/^x[a-z0-9]{4,24}$/.test(id) && r) money[id] = r; }
-  return { done, meds, sup, supDone, supAmt, supQ, money };
+  const diary = {}; for (const [k, v] of Object.entries(g.diary && typeof g.diary === "object" ? g.diary : {})) { const t = str(v?.t, DIARY_MAX); if (/^d\d{8}$/.test(k) && t) diary[k] = { t, at: +v.at || 0 }; }
+  return { done, meds, sup, supDone, supAmt, supQ, money, diary };
 }
 async function saveGrowth() {
   try { if (fam) await fam.update({ "growth.done": growth.done }); else lsSet("yw.growth", JSON.stringify(growth)); }
@@ -2985,6 +2997,40 @@ async function moneySave(id, e) {
   if (curView() === "money") renderMoney();
   try { if (fam) await fam.update({ [`growth.money.${id}`]: e || firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("가계부를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+// ---------- 육아 일기 (family doc growth.diary.{dYYYYMMDD} = { t: "글", at: 저장 시각 }) ----------
+// 하루에 한 편. 가계부처럼 growth 아래라 Firestore 규칙을 바꾸지 않아도 돼요. 짧게(300자) 두어 가족 문서가 커지지 않게 해요.
+const DIARY_MAX = 300;
+async function diarySave(dk, t) {
+  if (t) growth.diary[dk] = { t, at: Date.now() }; else delete growth.diary[dk];
+  if (curView() === "grow") renderGrow();
+  try { if (fam) await fam.update({ [`growth.diary.${dk}`]: t ? growth.diary[dk] : firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
+  catch { showBanner("일기를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+function diarySheet(day) {
+  const dk = dayKey(day), old = growth.diary[dk]?.t || "";
+  const ta = el("textarea", { id: "diaryT", maxlength: String(DIARY_MAX), placeholder: "오늘 영웅이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
+  ta.value = old;
+  const cnt = el("div", { class: "cnt" }); const upd = () => { cnt.textContent = `${ta.value.length} / ${DIARY_MAX}자`; }; upd(); ta.addEventListener("input", upd);
+  const row = el("div", { class: "row" });
+  let ask = false;
+  const drawRow = () => row.replaceChildren(
+    el("button", { class: "btn", type: "submit", text: old ? "고친 일기 저장" : "일기 저장" }),
+    ...!old ? [] : [ask
+      ? el("button", { type: "button", class: "del yes", text: "정말 지울게요", onclick: () => { closeSheet(); diarySave(dk, ""); } })
+      : el("button", { type: "button", class: "del", text: "지우기", onclick: () => { ask = true; drawRow(); } })]);
+  drawRow();
+  const f = el("form", { class: "diaryform" }, ta, cnt, row);
+  f.onsubmit = ev => { ev.preventDefault(); const t = str(ta.value, DIARY_MAX); closeSheet(); if (t !== old) diarySave(dk, t); };
+  openSheet(`📔 ${day.getMonth() + 1}월 ${day.getDate()}일 일기`, f);
+  setTimeout(() => ta.focus(), 50);
+}
+function diaryCard(day) {
+  const e = growth.diary[dayKey(day)];
+  return el("button", { type: "button", class: "metric diary", "aria-label": e ? `${day.getMonth() + 1}월 ${day.getDate()}일 일기 고치기` : "일기 쓰기", onclick: () => diarySheet(day) },
+    el("span", { class: "k", text: "📔 일기" }),
+    el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 영웅이는 어땠나요?" : "이날 영웅이는 어땠나요?" }),
+    el("span", { class: "n", text: e ? "눌러서 고치기" : "✏️ 눌러서 쓰기" }));
 }
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 let moneyMode = "month", moneyFlash = "";
@@ -3520,7 +3566,8 @@ function renderCare(ageDays, born) {
     card("pump", `${cnt("pump")}번`, (() => { const p = list.filter(e => e.k === "pump").reduce((s, e) => s + e.ml, 0); return p ? `총 ${p}ml` : null; })(), "짜낸 모유는 실온 4시간, 냉장 4일까지 (CDC)"),
     card("pee", `${cnt("pee")}번`, null, N.pee[1], low(N.pee, cnt("pee"))),
     card("poop", `${cnt("poop")}번`, null, N.poop[1], low(N.poop, cnt("poop"))),
-    card("sleep", sleepMin ? `${Math.floor(sleepMin / 60)}시간 ${sleepMin % 60}분` : "0시간", null, N.sleep));
+    card("sleep", sleepMin ? `${Math.floor(sleepMin / 60)}시간 ${sleepMin % 60}분` : "0시간", null, N.sleep),
+    diaryCard(careDay));
   const desc = e => e.k === "pump" ? `유축${e.ml ? ` ${e.ml}ml` : ""}${PUMP_SIDE[e.side] ? ` · ${PUMP_SIDE[e.side]}` : ""}${e.min ? ` · ${e.min}분` : ""}`
     : e.k === "feed" ? `${FEED_T[e.ft] || "수유"}${e.ml ? ` ${e.ml}ml` : ""}${e.min ? ` ${e.min}분` : ""}`
     : e.k === "sleep" ? `잠 ${Math.floor(e.min / 60) ? Math.floor(e.min / 60) + "시간 " : ""}${e.min % 60}분`
