@@ -995,10 +995,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .mbar .mba small { color: var(--muted); font-weight: 400; margin-left: 5px; display: inline-block; min-width: 2.6em; }
 .mlist { display: grid; gap: 10px; }
 .mdh { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); padding: 0 2px 4px; border-bottom: 1px solid var(--line); }
-.mrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 7px 2px; text-align: left; color: var(--ink); font: inherit; font-size: .88rem; font-variant-numeric: tabular-nums; }
-.mrow .mi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem; }
-.mrow .mt { min-width: 0; overflow-wrap: anywhere; }
-.mrow .mt small { display: block; color: var(--muted); font-size: .74rem; }
+.mnrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; border: 0; background: none; padding: 7px 2px; text-align: left; color: var(--ink); font: inherit; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.mnrow .mi { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem; }
+.mnrow .mt { min-width: 0; overflow-wrap: anywhere; }
+.mnrow .mt small { display: block; color: var(--muted); font-size: .74rem; }
 .mmons { display: grid; gap: 2px; }
 .mmon { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; border: 0; border-top: 1px solid var(--line); background: none; padding: 9px 2px; font: inherit; color: var(--ink); text-align: left; font-variant-numeric: tabular-nums; }
 .mmon small { color: var(--muted); font-size: .76rem; }
@@ -3093,7 +3093,7 @@ function renderMoney() {
       const days = new Map(); for (const e of list) { if (!days.has(e.d)) days.set(e.d, []); days.get(e.d).push(e); }
       body.append(el("div", { class: "mlist" }, [...days.entries()].map(([d, es]) => el("div", { class: "mday" },
         el("div", { class: "mdh" }, el("span", { text: fmtDay(parseYmd(d)) }), el("small", { text: wonFmt(es.reduce((s, e) => s + e.a, 0)) })),
-        es.map(e => el("button", { type: "button", class: "mrow", "aria-label": `${e.t} ${wonFmt(e.a)} 고치기`, onclick: () => moneySheet(e.id) },
+        es.map(e => el("button", { type: "button", class: "mnrow", "aria-label": `${e.t} ${wonFmt(e.a)} 고치기`, onclick: () => moneySheet(e.id) },
           el("span", { class: "mi", style: `background:color-mix(in srgb, var(${MONEY_C[e.c][2]}) 18%, var(--surface))`, text: MONEY_C[e.c][1] }),
           el("span", { class: "mt" }, e.t, el("small", { text: [MONEY_C[e.c][0], e.m].filter(Boolean).join(" · ") })),
           el("b", { text: wonFmt(e.a) })))))));
