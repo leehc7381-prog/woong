@@ -2083,7 +2083,9 @@ async function generate(body, opts = {}) {
   // Without search, start with Flash-Lite: it has the biggest free daily allowance.
   const liteFirst = opts.lite ?? !body.tools, mk = LS.model + (liteFirst ? ".lite" : "");
   let chain = modelChain(await listModels(), liteFirst);
-  const saved = lsGet(mk); if (chain.includes(saved)) chain = [saved, ...chain.filter(n => n !== saved)];
+  // The last model that worked goes first, except that a Flash request never sticks to a Lite fallback
+  // (once Flash was used up for a day, Lite stayed first for good and the assistant got much worse).
+  const saved = lsGet(mk); if (chain.includes(saved) && (liteFirst || !/-lite/.test(saved))) chain = [saved, ...chain.filter(n => n !== saved)];
   const key = m => m + (body.tools ? "+search" : "");
   const open = chain.filter(n => !skip[key(n)]);
   if (!open.length) throw { code: "quota_day" };
@@ -5676,10 +5678,10 @@ function localCommand(s) {
 function botPrompt(text) {
   const now = new Date(), t0 = today0();
   const evs = allEvents().filter(e => evEnd(e) >= ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 14))).sort((a, b) => (a.d + (a.t || "")).localeCompare(b.d + (b.t || ""))).slice(0, 80)
-    .map(e => `${e.d}${e.d2 ? "~" + e.d2 : ""} ${e.t || "--:--"} ${e.title}${e.vax ? (e.done ? " (완료)" : "") : ` [${WHO_EV[e.who][0]}]`}`).join("\n") || "(없음)";
+    .map(e => `${e.vax ? "-" : e.id} ${e.d}${e.d2 ? "~" + e.d2 : ""} ${e.t || "--:--"} ${e.title}${e.vax ? (e.done ? " (완료)" : "") : ` [${WHO_EV[e.who][0]}]`}`).join("\n") || "(없음)";
   const days = [0, 1, 2].map(n => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - n), c = careSummary(d);
     return `${ymd(d)}: 수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}, 소변 ${c.pee}, 대변 ${c.poop}, 잠 ${Math.round(c.sleep / 6) / 10}시간${c.last ? `, 마지막 수유 ${c.last}` : ""}`; }).join("\n");
-  const prev = botLog.slice(-6).map(m => `${m.r === "u" ? "부모" : "비서"}: ${m.x}`).join("\n");
+  const prev = botLog.slice(-8).map(m => `${m.r === "u" ? "부모" : "비서"}: ${m.x}${m.done?.length ? `\n  (앱에 한 일: ${m.done.join(" / ")})` : ""}`).join("\n");
   return `너는 "지한이 육아노트" 앱의 비서야. ${familyContext()} 지금은 ${ymd(now)}(${DOW[now.getDay()]}) ${hm(now)}.
 부모가 한 말: """${text}"""
 
@@ -5688,7 +5690,12 @@ function botPrompt(text) {
   수유량은 ml, 직접 수유는 min(분). pump는 엄마가 유축한 것(ml, min, "side":"l|r|b"). 아기가 유축한 모유를 먹었으면 feed + ft "pumped".
 - 건강 기록: 체온 {"type":"care","k":"temp","v":37.8,"date","t"}, 투약 {"type":"care","k":"med","nm":"해열제 (아세트아미노펜)|해열제 (이부프로펜)|해열제 (덱시부프로펜)|약 이름","ds":"3ml 같은 양, 없으면 빈 문자열","date","t"}${medPresets().filter(p => !p.ended).length ? ` (약봉투로 등록한 약: ${medPresets().filter(p => !p.ended).map(p => `"${medRecNm(p)}"${p.ds ? ` 한 번에 ${p.ds}` : ""}`).join(", ")}. 이 약을 먹였다고 하면 nm은 이 이름 그대로, 양을 말하지 않으면 ds는 등록한 양)` : ""}, 병원 {"type":"care","k":"hosp","nm":"병원 이름","memo":"왜 갔는지·들은 말","date","t"}
 - 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"} 잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
-- 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
+- 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"이어진 여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
+  날짜가 띄엄띄엄이면 덩어리마다 event를 따로 만들어. 이어진 날(예: 11-15, 11~15일)만 date~date2로 묶고, 쉼표로 나열한 날(예: 5,8일)은 날마다 하나씩.
+  예) "1월5,8일 11-15 18일 산후조리사" → event 4개: 1/5, 1/8, 1/11~1/15, 1/18. 사이에 빈 날(6·7·9·10·16·17일)을 절대 채우지 마.
+  월을 한 번만 말하면 뒤의 날짜도 같은 달. 오늘보다 앞선 달이면 내년이야.
+- 일정 지우기: {"type":"event_del","id":"아래 [일정] 목록 맨 앞의 id"} ("-"인 예방접종·검진은 못 지워). 일정을 고치라면 event_del로 지우고 event로 새로 넣어.
+  "아니", "잘못 넣었어", "그거 말고"처럼 바로 앞에 한 일을 고치라는 말이면 [앞선 대화]의 '앱에 한 일'을 보고 틀린 것을 지운 뒤 맞게 다시 넣어.
 - 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}
 - 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
   홈의 할 일은 두 칸이야: 오늘 할 일(날짜가 지나도 못 한 일은 '밀린 일' 표시를 달고 여기 남아), 나중에 할 일.
@@ -5723,7 +5730,8 @@ ${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5
 ${VDOSES.filter(d => ymd(vDate(d.from)) <= ymd(babyDate(24, 0))).map(d => `${d.id} ${vName(d)} ${ymd(vDate(d.from))} ${V_ST[vStatus(d)] || "예정"}${ymdOk(vaxDone[d.id]) ? " " + vaxDone[d.id] : ""}`).join("\n")}
 ${shift.off ? "" : `\n[아빠 교대근무 (주간→야간→비번→휴무 4조 2교대)]\n${[...Array(21)].map((_, i) => { const ds = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)), sh = shiftOn(ds); return `${ds} ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n")}\n`}
 ${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
-JSON 하나만 출력해: {"reply":"해요체 1~3문장","actions":[],"ask":[]}`;
+먼저 "think"에 부모 말을 빠짐없이 쪼개 적어 (날짜·숫자·사람을 하나씩, 어떤 action을 몇 개 만들지). 그다음 actions를 그 계획대로 만들고, reply는 한 일을 짧게 말해.
+JSON 하나만 출력해: {"think":"…","reply":"해요체 1~3문장","actions":[],"ask":[]}`;
 }
 function execActions(acts, said) {
   const done = [], undos = [];
@@ -5761,6 +5769,10 @@ function execActions(acts, said) {
       if (!e) continue;
       const id = newMoneyId() + done.length; moneySave(id, e); undos.push(() => moneySave(id, null));
       done.push(`가계부: ${e.d === ymd(today0()) ? "" : md(e.d) + " "}${e.t} ${wonFmt(e.a)}`);
+    } else if (a?.type === "event_del" && events[a.id]) {
+      const id = a.id, old = { ...events[id] }; delete old.g; delete old.gs;
+      evDelete(id); undos.push(() => evSave(id, old, false));
+      done.push(`${fmtDay(parseYmd(old.d))}${old.d2 ? ` ~ ${fmtDay(parseYmd(old.d2))}` : ""} ${old.title} 일정 지움`);
     } else if (a?.type === "event" && ymdOk(a.date) && str(a.title, 60)) {
       const id = "e" + Date.now().toString(36) + done.length, e = { d: a.date, t: /^\d{2}:\d{2}$/.test(a.t || "") ? a.t : "", title: str(a.title, 60), who: WHO_EV[a.who] ? a.who : "all" };
       if (ymdOk(a.date2) && a.date2 > a.date && a.date2 <= ymd(new Date(parseYmd(a.date).getTime() + 90 * 864e5))) e.d2 = a.date2;
