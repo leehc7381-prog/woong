@@ -5960,7 +5960,7 @@ async function maybeHandleShare() {
   else if (isInsta(link) && !videoFile) setStatus("인스타 링크를 받았어요. 이 릴스의 공유 → '다운로드'로 영상을 저장한 뒤, 위의 '릴스 영상 올리기'로 골라 주세요. 갤러리에서 영상을 지한이노트로 공유해도 돼요.");
 }
 
-// App icon shortcuts (manifest "shortcuts"): ./?go=feed|pee|poop|today
+// App icon shortcuts (manifest "shortcuts") open tabs by hash: ./#grow, #health, #cal, #money. ?go=feed|pee|poop|today still works for old links.
 // From the notification: home, scrolled to 오늘 할 일.
 function goTodo() {
   if (location.hash) { location.hash = ""; } else showView();
