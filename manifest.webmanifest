@@ -1,6 +1,6 @@
 {
-  "name": "영웅이 육아노트",
-  "short_name": "영웅이노트",
+  "name": "지한이 육아노트",
+  "short_name": "지한이노트",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

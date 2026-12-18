@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#23735F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="영웅이노트">
+<meta name="apple-mobile-web-app-title" content="지한이노트">
 <!-- Firebase lives next to the app (vendor/, same 10.12.2 files as gstatic), so if the app opens, sharing opens too.
      If those copies fail anyway, try Google's copies once. -->
 <script src="vendor/firebase/firebase-app-compat.js"></script>
@@ -18,7 +18,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>영웅이 육아노트</title>
+<title>지한이 육아노트</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -1030,7 +1030,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
 <div class="wrap">
   <header class="top">
-    <h1 class="logo">영웅이 육아노트</h1>
+    <h1 class="logo">지한이 육아노트</h1>
     <div class="top-right">
       <div class="dday" id="dday"><b>D-?</b></div>
       <button class="icon-btn" id="setBtn" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1L14.5 2.7a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.7 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
@@ -1081,7 +1081,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <div class="evs" id="calDay"></div>
       </div>
     </div>
-    <p class="note">예방접종·영유아검진은 영웅이 생일(없으면 예정일) 기준으로 자동으로 넣었어요. 정확한 날짜는 소아과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener noreferrer">예방접종도우미</a>에서 확인해 주세요.</p>
+    <p class="note">예방접종·영유아검진은 지한이 생일(없으면 예정일) 기준으로 자동으로 넣었어요. 정확한 날짜는 소아과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener noreferrer">예방접종도우미</a>에서 확인해 주세요.</p>
   </div>
 
   <section class="ask" id="askSec" aria-label="꿀팁 물어보기" hidden>
@@ -1102,7 +1102,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="tipsView" class="view" hidden>
     <section class="cats" id="cats" aria-label="카테고리"></section>
     <section class="sec">
-      <div class="sec-h"><h2 id="listTitle">지금 영웅이에게 필요한 꿀팁</h2><small id="listSub"></small></div>
+      <div class="sec-h"><h2 id="listTitle">지금 지한이에게 필요한 꿀팁</h2><small id="listSub"></small></div>
       <div class="stages" id="stages" role="tablist" aria-label="성장 단계"></div>
       <div class="subs" id="subs" hidden></div>
       <div class="search"><input id="q" type="search" placeholder="저장한 꿀팁 검색 (예: 출생신고, 트림)" aria-label="저장한 꿀팁 검색"></div>
@@ -1113,11 +1113,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
   </div>
 
   <div id="growView" class="view" hidden>
-    <div class="grow-h"><h2 id="growTitle">영웅이 기록</h2><small id="growSub"></small></div>
+    <div class="grow-h"><h2 id="growTitle">지한이 기록</h2><small id="growSub"></small></div>
 
     <div class="gpane" id="gRec">
     <section class="gcard">
-      <div class="gcard-h"><h3>영웅이는</h3>
+      <div class="gcard-h"><h3>지한이는</h3>
         <div class="daynav"><button type="button" id="dayPrev" aria-label="전날">‹</button><b id="dayLabel"></b><button type="button" id="dayNext" aria-label="다음날">›</button></div></div>
       <div class="qadd" role="group" aria-label="기록 추가">
         <button type="button" data-k="feed"><span class="e" aria-hidden="true">🍼</span>수유</button>
@@ -1225,7 +1225,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 </div>
 
 <!-- 비서 입력창: 모든 탭 아래에 떠 있어요 -->
-  <section class="gcard bot dock" id="botBox" aria-label="영웅이 비서">
+  <section class="gcard bot dock" id="botBox" aria-label="지한이 비서">
     <div class="bmsgs" id="botMsgs" aria-live="polite"></div>
     <div class="ask-chips" id="botChips"></div>
     <div class="batt" id="botAttBox" hidden></div>
@@ -1298,7 +1298,7 @@ const DUE = (([y, m, d]) => new Date(y, m - 1, d))(WOONG.DUE.split("-").map(Numb
 const REGION = "광주광역시";
 function familyContext() {
   const t = new Date(), d = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - birth()) / 864e5);
-  return `가족: ${REGION}에 사는 부부, 첫 아이 영웅이(남자아이). ${d < 0 ? `출산 예정일 ${ymd(birth())} (${-d}일 남음)` : `${ymd(birth())} 출생, 오늘 생후 ${d + 1}일`}. 오늘은 ${ymd(t)}.`;
+  return `가족: ${REGION}에 사는 부부, 첫 아이 지한이(남자아이). ${d < 0 ? `출산 예정일 ${ymd(birth())} (${-d}일 남음)` : `${ymd(birth())} 출생, 오늘 생후 ${d + 1}일`}. 오늘은 ${ymd(t)}.`;
 }
 
 // ---------- State ----------
@@ -1353,7 +1353,7 @@ function renderDday() {
   const box = $("#dday"); box.replaceChildren();
   if (diff > 0) box.append(el("b", { text: `D-${diff}` }));
   else if (diff === 0) box.append(el("b", { text: "D-DAY" }));
-  else box.append(el("span", { text: "영웅이" }), el("b", { text: `${-diff + 1}일` }));
+  else box.append(el("span", { text: "지한이" }), el("b", { text: `${-diff + 1}일` }));
 }
 
 // ---------- Life stages ----------
@@ -1448,7 +1448,7 @@ function renderList() {
   const st = STAGES.find(x => x.id === selStage);
   const t0 = new Date(), dd = Math.round((birth() - new Date(t0.getFullYear(), t0.getMonth(), t0.getDate())) / 864e5);
   $("#listTitle").textContent = q ? "검색 결과" : fav ? "★ 즐겨찾기" : c ? (selSub ? `${c.name} · ${selSub}` : c.name)
-    : selStage === cur ? "지금 영웅이에게 필요한 꿀팁" : selStage === "all" ? "모든 꿀팁" : `${st.name} 꿀팁 미리보기`;
+    : selStage === cur ? "지금 지한이에게 필요한 꿀팁" : selStage === "all" ? "모든 꿀팁" : `${st.name} 꿀팁 미리보기`;
   const box = $("#list"); box.replaceChildren();
   const showSup = q ? SUP_RE.test(q) : c ? c.id === "docs" && !selSub : !fav && ["prenatal", "newborn", "all"].includes(selStage);
   if (showSup) box.append(supEntry());
@@ -2245,10 +2245,10 @@ function settingsBody() {
         } }),
         el("span", { text: "자동 수집 꿀팁 받기 (끄면 목록에서 숨겨요)" }))),
     el("div", { class: "blk" },
-      el("h4", { text: "영웅이 생일" }),
+      el("h4", { text: "지한이 생일" }),
       el("p", { class: "note", text: "태어나면 실제 생일로 바꿔 주세요. 메인 화면의 '지금 필요한 꿀팁'과 서구 지원사업 신청 마감일(홈 할 일 포함)이 생일에 맞춰져요." }),
       el("div", { class: "row" },
-        el("input", { id: "bdayIn", type: "date", value: ymd(birth()), "aria-label": "영웅이 생일" }),
+        el("input", { id: "bdayIn", type: "date", value: ymd(birth()), "aria-label": "지한이 생일" }),
         el("button", { class: "btn ghost", text: "저장", onclick: async () => {
           const v = $("#bdayIn").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
           try { if (fam) await fam.set({ birthDate: v }, { merge: true }); else lsSet("yw.birth", v); }
@@ -2301,7 +2301,7 @@ async function exportBackup() {
     care: allCare, growth, events: { ...events, shift, todo: todos }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" };
   const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  const d = new Date(); a.download = `영웅이노트-백업-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+  const d = new Date(); a.download = `지한이노트-백업-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus("백업 파일을 저장했어요.");
   return true;
@@ -2553,7 +2553,7 @@ function supOneStopBox(all) {
 // ---------- 빠른 질문: a few answers pick 해당/미해당 for items nobody marked yet ----------
 const SUP_Q = [
   ["inc", "소득은 어느 쪽이에요?", [["low", "기초·차상위·한부모"], ["mid", "중위소득 150% 이하"], ["high", "그보다 많음"], ["", "모르겠어요"]]],
-  ["order", "영웅이는 몇째예요?", [["1", "첫째"], ["2", "둘째"], ["3", "셋째 이상"]]],
+  ["order", "지한이는 몇째예요?", [["1", "첫째"], ["2", "둘째"], ["3", "셋째 이상"]]],
   ["twins", "쌍둥이(다태아)예요?", [["n", "아니요"], ["y", "네"]]],
   ["dis", "엄마나 아빠가 등록 장애인이에요?", [["n", "아니요"], ["y", "네"]]],
   ["work", "엄마나 아빠가 고용보험 드는 직장에 다녀요? (육아휴직 급여)", [["y", "네"], ["n", "아니요"]]],
@@ -2628,7 +2628,7 @@ function drawSupport() {
     const st = stages.find(s => s.id === supTab) || stages[0];
     const items = all.filter(it => it._stage === st.name);
     const ny = items.filter(it => supMark(it.id) === "y").length, nn = items.filter(it => supMark(it.id) === "n").length, nd = items.filter(it => supIsDone(it.id)).length;
-    if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: `영웅이 태어나면 바로 챙길 것들이에요. 마감일은 ${birthDate ? `생일(${supMD(ymd(birthDate))})` : "예정일(12/15). 설정에서 생일을 넣으면 다시 맞춰져요"} 기준이에요. 부모급여·아동수당은 ‘양육’ 탭에 있어요.` }));
+    if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: `지한이 태어나면 바로 챙길 것들이에요. 마감일은 ${birthDate ? `생일(${supMD(ymd(birthDate))})` : "예정일(12/15). 설정에서 생일을 넣으면 다시 맞춰져요"} 기준이에요. 부모급여·아동수당은 ‘양육’ 탭에 있어요.` }));
     if (st.id === "birth") out.push(supOneStopBox(all));
     out.push(el("p", { class: "sp-intro", text: `${items.length}개 · 해당 ${ny} · 미해당 ${nn} · 신청 완료 ${nd}. 눌러서 열고 ‘해당/미해당’을 고르면 ‘✓ 우리 해당’ 탭에도 모여요. 왼쪽 네모는 신청을 마쳤을 때 체크해요.` }));
     let sec = null;
@@ -3028,7 +3028,7 @@ async function diarySave(dk, t) {
 }
 function diarySheet(day) {
   const dk = dayKey(day), old = growth.diary[dk]?.t || "";
-  const ta = el("textarea", { id: "diaryT", maxlength: String(DIARY_MAX), placeholder: "오늘 영웅이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
+  const ta = el("textarea", { id: "diaryT", maxlength: String(DIARY_MAX), placeholder: "오늘 지한이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
   ta.value = old;
   const cnt = el("div", { class: "cnt" }); const upd = () => { cnt.textContent = `${ta.value.length} / ${DIARY_MAX}자`; }; upd(); ta.addEventListener("input", upd);
   const row = el("div", { class: "row" });
@@ -3048,7 +3048,7 @@ function diaryCard(day) {
   const e = growth.diary[dayKey(day)];
   return el("button", { type: "button", class: "metric diary", "aria-label": e ? `${day.getMonth() + 1}월 ${day.getDate()}일 일기 고치기` : "일기 쓰기", onclick: () => diarySheet(day) },
     el("span", { class: "k", text: "일기" }),
-    el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 영웅이는 어땠나요?" : "이날 영웅이는 어땠나요?" }),
+    el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 지한이는 어땠나요?" : "이날 지한이는 어땠나요?" }),
     el("span", { class: "n", text: e ? "눌러서 고치기" : "눌러서 쓰기" }));
 }
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
@@ -3068,7 +3068,7 @@ function renderMoney() {
   for (const e of all) { const ym = e.d.slice(0, 7); const x = months.get(ym) || { n: 0, a: 0 }; x.n++; x.a += e.a; months.set(ym, x); }
   const oldest = all.length ? all[all.length - 1].d.slice(0, 7) : now, newest = all.length && all[0].d.slice(0, 7) > now ? all[0].d.slice(0, 7) : now;
   const head = el("section", { class: "gcard mhead" },
-    el("div", { class: "gcard-h" }, el("h3", { text: "영웅이에게 쓴 돈" }), el("small", { text: all.length ? `${all.length}건 · ${md(all[all.length - 1].d)}부터` : "" })),
+    el("div", { class: "gcard-h" }, el("h3", { text: "지한이에게 쓴 돈" }), el("small", { text: all.length ? `${all.length}건 · ${md(all[all.length - 1].d)}부터` : "" })),
     el("div", { class: "mtot" }, el("b", { text: wonBig(total) }),
       sup ? el("small", {}, `받은 지원금 ${wonBig(sup)} · 빼면 `, el("b", { text: wonBig(Math.max(0, total - sup)) })) : null),
     moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null,
@@ -3610,7 +3610,7 @@ function renderGrow() {
   const t = today0(), ageDays = Math.round((t - birth()) / 864e5), born = ageDays >= 0, nowM = ageDays / 30.4375;
   $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
   const sub = growSub();
-  $("#growTitle").textContent = sub !== "rec" ? "영웅이 건강" : born ? `영웅이 생후 ${ageDays + 1}일` : "영웅이 기록";
+  $("#growTitle").textContent = sub !== "rec" ? "지한이 건강" : born ? `지한이 생후 ${ageDays + 1}일` : "지한이 기록";
   $("#gRec").hidden = sub !== "rec"; $("#healthNav").hidden = sub === "rec";
   if (sub !== "rec") {
     const ht = healthTab(), care = ["temp", "med", "hosp"].includes(ht);
@@ -3642,8 +3642,8 @@ function renderGrow() {
   const items = band.groups.flatMap(([g, list]) => list.map((txt, i) => ({ id: `${band.id}-${g}-${i}`, g, txt })));
   const doneN = items.filter(x => growth.done[x.id]).length;
   $("#msTitle").textContent = `${band.name}쯤 많이 하는 것`;
-  $("#msCount").textContent = `영웅이 ${doneN}/${items.length}`;
-  $("#msIntro").textContent = band.id === cur.id && born ? "영웅이가 하는 걸 체크해 두면 가족과 함께 볼 수 있어요. 또래 대부분(약 75%)이 이 시기까지 하는 것들이에요." : "또래 대부분(약 75%)이 이 시기까지 하는 것들이에요. 미리 알아 두면 좋아요.";
+  $("#msCount").textContent = `지한이 ${doneN}/${items.length}`;
+  $("#msIntro").textContent = band.id === cur.id && born ? "지한이가 하는 걸 체크해 두면 가족과 함께 볼 수 있어요. 또래 대부분(약 75%)이 이 시기까지 하는 것들이에요." : "또래 대부분(약 75%)이 이 시기까지 하는 것들이에요. 미리 알아 두면 좋아요.";
   $("#msList").replaceChildren(...band.groups.map(([g, list]) => el("div", { class: "grp" }, el("h4", { text: g }),
     ...list.map((txt, i) => { const id = `${band.id}-${g}-${i}`, on = !!growth.done[id];
       const cb = el("input", { type: "checkbox", id: "ms-" + id, checked: on, disabled: !born });
@@ -3993,7 +3993,7 @@ function renderHealth(ageDays, born, ht) {
     poopNodes);
   renderHealthMonths();
   $("#hGuide").replaceChildren(...[
-    born && ageDays < 90 ? "지금 영웅이는 생후 3개월 전이에요. 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요." : "생후 3개월 전 아기가 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요.",
+    born && ageDays < 90 ? "지금 지한이는 생후 3개월 전이에요. 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요." : "생후 3개월 전 아기가 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요.",
     "보통 38.0도 이상을 열로 봐요. 귀·이마·겨드랑이로 잰 값은 조금씩 달라서, 같은 체온계로 같은 곳을 재서 비교하세요.",
     "아세트아미노펜(타이레놀·세토펜 등)은 4~6시간 간격, 하루 5번까지예요. 생후 12주 전에는 먹이기 전에 의사와 먼저 상의하세요.",
     "이부프로펜·덱시부프로펜(부루펜·맥시부펜 등)은 생후 6개월부터, 6~8시간 간격, 하루 4번까지예요. 둘은 같은 계열이라 번갈아 먹이면 안 돼요.",
@@ -4331,7 +4331,7 @@ function setupGrow() {
 }
 
 // ---------- Calendar (family doc: events.<id>, vax.<group>) ----------
-const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: ["아빠", "--c-docs"], baby: ["영웅이", "--c-feed"] };
+const WHO_EV = { all: ["같이", "--accent"], mom: ["엄마", "--c-mom"], dad: ["아빠", "--c-docs"], baby: ["지한이", "--c-feed"] };
 // Vaccine doses (VDOSES) are defined with the 예방접종 check list; the calendar shows them grouped by day.
 const CHECK_EV = WOONG.CHECK_EV;
 let events = {}, vaxDone = {}, calMode = "month", calCursor = null, calSel = null, evDelAsk = null, evEditId = null;
@@ -5180,7 +5180,7 @@ function pushBlock() {
     const kids = [el("p", { class: "note", text: "정한 시간에 오늘 할 일, 오늘 일정, 아빠 근무를 알림으로 띄워 줘요. 앱을 닫아 둬도 와요. 휴대폰마다 따로 켜고 시간도 따로 정해요." })];
     if (!pushOk() || (isIOS() && !isStandalone())) {
       kids.push(el("p", { class: "note", text: isIOS()
-        ? "아이폰은 사파리에서 공유 버튼 → '홈 화면에 추가'로 앱을 깔고, 홈 화면의 영웅이노트 아이콘으로 연 다음 여기서 켜 주세요. (iOS 16.4 이상)"
+        ? "아이폰은 사파리에서 공유 버튼 → '홈 화면에 추가'로 앱을 깔고, 홈 화면의 지한이노트 아이콘으로 연 다음 여기서 켜 주세요. (iOS 16.4 이상)"
         : "이 브라우저는 알림을 받을 수 없어요. 크롬이나 삼성인터넷에서 열어 주세요." }));
     } else if (!fam) {
       kids.push(el("p", { class: "note", text: "가족 코드를 만든 뒤에 켤 수 있어요." }));
@@ -5680,7 +5680,7 @@ function botPrompt(text) {
   const days = [0, 1, 2].map(n => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - n), c = careSummary(d);
     return `${ymd(d)}: 수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}, 소변 ${c.pee}, 대변 ${c.poop}, 잠 ${Math.round(c.sleep / 6) / 10}시간${c.last ? `, 마지막 수유 ${c.last}` : ""}`; }).join("\n");
   const prev = botLog.slice(-6).map(m => `${m.r === "u" ? "부모" : "비서"}: ${m.x}`).join("\n");
-  return `너는 "영웅이 육아노트" 앱의 비서야. ${familyContext()} 지금은 ${ymd(now)}(${DOW[now.getDay()]}) ${hm(now)}.
+  return `너는 "지한이 육아노트" 앱의 비서야. ${familyContext()} 지금은 ${ymd(now)}(${DOW[now.getDay()]}) ${hm(now)}.
 부모가 한 말: """${text}"""
 
 앱에서 할 수 있는 일은 actions로 돌려줘:
@@ -5695,7 +5695,7 @@ function botPrompt(text) {
   today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
   "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
   목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
-- 가계부(영웅이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자,"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
+- 가계부(지한이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자,"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
   분류: ${Object.entries(MONEY_C).map(([k, c]) => `${k}=${c[0]}`).join(", ")}. "3만 5천원"은 35000. 영수증·주문 내역 사진이면 아기·출산 관련 물건만 한 줄에 하나씩, 날짜는 영수증 날짜, 할인 뒤 실제로 낸 돈.
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
@@ -5926,7 +5926,7 @@ function setupBot() {
   drawBot();
 }
 
-// ---------- Share target (Android share sheet → 영웅이노트) ----------
+// ---------- Share target (Android share sheet → 지한이노트) ----------
 let shareHandled = false;
 async function maybeHandleShare() {
   if (shareHandled || !/[?&]share=1/.test(location.search)) return;
@@ -5957,7 +5957,7 @@ async function maybeHandleShare() {
   if (vids.length) await addVideo(vids[0]);
   // Start right away when there is something Gemini can analyze.
   if (getKey() && (videoFile || ytUrl(link) || pics.length)) runAI();
-  else if (isInsta(link) && !videoFile) setStatus("인스타 링크를 받았어요. 이 릴스의 공유 → '다운로드'로 영상을 저장한 뒤, 위의 '릴스 영상 올리기'로 골라 주세요. 갤러리에서 영상을 영웅이노트로 공유해도 돼요.");
+  else if (isInsta(link) && !videoFile) setStatus("인스타 링크를 받았어요. 이 릴스의 공유 → '다운로드'로 영상을 저장한 뒤, 위의 '릴스 영상 올리기'로 골라 주세요. 갤러리에서 영상을 지한이노트로 공유해도 돼요.");
 }
 
 // App icon shortcuts (manifest "shortcuts"): ./?go=feed|pee|poop|today
@@ -5966,7 +5966,7 @@ function goTodo() {
   if (location.hash) { location.hash = ""; } else showView();
   setTimeout(() => $("#todoListT")?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
 }
-// ---------- 알림: 가족 공유 구글 캘린더 "영웅이" 하나 ----------
+// ---------- 알림: 가족 공유 구글 캘린더 "지한이" 하나 ----------
 // One app event with a time = one Google event in the family's shared calendar. Both parents get its notifications from
 // their own default notifications for that calendar (Google keeps reminders per person, so events use reminders.useDefault).
 // The app is the original: editing PATCHes that one Google event (found by id, never by title), deleting DELETEs it.
@@ -6053,8 +6053,8 @@ const gcalErr = e => e === "load" ? "구글 연결을 준비하는 중이에요.
 const gcalApiErr = e => e.message === "auth" ? "구글 연결이 끝났어요. 한 번 더 눌러 주세요."
   : e.message === "apioff" ? "구글 클라우드에서 Calendar API가 꺼져 있어요. (woong-cb156 → API 및 서비스 → Google Calendar API → 사용)"
   : e.message === "scope" ? "구글 캘린더 권한이 없어요. 앱을 닫았다 열고 다시 연결할 때 권한 화면에서 캘린더에 체크해 주세요."
-  : e.message === "404" ? "영웅이 캘린더를 찾을 수 없어요. 캘린더 ID와 공유를 확인해 주세요."
-  : e.message === "403" ? "이 Gmail은 영웅이 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요. 공유가 맞으면: " + GC_TESTER
+  : e.message === "404" ? "지한이 캘린더를 찾을 수 없어요. 캘린더 ID와 공유를 확인해 주세요."
+  : e.message === "403" ? "이 Gmail은 지한이 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요. 공유가 맞으면: " + GC_TESTER
   : navigator.onLine === false || e instanceof TypeError ? "인터넷 연결이 없거나 구글에 닿지 않았어요." : `구글 캘린더에 넣지 못했어요 (${e.message}).`;
 
 // --- one Google event ---
@@ -6064,7 +6064,7 @@ function gTimes(d, t) {
   const iso = x => `${x.getUTCFullYear()}-${pad2(x.getUTCMonth() + 1)}-${pad2(x.getUTCDate())}T${pad2(x.getUTCHours())}:${pad2(x.getUTCMinutes())}:00`;
   return { start: { dateTime: iso(new Date(Date.UTC(y, mo - 1, da, h, mi))), timeZone: GCAL_TZ }, end: { dateTime: iso(e), timeZone: GCAL_TZ } };
 }
-const gBody = (summary, d, t) => ({ summary, description: `영웅이 육아노트에서 넣은 일정이에요. 고치기·지우기는 앱에서 해 주세요.\n${location.origin + location.pathname}`,
+const gBody = (summary, d, t) => ({ summary, description: `지한이 육아노트에서 넣은 일정이에요. 고치기·지우기는 앱에서 해 주세요.\n${location.origin + location.pathname}`,
   ...gTimes(d, t), reminders: { useDefault: true }, status: "confirmed" });
 // Update in place (also brings back one that was deleted); if Google has never had it, add it with that id.
 async function gUpsert(tok, gid, body) {
@@ -6167,7 +6167,7 @@ function feedSet(at, say) {
   const d = new Date(at), ds = ymd(d), t = alHm(d);
   gcalAuth(async (tok, err) => {
     if (!tok) { say(gcalErr(err)); return; }
-    try { await gUpsert(tok, FEED_GID, gBody("🍼 수유", ds, t)); await gcalFeedWrite({ g: FEED_GID, at }); say(`${alWhen(at)} 수유 알림을 영웅이 캘린더에 넣었어요. 두 사람 모두 30분 전·정각에 알림을 받아요.`); }
+    try { await gUpsert(tok, FEED_GID, gBody("🍼 수유", ds, t)); await gcalFeedWrite({ g: FEED_GID, at }); say(`${alWhen(at)} 수유 알림을 지한이 캘린더에 넣었어요. 두 사람 모두 30분 전·정각에 알림을 받아요.`); }
     catch (e) { say(gcalApiErr(e)); }
   });
 }
@@ -6200,7 +6200,7 @@ function alarmSheet() {
   const drawChips = () => chips.replaceChildren(...FEED_GAPS.map(([v, n]) => el("button", { type: "button", "aria-pressed": String(gap === v), text: n,
     onclick: () => { gap = v; lsSet("yw.feedGap", String(v)); drawChips(); setInputs(calc()); upd(); } })));
   const info = el("p", { class: "alinfo", role: "status" }), msg = el("p", { class: "almsg", role: "status" }), cur = el("div", { class: "alset" });
-  const setBtn = el("button", { class: "btn", type: "button", text: "📅 영웅이 캘린더에 수유 알림 넣기" });
+  const setBtn = el("button", { class: "btn", type: "button", text: "📅 지한이 캘린더에 수유 알림 넣기" });
   const upd = () => {
     const a = new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime(), past = a <= Date.now();
     info.textContent = past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`; info.classList.toggle("bad", past);
@@ -6218,7 +6218,7 @@ function alarmSheet() {
     chips, pick, info,
     gcalOn() ? setBtn : el("p", { class: "note", text: "설정에서 구글 캘린더를 연결하면 알림이 와요." }),
     gcalOn() ? null : el("button", { class: "btn ghost", type: "button", text: "설정 열기", onclick: () => { closeSheet(); location.hash = "#set"; } }),
-    msg, el("p", { class: "note", text: "가족이 같이 쓰는 구글 캘린더 '영웅이'에 '🍼 수유' 일정 하나로 들어가요. 새로 맞추면 그 일정이 옮겨져요. 두 사람 모두 각자 정해 둔 기본 알림(30분 전·정각)으로 받아요." }),
+    msg, el("p", { class: "note", text: "가족이 같이 쓰는 구글 캘린더 '지한이'에 '🍼 수유' 일정 하나로 들어가요. 새로 맞추면 그 일정이 옮겨져요. 두 사람 모두 각자 정해 둔 기본 알림(30분 전·정각)으로 받아요." }),
     cur));
   upd();
 }
@@ -6233,13 +6233,13 @@ function renderAlarmBar() {
 
 // --- 설정: the family calendar ---
 function gcalSettingsBlock() {
-  const inp = el("input", { type: "text", placeholder: "…@group.calendar.google.com", "aria-label": "영웅이 캘린더 ID", autocapitalize: "off", spellcheck: "false", autocomplete: "off" });
+  const inp = el("input", { type: "text", placeholder: "…@group.calendar.google.com", "aria-label": "지한이 캘린더 ID", autocapitalize: "off", spellcheck: "false", autocomplete: "off" });
   inp.value = gcalCfg.calId;
   const out = el("p", { class: "almsg", role: "status", id: "gcalMsg" });
   gcalLoad();   // so the first tap can open Google's window right away
   const save = el("button", { class: "btn", type: "button", text: "저장하고 연결 확인", onclick: () => {
     const v = inp.value.trim().toLowerCase();
-    if (!GCAL_ID_RE.test(v)) { out.textContent = "캘린더 ID 모양이 달라요. 구글 캘린더 → 영웅이 → 설정 → 캘린더 통합의 …@group.calendar.google.com 을 그대로 넣어 주세요."; return; }
+    if (!GCAL_ID_RE.test(v)) { out.textContent = "캘린더 ID 모양이 달라요. 구글 캘린더 → 지한이 → 설정 → 캘린더 통합의 …@group.calendar.google.com 을 그대로 넣어 주세요."; return; }
     const prev = gcalCfg.calId; gcalCfg.calId = v;   // gcalApi only reaches the calendar that is set
     gcalAuth(async (tok, err) => {
       if (!tok) { gcalCfg.calId = prev; out.textContent = gcalErr(err); return; }
@@ -6250,7 +6250,7 @@ function gcalSettingsBlock() {
         const late = Object.entries(events).filter(([, e]) => gWant(e) && !e.g && e.gs !== 1);
         for (const [id, e] of late) { e.gs = 1; if (fam) fam.update({ [`events.${id}.gs`]: 1 }).catch(() => {}); }
         if (!fam) saveLocalEvents();
-        out.textContent = `'${c?.summary || "영웅이"}' 캘린더에 연결됐어요.${late.length ? ` 시간 있는 일정 ${late.length}개도 넣을게요.` : ""}`;
+        out.textContent = `'${c?.summary || "지한이"}' 캘린더에 연결됐어요.${late.length ? ` 시간 있는 일정 ${late.length}개도 넣을게요.` : ""}`;
         gcalSync(false, null, t => { out.textContent += " " + t; });
       } catch (e) { gcalCfg.calId = prev; out.textContent = e.message === "404" || e.message === "403" ? "이 Gmail은 그 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요." : gcalApiErr(e); }
     });
@@ -6258,13 +6258,13 @@ function gcalSettingsBlock() {
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
   return el("div", { class: "blk" },
     el("h4", { text: "구글 캘린더 알림" }),
-    el("p", { class: "note", text: "일정 알림과 수유 알림은 가족이 같이 쓰는 구글 캘린더 '영웅이' 하나에 들어가요. 누가 넣든 두 사람 모두 알림을 받고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
-    el("label", { class: "field" }, el("span", { text: "영웅이 캘린더 ID" }), inp), save, out,
+    el("p", { class: "note", text: "일정 알림과 수유 알림은 가족이 같이 쓰는 구글 캘린더 '지한이' 하나에 들어가요. 누가 넣든 두 사람 모두 알림을 받고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
+    el("label", { class: "field" }, el("span", { text: "지한이 캘린더 ID" }), inp), save, out,
     el("ol", { class: "note" },
-      li("두 사람 모두 구글 캘린더 → 영웅이 → 설정 → ", b("일정 알림"), " 을 ", b("30분 전"), ", ", b("0분 전"), " 으로 맞춰요. (알림은 사람마다 따로라서 각자 해야 해요)"),
+      li("두 사람 모두 구글 캘린더 → 지한이 → 설정 → ", b("일정 알림"), " 을 ", b("30분 전"), ", ", b("0분 전"), " 으로 맞춰요. (알림은 사람마다 따로라서 각자 해야 해요)"),
       li("아이폰은 기본 캘린더 앱이 아니라 ", b("Google 캘린더 앱"), " 을 설치해서 알림을 받아요. 갤럭시도 Google 캘린더 앱을 추천해요.")),
     gcalOldAlarms ? el("div", { class: "field" },
-      el("p", { class: "note", text: `예전 방식 알람 기록이 ${gcalOldAlarms}개 남아 있어요. 정리하면 기록만 지워요. 예전에 개인 구글 캘린더에 들어간 "[영웅이] …" 일정, 아이폰 시계 알람(레이블 영웅이), 아이폰 캘린더 일정, 단축어 4개(영웅이 알람 / 알람 끄기 / 일정 / 일정 지우기)는 직접 지워 주세요. '확인 없이 삭제 허용'을 켰다면 다시 꺼 주세요.` }),
+      el("p", { class: "note", text: `예전 방식 알람 기록이 ${gcalOldAlarms}개 남아 있어요. 정리하면 기록만 지워요. 예전에 개인 구글 캘린더에 들어간 "[영웅이] …" 일정, 아이폰 시계 알람(레이블 지한이), 아이폰 캘린더 일정, 단축어 4개(지한이 알람 / 알람 끄기 / 일정 / 일정 지우기)는 직접 지워 주세요. '확인 없이 삭제 허용'을 켰다면 다시 꺼 주세요.` }),
       el("button", { class: "btn ghost", type: "button", text: "예전 알람 기록 정리", onclick: async e => {
         e.target.disabled = true;
         try { if (fam) await fam.update({ "events.alarm": FV().delete() }); gcalOldAlarms = 0; renderSettings(); }
