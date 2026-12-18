@@ -1,9 +1,9 @@
-// 영웅이노트에서 앱(index.html)과 알림 작업(scripts/morning-push.mjs)이 같이 쓰는 값과 "오늘 할 일" 계산.
+// 지한이노트에서 앱(index.html)과 알림 작업(scripts/morning-push.mjs)이 같이 쓰는 값과 "오늘 할 일" 계산.
 // 여기만 고치면 앱 화면과 알림이 같이 바뀌어요. 브라우저에서는 <script src>, Node 에서는 vm 으로 읽어요.
 // 고친 뒤에는 node scripts/test-digest.mjs 로 확인해요 (PR 마다 자동으로도 돌아요).
 globalThis.WOONG = (() => {
   "use strict";
-  const DUE = "2026-12-15";              // 영웅이 예정일 (생일을 넣기 전까지 접종·검진 날짜 기준)
+  const DUE = "2026-12-15";              // 지한이 예정일 (생일을 넣기 전까지 접종·검진 날짜 기준)
   const SHIFT_ANCHOR = "2026-11-29";     // 아빠 4조 2교대: 이날이 주간
   const SHIFT_CYCLE = ["주간", "야간", "비번", "휴무"];
 
@@ -78,7 +78,7 @@ globalThis.WOONG = (() => {
   const dayDiff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
   const str = (v, max = 200) => (typeof v === "string" ? v.trim() : "").slice(0, max);
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-  const WHO = { mom: "엄마", dad: "아빠", baby: "영웅이" };
+  const WHO = { mom: "엄마", dad: "아빠", baby: "지한이" };
   const obj = v => (v && typeof v === "object" ? v : {});
 
   // 아빠 근무 (교대 순서 + 손으로 바꾼 날)
@@ -175,7 +175,7 @@ globalThis.WOONG = (() => {
     if (body.length > MAX) shown.push(`…그리고 ${body.length - MAX}개 더`);
     if (!body.length) shown.push("오늘 정해 둔 일정이나 할 일은 없어요.");
     if (later) shown.push(`나중에 할 일 ${later}개`);
-    if (!birthSet && today < DUE) shown.push(`👶 영웅이 예정일까지 D-${dayDiff(DUE, today)}`);
+    if (!birthSet && today < DUE) shown.push(`👶 지한이 예정일까지 D-${dayDiff(DUE, today)}`);
     return {
       title: `오늘 할 일 · ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 (${DOW[t.getUTCDay()]})`,
       body: [...lines, ...shown].join("\n"),
