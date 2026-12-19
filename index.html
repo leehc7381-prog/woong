@@ -256,6 +256,8 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 @keyframes calInL { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes calInR { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #calGrid.slide-l, #calGrid.slide-r { animation: none; } }
+.view.tab-in-l { animation: calInL .2s ease-out; } .view.tab-in-r { animation: calInR .2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .view.tab-in-l, .view.tab-in-r { animation: none; } }
 .cal-h, .cal-m { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-h span { text-align: center; font-size: .72rem; color: var(--muted); padding: 2px 0 6px; }
 .cal-h span:first-child, .cal-m .dn.sun { color: var(--danger); }
@@ -1044,8 +1046,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
     <a href="#grow" class="tab" id="tabGrow">기록</a>
     <a href="#health" class="tab" id="tabHealth">건강</a>
-    <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#money" class="tab" id="tabMoney">가계부</a>
+    <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
   </nav>
 
@@ -1497,6 +1499,40 @@ function showView() {
   $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
+
+// ---------- Swipe between tabs ----------
+// Swiping sideways anywhere on the page moves to the tab beside the current one, in the order of the tab bar.
+// Left = next tab, right = previous. Skipped where a sideways move already means something else:
+// the calendar grid (changes month), open sheets, text boxes, the 비서 bar, sideways-scrolling rows and to-do drag handles.
+const TAB_ORDER = ["#", "#grow", "#health", "#money", "#cal", "#tips"];
+function tabIndex() { const v = curView(); if (v === "set") return -1; const t = v === "grow" && growSub() !== "rec" ? "health" : v; return ["home", "grow", "health", "money", "cal", "tips"].indexOf(t); }
+function swipeBlocked(t) {
+  if (!$("#sheet").hidden || !$("#calSheet").hidden) return true;
+  for (let n = t; n && n !== document.body; n = n.parentElement) {
+    if (n.matches?.("input, textarea, select, #calGrid, #botBox, .grip, [data-noswipe]")) return true;
+    if (n.scrollWidth > n.clientWidth + 2) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll") return true; }
+  }
+  return false;
+}
+function setupTabSwipe() {
+  let sx = 0, sy = 0, st = 0, on = false;
+  document.addEventListener("touchstart", e => {
+    on = e.touches.length === 1 && !swipeBlocked(e.target);
+    if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
+  }, { passive: true });
+  document.addEventListener("touchmove", e => { if (e.touches.length !== 1) on = false; }, { passive: true });
+  document.addEventListener("touchend", e => {
+    const t = e.changedTouches[0]; if (!on || !t) return; on = false;
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (String(window.getSelection?.() || "")) return;
+    const i = tabIndex(); if (i < 0) return;
+    const j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= TAB_ORDER.length) return;
+    location.hash = TAB_ORDER[j];
+    const v = [...document.querySelectorAll(".view")].find(x => !x.hidden);
+    if (v) { v.classList.remove("tab-in-l", "tab-in-r"); void v.offsetWidth; v.classList.add(dx < 0 ? "tab-in-l" : "tab-in-r"); }
+  }, { passive: true });
+}
 
 // ---------- Sheet ----------
 let sheetOnClose = null;   // called once when the current sheet goes away (closed or replaced)
@@ -6316,6 +6352,7 @@ async function boot() {
   showView();
   handleShortcut();
   window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
+  setupTabSwipe();
   if (location.hash === "#all") history.replaceState(null, "", location.pathname + location.search);
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
