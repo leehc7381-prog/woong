@@ -1044,10 +1044,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
+    <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#grow" class="tab" id="tabGrow">기록</a>
     <a href="#health" class="tab" id="tabHealth">건강</a>
     <a href="#money" class="tab" id="tabMoney">가계부</a>
-    <a href="#cal" class="tab" id="tabCal">캘린더</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
   </nav>
 
@@ -1504,8 +1504,8 @@ function render() { renderCats(); renderList(); const v = curView(); if (v === "
 // Swiping sideways anywhere on the page moves to the tab beside the current one, in the order of the tab bar.
 // Left = next tab, right = previous. Skipped where a sideways move already means something else:
 // the calendar grid (changes month), open sheets, text boxes, the 비서 bar, sideways-scrolling rows and to-do drag handles.
-const TAB_ORDER = ["#", "#grow", "#health", "#money", "#cal", "#tips"];
-function tabIndex() { const v = curView(); if (v === "set") return -1; const t = v === "grow" && growSub() !== "rec" ? "health" : v; return ["home", "grow", "health", "money", "cal", "tips"].indexOf(t); }
+const TAB_ORDER = ["#", "#cal", "#grow", "#health", "#money", "#tips"];
+function tabIndex() { const v = curView(); if (v === "set") return -1; const t = v === "grow" && growSub() !== "rec" ? "health" : v; return ["home", "cal", "grow", "health", "money", "tips"].indexOf(t); }
 function swipeBlocked(t) {
   if (!$("#sheet").hidden || !$("#calSheet").hidden) return true;
   for (let n = t; n && n !== document.body; n = n.parentElement) {
