@@ -6425,7 +6425,8 @@ function gcalSettingsBlock() {
     gcalAuth(async (tok, err) => {
       if (!tok) { gcalCfg.calId = prev; out.textContent = gcalErr(err); return; }
       try {
-        const c = await gcalApi(tok, "GET", "");
+        // calendars.get needs a wider permission than calendar.events; listing its events works with ours and also returns its name.
+        const c = await gcalApi(tok, "GET", "/events");
         const fresh = v !== prev; if (fresh) gcalCfg.auto = {};   // a different calendar has none of the auto events yet
         if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete() } : {}) }); else gcalSaveLocal();
         // Events made before connecting go in too.
