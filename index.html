@@ -2255,7 +2255,7 @@ function settingsBody() {
           const v = $("#bdayIn").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
           try { if (fam) await fam.set({ birthDate: v }, { merge: true }); else lsSet("yw.birth", v); }
           catch { setStatus("생일을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.", true); return; }
-          setBirth(v); selStage = null; renderDday(); render(); supResync(); setStatus("생일을 저장했어요.");
+          setBirth(v); selStage = null; renderDday(); render(); supResync(); gcalAutoKick(); setStatus("생일을 저장했어요.");
         } }))),
     el("div", { class: "blk" },
       el("h4", { text: "백업" }),
@@ -2728,7 +2728,7 @@ function startFamily(code, isNew) {
   unsubs.push(fam.onSnapshot(s => {
     familyKey = str(s.data()?.geminiKey, 200);
     onFamilyGrowth(s.data()?.growth); onFamilyCare(s.data()); onFamilyEvents(s.data()?.events, s.data()?.vax);
-    const bd = str(s.data()?.birthDate, 10); if (bd && bd !== (birthDate && ymd(birthDate))) { setBirth(bd); selStage = null; renderDday(); render(); supResync(); }
+    const bd = str(s.data()?.birthDate, 10); if (bd && bd !== (birthDate && ymd(birthDate))) { setBirth(bd); selStage = null; renderDday(); render(); supResync(); gcalBarDraw(); }
     const off = s.data()?.autoFeed === false;
     if (off !== autoOff) { autoOff = off; applyVisible(); render(); if (!off) syncFeed(); }
     showBanner(getKey() ? "" : "오른쪽 위 '설정'에서 제미나이 API 키를 넣어 주세요. 한 분만 넣으면 같이 써요.");
@@ -4208,6 +4208,7 @@ async function vaxSet(ids, val) {
   renderGrow(); if (curView() === "cal") renderCal(); renderToday();
   try { if (fam) await fam.update(Object.fromEntries(ids.map(id => [`vax.${id}`, val || firebase.firestore.FieldValue.delete()]))); else saveLocalEvents(); }
   catch { showBanner("접종 체크를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  gcalAutoKick();
 }
 // Calendar: national doses (not marked 해당 없음) grouped by their day.
 function vaxCalGroups() {
@@ -4528,6 +4529,7 @@ async function shiftWrite(fields) {
     if (fam) await fam.update(Object.fromEntries(Object.entries(fields).map(([k, v]) => [`events.shift.${k}`, v === undefined ? firebase.firestore.FieldValue.delete() : v])));
     else saveLocalEvents();
   } catch { showBanner("근무를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  gcalAutoKick();
 }
 // label "" (or the usual shift for that day) puts the day back on the pattern. Returns the previous override for undo.
 function shiftSet(ds, label) {
@@ -4595,6 +4597,7 @@ async function vaxToggle(k) {
   const on = !vaxDone[k]; if (on) vaxDone[k] = ymd(new Date()); else delete vaxDone[k]; renderCal(); renderToday();
   try { if (fam) await fam.update({ [`vax.${k}`]: on ? vaxDone[k] : firebase.firestore.FieldValue.delete() }); else saveLocalEvents(); }
   catch { showBanner("접종 체크를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  gcalAutoKick();
 }
 function babyDate(months, days) { const b = birth(); return new Date(b.getFullYear(), b.getMonth() + months, b.getDate() + days); }
 function allEvents() {
@@ -6002,11 +6005,12 @@ const GCID_DEFAULT = "1060603646436-40r6pmle2u8o096sj22k93arh504ppp6.apps.google
 const GCAL_ID_RE = /^[a-z0-9._-]{5,200}@group\.calendar\.google\.com$/;
 const GID_RE = /^[a-v0-9]{5,1024}$/;
 const GCAL_TZ = "Asia/Seoul";
-let gcalCfg = { calId: "", feed: null }, gcalGdel = {}, gcalOldAlarms = 0;
+let gcalCfg = { calId: "", feed: null, auto: {}, noShift: false, noVax: false }, gcalGdel = {}, gcalOldAlarms = 0;
 let gtok = null, gcalClient = null, gcalWait = null, gcalBusy = false;
 function readGcal(x) {
-  const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null };
+  const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null, auto: {}, noShift: x?.noShift === true, noVax: x?.noVax === true };
   if (x?.feed && GID_RE.test(x.feed.g || "") && +x.feed.at > 0) c.feed = { g: x.feed.g, at: +x.feed.at };
+  for (const [g, h] of Object.entries(x?.auto && typeof x.auto === "object" ? x.auto : {})) if (GID_RE.test(g) && typeof h === "string" && h.length <= 20) c.auto[g] = h;
   return c;
 }
 const readGdel = x => Object.fromEntries(Object.keys(x && typeof x === "object" ? x : {}).filter(k => GID_RE.test(k)).map(k => [k, 1]));
@@ -6085,7 +6089,67 @@ async function gUpsert(tok, gid, body) {
   try { return await gcalApi(tok, "POST", "/events", { id: gid, ...body }); }
   catch (e) { if (e.message !== "409") throw e; return gcalApi(tok, "PUT", "/events/" + gid, body); }
 }
+// A new one: add first (most auto events were never in Google), update if Google already has that id.
+async function gInsert(tok, gid, body) {
+  try { return await gcalApi(tok, "POST", "/events", { id: gid, ...body }); }
+  catch (e) { if (e.message !== "409") throw e; return gcalApi(tok, "PUT", "/events/" + gid, body); }
+}
 const gDel = (tok, gid) => gcalApi(tok, "DELETE", "/events/" + gid);
+
+// --- What the app makes by itself: 아빠 근무, 국가예방접종 날, 영유아검진 ---
+// They go into the family calendar as all-day events, with ids made from what they are, so both phones write the same ones.
+// events.gcal.auto = { google id: short hash of what Google has }. A different hash = needs a change; an id no longer wanted = needs deleting.
+// 근무: 주간 and 야간 are two repeating events (every 4 days), so the calendar holds 2 events however far ahead you look.
+// A day changed by hand (연차, 초과근무…) is cut out of the repeat (EXDATE) and gets its own event.
+const ymdNext = ds => { const d = parseYmd(ds); return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)); };
+const ymdAdd = (ds, n) => { const d = parseYmd(ds); return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+const gAppLink = () => `\n${location.origin + location.pathname}`;
+const gDay = (summary, d, desc, more = {}) => ({ summary, description: desc + gAppLink(), start: { date: d }, end: { date: ymdNext(d) }, transparency: "transparent", status: "confirmed", ...more });
+const G_QUIET = { reminders: { useDefault: false, overrides: [] } };
+function gHash(o) { const t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); }
+function gAutoWant() {
+  const w = {};
+  if (!gcalOn()) return w;
+  if (!gcalCfg.noShift && !shift.off) {
+    const shDesc = "아빠 4조 2교대 근무 (지한이 육아노트가 자동으로 넣어요). 바꾸기는 앱 캘린더에서 해 주세요.";
+    for (const [i, base] of SHIFT_CYCLE.entries()) {
+      if (!shiftWork(base)) continue;
+      const start = ymdAdd(shift.a, i);
+      const ex = Object.keys(shift.o).map(k => `${k.slice(1, 5)}-${k.slice(5, 7)}-${k.slice(7, 9)}`).filter(ds => ds >= start && shiftBase(ds) === base).sort();
+      w[gidOf("auto.sh" + i)] = gDay("아빠 " + base, start, shDesc, { ...G_QUIET, colorId: "8",
+        recurrence: ["RRULE:FREQ=DAILY;INTERVAL=4", ...(ex.length ? ["EXDATE;VALUE=DATE:" + ex.map(d => d.replace(/-/g, "")).join(",")] : [])] });
+    }
+    for (const [k, l] of Object.entries(shift.o)) {
+      const ds = `${k.slice(1, 5)}-${k.slice(5, 7)}-${k.slice(7, 9)}`;
+      if (l === shiftBase(ds)) continue;
+      w[gidOf("auto.o" + k.slice(1))] = gDay("아빠 " + l, ds, `원래는 ${shiftBase(ds)}인 날을 바꿨어요. ` + shDesc, { ...G_QUIET, colorId: shiftWork(l) ? "8" : "2" });
+    }
+  }
+  if (!gcalCfg.noVax) {
+    const est = !birthDate ? " (예정일 기준)" : "";
+    for (const g of vaxCalGroups())
+      w[gidOf("auto." + g.id)] = gDay(`${g.done ? "✅ " : ""}💉 지한이 ${g.title}`, g.d, `${g.note}${est}${g.done ? ` · ${dotYmd(g.done)} 맞았어요` : ""}\n지한이 육아노트가 자동으로 넣은 접종 날이에요. 날짜는 권장일이라 병원과 맞춰 주세요.`, { reminders: { useDefault: true } });
+    for (const [id, m, d, title, note, to] of CHECK_EV) {
+      const a = ymd(babyDate(m, d)), b = ymd(babyDate(...to)), done = vaxDone[id];
+      w[gidOf("auto." + id)] = gDay(`${ymdOk(done) ? "✅ " : ""}🩺 지한이 ${title}`, a, `받을 기간: ${dotYmd(a)} ~ ${dotYmd(b)} · ${note} · 무료${est}${ymdOk(done) ? ` · ${dotYmd(done)} 받았어요` : ""}\n지한이 육아노트가 자동으로 넣은 검진 기간 시작일이에요.`, { reminders: { useDefault: true } });
+    }
+  }
+  return w;
+}
+// [[google id, body or null (= delete)]] for every auto event Google doesn't match yet.
+function gAutoPending() {
+  if (!gcalOn()) return [];
+  const want = gAutoWant(), out = [];
+  for (const [g, b] of Object.entries(want)) if (gcalCfg.auto[g] !== gHash(b)) out.push([g, b]);
+  for (const g of Object.keys(gcalCfg.auto)) if (!want[g]) out.push([g, null]);
+  return out;
+}
+async function gAutoMark(gid, h) {
+  if (h) gcalCfg.auto[gid] = h; else delete gcalCfg.auto[gid];
+  if (fam) await fam.update({ [`events.gcal.auto.${gid}`]: h || FV().delete() }); else gcalSaveLocal();
+}
+// Called after the app changes 근무 or 접종 marks: puts them in quietly if a Google sign-in is already open, otherwise the top line asks.
+function gcalAutoKick() { gcalBarDraw(); if (gcalTok() && gAutoPending().length) gcalSync(false); }
 
 // --- family doc bookkeeping ---
 // After Google took the change: store g / clear gs, but only if the event is still there and unchanged.
@@ -6116,7 +6180,7 @@ async function gUnmarkDel(gid) {
 function gcalSync(ask, after, say = t => showBanner(t)) {
   if (!gcalOn() || gcalBusy) return;
   const dels = Object.keys(gcalGdel), evs = Object.entries(events).filter(([, e]) => gPending(e));
-  if (!dels.length && !evs.length) { gcalBarDraw(); return; }
+  if (!dels.length && !evs.length && !gAutoPending().length) { gcalBarDraw(); return; }
   gcalAuth(async (tok, err) => {
     if (!tok) { if (ask) say(gcalErr(err)); gcalBarDraw(); return; }
     gcalBusy = true; gcalBarDraw();
@@ -6135,6 +6199,13 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
           await gMark(tok, id, e, want); ok++;
         } catch (x) { bad++; msg = gcalApiErr(x); if (x.message === "auth") break; }
       }
+      if (gcalTok()) for (const [gid, body] of gAutoPending()) {   // not after the sign-in ran out above
+        try {
+          if (body) { if (gcalCfg.auto[gid]) await gUpsert(tok, gid, body); else await gInsert(tok, gid, body); }
+          else await gDel(tok, gid);
+          await gAutoMark(gid, body ? gHash(body) : ""); ok++;
+        } catch (x) { bad++; msg = gcalApiErr(x); if (x.message === "auth") break; }
+      }
     } finally { gcalBusy = false; }
     if (bad) say(`구글 캘린더에 ${bad}개를 반영하지 못했어요. ${msg}`.trim());
     else if (ask && ok) say("구글 캘린더에 반영했어요.");
@@ -6144,7 +6215,7 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
 // The line on top (home and calendar): what Google doesn't have yet. Shown on both phones, since it comes from the family doc.
 function gcalBarDraw() {
   const bar = $("#gcalBar"); if (!bar) return;
-  const nDel = gcalOn() ? Object.keys(gcalGdel).length : 0, nEv = gcalOn() ? Object.values(events).filter(gPending).length : 0;
+  const nDel = gcalOn() ? Object.keys(gcalGdel).length : 0, nEv = gcalOn() ? Object.values(events).filter(gPending).length + gAutoPending().length : 0;
   bar.hidden = !(nDel || nEv); if (bar.hidden) { bar.replaceChildren(); return; }
   gcalLoad();
   bar.replaceChildren(el("span", { text: nDel ? `⚠️ 지운 일정 ${nDel}개의 알림이 아직 올 수 있어요${nEv ? ` · 반영 안 된 일정 ${nEv}개` : ""}` : `⚠️ 구글 캘린더에 반영 안 된 일정 ${nEv}개` }),
@@ -6244,6 +6315,23 @@ function renderAlarmBar() {
 }
 
 // --- 설정: the family calendar ---
+// What the app makes by itself also goes in (on unless turned off here). Turning one off takes those events out of Google.
+function gcalAutoToggles() {
+  const row = (key, label) => {
+    const cb = el("input", { type: "checkbox" }); cb.checked = !gcalCfg[key];
+    cb.onchange = async () => {
+      gcalCfg[key] = !cb.checked;
+      try { if (fam) await fam.update({ [`events.gcal.${key}`]: gcalCfg[key] || FV().delete() }); else gcalSaveLocal(); }
+      catch { cb.checked = !cb.checked; gcalCfg[key] = !cb.checked; setStatus("저장하지 못했어요. 인터넷 연결을 확인해 주세요.", true); return; }
+      gcalBarDraw(); gcalSync(true, null, t => { const m = $("#gcalMsg"); if (m) m.textContent = t; });
+    };
+    return el("label", { class: "gnotify" }, cb, el("span", { text: label }));
+  };
+  return el("div", { class: "field" },
+    row("noShift", "아빠 근무(주간·야간, 바꾼 날)도 넣기"),
+    row("noVax", "예방접종 날·영유아검진도 넣기"),
+    el("p", { class: "note", text: "하루 종일 일정으로 들어가요. 근무는 알림이 없고, 접종·검진은 각자 구글 캘린더의 '종일 일정 알림' 설정을 따라요." }));
+}
 function gcalSettingsBlock() {
   const inp = el("input", { type: "text", placeholder: "…@group.calendar.google.com", "aria-label": "지한이 캘린더 ID", autocapitalize: "off", spellcheck: "false", autocomplete: "off" });
   inp.value = gcalCfg.calId;
@@ -6257,7 +6345,8 @@ function gcalSettingsBlock() {
       if (!tok) { gcalCfg.calId = prev; out.textContent = gcalErr(err); return; }
       try {
         const c = await gcalApi(tok, "GET", "");
-        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete() }); else gcalSaveLocal();
+        const fresh = v !== prev; if (fresh) gcalCfg.auto = {};   // a different calendar has none of the auto events yet
+        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete() } : {}) }); else gcalSaveLocal();
         // Events with a time that were made before connecting go in too.
         const late = Object.entries(events).filter(([, e]) => gWant(e) && !e.g && e.gs !== 1);
         for (const [id, e] of late) { e.gs = 1; if (fam) fam.update({ [`events.${id}.gs`]: 1 }).catch(() => {}); }
@@ -6270,8 +6359,9 @@ function gcalSettingsBlock() {
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
   return el("div", { class: "blk" },
     el("h4", { text: "구글 캘린더 알림" }),
-    el("p", { class: "note", text: "일정 알림과 수유 알림은 가족이 같이 쓰는 구글 캘린더 '지한이' 하나에 들어가요. 누가 넣든 두 사람 모두 알림을 받고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
+    el("p", { class: "note", text: "일정 알림과 수유 알림, 아빠 근무, 접종·검진 날은 가족이 같이 쓰는 구글 캘린더 '지한이' 하나에 들어가요. 누가 넣든 두 사람 모두 보이고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
     el("label", { class: "field" }, el("span", { text: "지한이 캘린더 ID" }), inp), save, out,
+    gcalOn() ? gcalAutoToggles() : null,
     el("ol", { class: "note" },
       li("두 사람 모두 구글 캘린더 → 지한이 → 설정 → ", b("일정 알림"), " 을 ", b("30분 전"), ", ", b("0분 전"), " 으로 맞춰요. (알림은 사람마다 따로라서 각자 해야 해요)"),
       li("아이폰은 기본 캘린더 앱이 아니라 ", b("Google 캘린더 앱"), " 을 설치해서 알림을 받아요. 갤럭시도 Google 캘린더 앱을 추천해요.")),
