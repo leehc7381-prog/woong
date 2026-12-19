@@ -6019,10 +6019,13 @@ const gcalOn = () => !!gcalCfg.calId;
 const gidOf = id => "a0" + [...new TextEncoder().encode(String(id))].map(b => b.toString(16).padStart(2, "0")).join("");
 const FEED_GID = gidOf("feed");
 const evStartMs = e => { const [h, m] = (e.t || "00:00").split(":").map(Number), d = parseYmd(e.d); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(); };
-// Should this event be in Google: shared calendar set, has a time, notification not turned off, not over yet.
-const gWant = e => gcalOn() && !!e.t && !e.na && evStartMs(e) > Date.now();
+// Every app event goes in once the shared calendar is set (the user wants the Google calendar to show all of them).
+// Without a time it is an all-day event; with the notification off it goes in without reminders.
+const gWant = e => gcalOn() && !!e;
+const gRings = e => !!e.t && !e.na;
 // Needs work in Google: marked, and either should be there or is there.
-const gPending = e => e.gs === 1 && (gWant(e) || !!e.g);
+// An event never put in (made before this version, or before connecting) also counts.
+const gPending = e => (e.gs === 1 && (gWant(e) || !!e.g)) || (gWant(e) && !e.g);
 function gcalSaveLocal() { if (!fam) lsSet("yw.gcal", JSON.stringify({ ...gcalCfg, gdel: gcalGdel })); }
 function gcalLoadLocal() { if (fam) return; try { const x = JSON.parse(lsGet("yw.gcal") || "{}"); gcalCfg = readGcal(x); gcalGdel = readGdel(x.gdel); } catch {} }
 
@@ -6082,6 +6085,14 @@ function gTimes(d, t) {
 }
 const gBody = (summary, d, t) => ({ summary, description: `지한이 육아노트에서 넣은 일정이에요. 고치기·지우기는 앱에서 해 주세요.\n${location.origin + location.pathname}`,
   ...gTimes(d, t), reminders: { useDefault: true }, status: "confirmed" });
+// An app event as Google wants it: timed (30 min, or until the same time on d2) or all-day (d … d2).
+function gEvBody(e) {
+  const desc = `${e.m ? e.m + "\n\n" : ""}지한이 육아노트에서 넣은 일정이에요. 고치기·지우기는 앱에서 해 주세요.${gAppLink()}`;
+  const when = e.t ? (() => { const a = gTimes(e.d, e.t); if (e.d2) a.end = gTimes(e.d2, e.t).start; return a; })()
+    : { start: { date: e.d }, end: { date: ymdNext(e.d2 || e.d) } };
+  return { summary: e.title, description: desc, ...when, ...(e.t ? {} : { transparency: "transparent" }),
+    reminders: e.t && e.na ? { useDefault: false, overrides: [] } : { useDefault: true }, status: "confirmed" };
+}
 // Update in place (also brings back one that was deleted); if Google has never had it, add it with that id.
 async function gUpsert(tok, gid, body) {
   try { return await gcalApi(tok, "PUT", "/events/" + gid, body); }
@@ -6155,7 +6166,7 @@ function gcalAutoKick() { gcalBarDraw(); if (gcalTok() && gAutoPending().length)
 // After Google took the change: store g / clear gs, but only if the event is still there and unchanged.
 // If it was deleted meanwhile, deleting wins: the Google copy goes too.
 async function gMark(tok, id, sent, inG) {
-  const same = e => e && e.d === sent.d && (e.t || "") === (sent.t || "") && e.title === sent.title && !e.na === !sent.na;
+  const same = e => e && e.d === sent.d && (e.d2 || "") === (sent.d2 || "") && (e.t || "") === (sent.t || "") && e.title === sent.title && !e.na === !sent.na && (e.m || "") === (sent.m || "");
   if (!fam) {
     const e = events[id];
     if (!e) { if (inG) await gDel(tok, gidOf(id)).catch(() => {}); return; }
@@ -6195,7 +6206,7 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
       for (const [id, e0] of Object.entries(events).filter(([, e]) => gPending(e))) {
         const e = { ...e0 }, want = gWant(e);
         try {
-          if (want) await gUpsert(tok, gidOf(id), gBody(e.title, e.d, e.t)); else await gDel(tok, gidOf(id));
+          if (want) await gUpsert(tok, gidOf(id), gEvBody(e)); else await gDel(tok, gidOf(id));
           await gMark(tok, id, e, want); ok++;
         } catch (x) { bad++; msg = gcalApiErr(x); if (x.message === "auth") break; }
       }
@@ -6237,7 +6248,7 @@ function gcalNotifyRow(cb) {
 function gcalMark(e) {
   if (e.vax || !gcalOn()) return null;
   if (gPending(e)) return el("button", { type: "button", class: "gmark warn", title: "구글 캘린더에 아직 반영 안 됐어요", "aria-label": `${e.title} 구글 캘린더에 넣기`, text: "⚠️", onclick: () => gcalSync(true) });
-  if (e.g && gWant(e)) return el("span", { class: "gmark", title: "구글 캘린더 알림 있음", "aria-label": "구글 캘린더 알림 있음", text: "🔔" });
+  if (e.g && gWant(e) && gRings(e) && evStartMs(e) > Date.now()) return el("span", { class: "gmark", title: "구글 캘린더 알림 있음", "aria-label": "구글 캘린더 알림 있음", text: "🔔" });
   return null;
 }
 // --- 수유 알림: one "🍼 수유" event in the same calendar, moved each time (events.gcal.feed) ---
@@ -6347,11 +6358,11 @@ function gcalSettingsBlock() {
         const c = await gcalApi(tok, "GET", "");
         const fresh = v !== prev; if (fresh) gcalCfg.auto = {};   // a different calendar has none of the auto events yet
         if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete() } : {}) }); else gcalSaveLocal();
-        // Events with a time that were made before connecting go in too.
+        // Events made before connecting go in too.
         const late = Object.entries(events).filter(([, e]) => gWant(e) && !e.g && e.gs !== 1);
         for (const [id, e] of late) { e.gs = 1; if (fam) fam.update({ [`events.${id}.gs`]: 1 }).catch(() => {}); }
         if (!fam) saveLocalEvents();
-        out.textContent = `'${c?.summary || "지한이"}' 캘린더에 연결됐어요.${late.length ? ` 시간 있는 일정 ${late.length}개도 넣을게요.` : ""}`;
+        out.textContent = `'${c?.summary || "지한이"}' 캘린더에 연결됐어요.${late.length ? ` 앱에 있던 일정 ${late.length}개도 넣을게요.` : ""}`;
         gcalSync(false, null, t => { out.textContent += " " + t; });
       } catch (e) { gcalCfg.calId = prev; out.textContent = e.message === "404" || e.message === "403" ? "이 Gmail은 그 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요." : gcalApiErr(e); }
     });
