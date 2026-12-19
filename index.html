@@ -306,6 +306,7 @@ body { overflow-x: clip; }
 .cal-w .it span { word-break: keep-all; overflow-wrap: anywhere; }
 .cal-w .it i, .ev i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cc); margin-right: 5px; vertical-align: 1px; }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: .72rem; color: var(--muted); }
+.gpull { display: flex; gap: 6px; align-items: baseline; padding: 6px 8px 0; font-size: .8rem; } .gpull:empty { display: none; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cc); margin-right: 4px; }
 .evs { display: grid; gap: 4px; }
 .ev { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--line); font-size: .88rem; }
@@ -1073,6 +1074,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       </div>
       <div id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
+      <div class="gpull" id="gcalPull"></div>
     </section>
     <div class="scrim" id="calScrim" hidden></div>
     <div class="sheet" id="calSheet" hidden role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
@@ -4761,6 +4763,7 @@ function evForm(ds, show, id) {
 }
 function renderCal() {
   if (curView() !== "cal") return;
+  gcalPullDraw();
   const t0 = today0(); if (!calCursor) calCursor = t0; if (!calSel) calSel = ymd(t0);
   document.querySelectorAll("#calView .seg.mini button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === calMode)));
   const list = allEvents(), grid = $("#calGrid"), todayS = ymd(t0);
@@ -6078,7 +6081,7 @@ const GCAL_TZ = "Asia/Seoul";
 let gcalCfg = { calId: "", feed: null, auto: {}, noShift: false, noVax: false }, gcalGdel = {}, gcalOldAlarms = 0;
 let gcalLastErr = "", gtok = null, gcalClient = null, gcalWait = null, gcalBusy = false;
 function readGcal(x) {
-  const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null, auto: {}, noShift: x?.noShift === true, noVax: x?.noVax === true };
+  const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null, auto: {}, noShift: x?.noShift === true, noVax: x?.noVax === true, st: typeof x?.st === "string" && x.st.length <= 500 ? x.st : "" };
   if (x?.feed && GID_RE.test(x.feed.g || "") && +x.feed.at > 0) c.feed = { g: x.feed.g, at: +x.feed.at };
   for (const [g, h] of Object.entries(x?.auto && typeof x.auto === "object" ? x.auto : {})) if (GID_RE.test(g) && typeof h === "string" && h.length <= 20) c.auto[g] = h;
   return c;
@@ -6086,7 +6089,8 @@ function readGcal(x) {
 const readGdel = x => Object.fromEntries(Object.keys(x && typeof x === "object" ? x : {}).filter(k => GID_RE.test(k)).map(k => [k, 1]));
 const gcalOn = () => !!gcalCfg.calId;
 // Google event ids allow only 0-9 and a-v: "a0" + the app id in hex.
-const gidOf = id => "a0" + [...new TextEncoder().encode(String(id))].map(b => b.toString(16).padStart(2, "0")).join("");
+// An event first made in Google keeps its own id: its app id is "gg" + that id.
+const gidOf = id => /^gg[a-v0-9]{5,200}$/.test(id) ? id.slice(2) : "a0" + [...new TextEncoder().encode(String(id))].map(b => b.toString(16).padStart(2, "0")).join("");
 const FEED_GID = gidOf("feed");
 const evStartMs = e => { const [h, m] = (e.t || "00:00").split(":").map(Number), d = parseYmd(e.d); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime(); };
 // Every app event goes in once the shared calendar is set (the user wants the Google calendar to show all of them).
@@ -6121,10 +6125,11 @@ function gcalAuth(cb, ask = true) {
 // The only way the app talks to Google Calendar: the family calendar itself, or its events. No other calendar id is ever used,
 // because calendar.events could reach every calendar of the signed-in person.
 async function gcalApi(tok, method, sub = "", body) {
-  if (!gcalOn() || !/^(\/events(\/[a-v0-9]{5,1024})?)?$/.test(sub)) throw new Error("path");
+  if (!gcalOn() || !/^(\/events(\/[a-v0-9]{5,1024}|\?[A-Za-z0-9=&%._~+-]*)?)?$/.test(sub)) throw new Error("path");
   const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(gcalCfg.calId)}${sub}`,
     { method, headers: { Authorization: "Bearer " + tok, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401) { gtok = null; throw new Error("auth"); }
+  if (r.status === 410) throw new Error("410");   // sync token too old: start over
   if (method === "DELETE" && (r.status === 404 || r.status === 410)) return null;   // already gone
   if (!r.ok) {
     let why = ""; try { const j = await r.json(); why = [j?.error?.errors?.[0]?.reason, ...(j?.error?.details || []).map(d => d?.reason)].filter(Boolean).join(" "); } catch {}
@@ -6290,10 +6295,81 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
         } catch (x) { bad++; msg = gcalApiErr(x); if (x.message === "auth") break; }
       }
     } finally { gcalBusy = false; }
+    if (gcalTok() && !gcalPulling) await gcalPull(gcalTok());
     if (bad) say(`구글 캘린더에 ${bad}개를 반영하지 못했어요. ${msg}`.trim());
     else if (ask && ok) say("구글 캘린더에 반영했어요.");
     gcalBarDraw(); renderCal();
   }, ask);
+}
+// --- Google → app: what was added, changed or deleted in the family calendar comes into the app ---
+// events.gcal.st = Google's sync token (shared by both phones), so each pull asks only for what changed since the last one.
+// Auto events (근무·접종·검진) belong to the app: a change made to them in Google is put back. Repeating events made in Google are left out.
+// A change waiting to go to Google (gs) wins over Google's copy.
+const appIdOf = gid => /^a0([0-9a-f]{2})+$/.test(gid) ? new TextDecoder().decode(new Uint8Array(gid.slice(2).match(/../g).map(h => parseInt(h, 16)))) : "gg" + gid;
+const GC_FOOT = "지한이 육아노트에서 넣은 일정이에요.";
+function kstParts(dt) {
+  if (!/([zZ]|[+-]\d\d:?\d\d)$/.test(dt)) return { d: dt.slice(0, 10), t: dt.slice(11, 16) };   // already wall-clock time (Korea)
+  const k = new Date(Date.parse(dt) + 9 * 36e5); return { d: `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())}`, t: `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}` }; }
+// Google event → app event fields (null when the app can't show it).
+function gToApp(g, old) {
+  let d, t = "", d2 = "";
+  if (g.start?.date) { d = g.start.date; const last = ymdAdd(g.end?.date || ymdNext(d), -1); if (last > d) d2 = last; }
+  else if (g.start?.dateTime) { const a = kstParts(g.start.dateTime); d = a.d; t = a.t; if (g.end?.dateTime) { const b = kstParts(g.end.dateTime); if (b.d > d) d2 = b.d; } }
+  if (!ymdOk(d)) return null;
+  const e = { d, t, title: str(g.summary || "(제목 없음)", 60), who: old?.who || "all", g: gidOf(old ? old.id : "gg" + g.id) };
+  if (d2) e.d2 = d2;
+  const m = str(String(g.description || "").split(GC_FOOT)[0].replace(/<[^>]+>/g, ""), 500); if (m) e.m = m;
+  if (old?.bg) e.bg = old.bg; if (old?.fg) e.fg = old.fg;
+  if (t && g.reminders && g.reminders.useDefault === false && !(g.reminders.overrides || []).length) e.na = 1;
+  return e;
+}
+let gcalPulling = false, gcalPulledAt = 0;
+async function gcalPull(tok, say) {
+  if (!gcalOn() || gcalPulling) return;
+  gcalPulling = true; gcalPullDraw();
+  let added = 0, changed = 0, gone = 0;
+  try {
+    let st = gcalCfg.st, page = "", items = [], next = "";
+    for (let n = 0; n < 20; n++) {
+      const q = new URLSearchParams({ maxResults: "250", showDeleted: st ? "true" : "false" });
+      if (st) q.set("syncToken", st); if (page) q.set("pageToken", page);
+      let r;
+      try { r = await gcalApi(tok, "GET", "/events?" + q); }
+      catch (e) { if (e.message === "410" && st) { st = ""; page = ""; items = []; n = -1; continue; } throw e; }
+      items.push(...(r?.items || []));
+      if (r?.nextPageToken) { page = r.nextPageToken; continue; }
+      next = r?.nextSyncToken || ""; break;
+    }
+    const up = {};
+    for (const g of items) {
+      if (!GID_RE.test(g.id || "") || g.id.length > 200) continue;
+      const id = appIdOf(g.id);
+      if (id.startsWith("auto.")) { if (g.status === "cancelled" && gcalCfg.auto[g.id]) { delete gcalCfg.auto[g.id]; if (fam) up[`events.gcal.auto.${g.id}`] = FV().delete(); } continue; }
+      if (g.id === FEED_GID || gcalGdel[g.id] || g.recurrence || g.recurringEventId) continue;
+      const old = events[id];
+      if (g.status === "cancelled") { if (old && !old.gs) { delete events[id]; if (fam) up[`events.${id}`] = FV().delete(); gone++; } continue; }
+      if (!id.startsWith("gg") && !old) continue;   // made by the app and deleted there: don't bring it back
+      if (old?.gs) continue;
+      const e = gToApp(g, old ? { ...old, id } : null); if (!e) continue;
+      const same = old && ["d", "d2", "t", "title", "m", "na"].every(k => (old[k] || "") === (e[k] || ""));
+      if (same) continue;
+      events[id] = e; up[`events.${id}`] = e; old ? changed++ : added++;
+    }
+    if (next) { gcalCfg.st = next; up["events.gcal.st"] = next; }
+    if (fam) { if (Object.keys(up).length) await fam.update(up); } else { saveLocalEvents(); gcalSaveLocal(); }
+    gcalPulledAt = Date.now();
+    if (added + changed + gone) { renderCal(); renderToday(); say?.(`구글 캘린더에서 ${[added && `새 일정 ${added}개`, changed && `바뀐 일정 ${changed}개`, gone && `지운 일정 ${gone}개`].filter(Boolean).join(", ")}를 가져왔어요.`); }
+    else say?.("구글 캘린더에서 새로 바뀐 일정은 없어요.");
+  } catch (e) { say?.(gcalApiErr(e)); }
+  finally { gcalPulling = false; gcalPullDraw(); gcalBarDraw(); }
+}
+// Calendar tab: a button under the grid (Google sign-in needs a tap).
+function gcalPullDraw() {
+  const box = $("#gcalPull"); if (!box) return;
+  if (!gcalOn()) { box.replaceChildren(); return; }
+  box.replaceChildren(el("button", { type: "button", class: "linkbtn", disabled: gcalPulling, text: gcalPulling ? "구글 캘린더 확인하는 중…" : "🔄 구글 캘린더에서 가져오기", onclick: () => {
+    gcalAuth((tok, err) => { if (!tok) { showBanner(gcalErr(err)); return; } gcalPull(tok, t => showBanner(t)).then(() => gcalSync(false)); });
+  } }), gcalPulledAt ? el("small", { class: "note", text: ` ${alHm(new Date(gcalPulledAt))}에 확인` }) : null);
 }
 // The line on top (home and calendar): what Google doesn't have yet. Shown on both phones, since it comes from the family doc.
 function gcalBarDraw() {
@@ -6429,8 +6505,8 @@ function gcalSettingsBlock() {
       try {
         // calendars.get needs a wider permission than calendar.events; listing its events works with ours and also returns its name.
         const c = await gcalApi(tok, "GET", "/events");
-        const fresh = v !== prev; if (fresh) gcalCfg.auto = {};   // a different calendar has none of the auto events yet
-        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete() } : {}) }); else gcalSaveLocal();
+        const fresh = v !== prev; if (fresh) { gcalCfg.auto = {}; gcalCfg.st = ""; }   // a different calendar has none of the auto events yet
+        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete(), "events.gcal.st": FV().delete() } : {}) }); else gcalSaveLocal();
         // Events made before connecting go in too.
         const late = Object.entries(events).filter(([, e]) => gWant(e) && !e.g && e.gs !== 1);
         for (const [id, e] of late) { e.gs = 1; if (fam) fam.update({ [`events.${id}.gs`]: 1 }).catch(() => {}); }
