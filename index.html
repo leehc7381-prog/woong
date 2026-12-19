@@ -6076,7 +6076,7 @@ const GCAL_ID_RE = /^[a-z0-9._-]{5,200}@group\.calendar\.google\.com$/;
 const GID_RE = /^[a-v0-9]{5,1024}$/;
 const GCAL_TZ = "Asia/Seoul";
 let gcalCfg = { calId: "", feed: null, auto: {}, noShift: false, noVax: false }, gcalGdel = {}, gcalOldAlarms = 0;
-let gtok = null, gcalClient = null, gcalWait = null, gcalBusy = false;
+let gcalLastErr = "", gtok = null, gcalClient = null, gcalWait = null, gcalBusy = false;
 function readGcal(x) {
   const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null, auto: {}, noShift: x?.noShift === true, noVax: x?.noVax === true };
   if (x?.feed && GID_RE.test(x.feed.g || "") && +x.feed.at > 0) c.feed = { g: x.feed.g, at: +x.feed.at };
@@ -6112,7 +6112,7 @@ function gcalAuth(cb, ask = true) {
   if (!window.google?.accounts?.oauth2) { gcalLoad(); cb("", "load"); return; }
   if (!gcalClient) gcalClient = google.accounts.oauth2.initTokenClient({ client_id: GCID_DEFAULT, scope: GCAL_SCOPE,
     callback: r => { const w = gcalWait; gcalWait = null;
-      if (r?.access_token && google.accounts.oauth2.hasGrantedAllScopes?.(r, GCAL_SCOPE) !== false) { gtok = { t: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1e3 }; lsSet("yw.gok", "1"); w?.(r.access_token); }
+      if (r?.access_token && google.accounts.oauth2.hasGrantedAllScopes?.(r, GCAL_SCOPE) !== false) { gtok = { t: r.access_token, exp: Date.now() + (+r.expires_in || 3600) * 1e3, sc: String(r.scope || "") }; lsSet("yw.gok", "1"); w?.(r.access_token); }
       else w?.("", r?.access_token ? "scope" : r?.error || "denied"); },
     error_callback: e => { const w = gcalWait; gcalWait = null; w?.("", e?.type || "closed"); } });
   gcalWait = cb;
@@ -6128,6 +6128,8 @@ async function gcalApi(tok, method, sub = "", body) {
   if (method === "DELETE" && (r.status === 404 || r.status === 410)) return null;   // already gone
   if (!r.ok) {
     let why = ""; try { const j = await r.json(); why = [j?.error?.errors?.[0]?.reason, ...(j?.error?.details || []).map(d => d?.reason)].filter(Boolean).join(" "); } catch {}
+    gcalLastErr = `${method} ${r.status} ${why || "-"} · 권한 ${gtok?.sc ? (gtok.sc.includes("calendar.events") || /auth\/calendar( |$)/.test(gtok.sc) ? "캘린더 있음" : "캘린더 없음") : "?"}`;
+    if (r.status === 403 && /insufficient/i.test(why)) { gtok = null; lsSet("yw.gok", ""); }   // next tap shows Google's permission screen again
     throw new Error(r.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(why) ? "apioff" : r.status === 403 && /insufficient/i.test(why) ? "scope" : String(r.status));
   }
   return r.status === 204 ? null : r.json();
@@ -6141,7 +6143,7 @@ const gcalErr = e => e === "load" ? "구글 연결을 준비하는 중이에요.
   : e === "popup_closed" || e === "closed" ? "구글 연결을 끝내지 않았어요. 다시 누르면 이어서 할 수 있어요." : "구글 캘린더에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.";
 const gcalApiErr = e => e.message === "auth" ? "구글 연결이 끝났어요. 한 번 더 눌러 주세요."
   : e.message === "apioff" ? "구글 클라우드에서 Calendar API가 꺼져 있어요. (woong-cb156 → API 및 서비스 → Google Calendar API → 사용)"
-  : e.message === "scope" ? "구글 캘린더 권한이 없어요. 앱을 닫았다 열고 다시 연결할 때 권한 화면에서 캘린더에 체크해 주세요."
+  : e.message === "scope" ? `구글 캘린더 권한이 없어요. 한 번 더 누르면 구글 권한 화면이 다시 떠요. 거기서 캘린더 항목을 체크하고 '계속'을 눌러 주세요. (${gcalLastErr})`
   : e.message === "404" ? "지한이 캘린더를 찾을 수 없어요. 캘린더 ID와 공유를 확인해 주세요."
   : e.message === "403" ? "이 Gmail은 지한이 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요. 공유가 맞으면: " + GC_TESTER
   : navigator.onLine === false || e instanceof TypeError ? "인터넷 연결이 없거나 구글에 닿지 않았어요." : `구글 캘린더에 넣지 못했어요 (${e.message}).`;
@@ -6435,7 +6437,7 @@ function gcalSettingsBlock() {
         if (!fam) saveLocalEvents();
         out.textContent = `'${c?.summary || "지한이"}' 캘린더에 연결됐어요.${late.length ? ` 앱에 있던 일정 ${late.length}개도 넣을게요.` : ""}`;
         gcalSync(false, null, t => { out.textContent += " " + t; });
-      } catch (e) { gcalCfg.calId = prev; out.textContent = e.message === "404" || e.message === "403" ? "이 Gmail은 그 캘린더에 권한이 없어요. 캘린더 주인이 '일정 변경' 권한으로 공유했는지 확인해 주세요." : gcalApiErr(e); }
+      } catch (e) { gcalCfg.calId = prev; out.textContent = e.message === "404" || e.message === "403" ? `이 Gmail은 그 캘린더에 권한이 없어요. 캘린더를 만든 계정으로 연결했는지, 아니면 캘린더 주인이 이 Gmail에 '일정 변경' 권한으로 공유했는지 확인해 주세요. (${gcalLastErr})` : gcalApiErr(e); }
     });
   } });
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
