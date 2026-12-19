@@ -256,8 +256,8 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 @keyframes calInL { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes calInR { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #calGrid.slide-l, #calGrid.slide-r { animation: none; } }
-.view.tab-in-l { animation: calInL .2s ease-out; } .view.tab-in-r { animation: calInR .2s ease-out; }
-@media (prefers-reduced-motion: reduce) { .view.tab-in-l, .view.tab-in-r { animation: none; } }
+body { overflow-x: clip; }
+.view.dragging { will-change: transform; }
 .cal-h, .cal-m { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .cal-h span { text-align: center; font-size: .72rem; color: var(--muted); padding: 2px 0 6px; }
 .cal-h span:first-child, .cal-m .dn.sun { color: var(--danger); }
@@ -1515,23 +1515,57 @@ function swipeBlocked(t) {
   return false;
 }
 function setupTabSwipe() {
-  let sx = 0, sy = 0, st = 0, on = false;
+  // The page follows the finger. Let go past a quarter of the screen (or flick) and it slides on to the next tab; otherwise it springs back.
+  let sx = 0, sy = 0, lt = 0, lx = 0, vx = 0, on = false, lock = "", dx = 0, v = null, busy = false, moved = false;
+  const W = () => document.documentElement.clientWidth || 360;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const next = d => { const i = tabIndex(); const j = i + (d < 0 ? 1 : -1); return i < 0 || j < 0 || j >= TAB_ORDER.length ? null : TAB_ORDER[j]; };
+  const put = (el, x, ms) => { el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1)` : "none"; el.style.transform = x ? `translateX(${x}px)` : ""; };
+  const after = (el, ms, f) => { let done = false; const go = () => { if (done) return; done = true; el.removeEventListener("transitionend", go); f(); }; el.addEventListener("transitionend", go); setTimeout(go, ms + 60); };
+  const clear = el => { el.style.transition = ""; el.style.transform = ""; el.classList.remove("dragging"); };
   document.addEventListener("touchstart", e => {
-    on = e.touches.length === 1 && !swipeBlocked(e.target);
-    if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
+    on = !busy && e.touches.length === 1 && tabIndex() >= 0 && !swipeBlocked(e.target);
+    lock = ""; dx = 0; moved = false;
+    if (on) { sx = lx = e.touches[0].clientX; sy = e.touches[0].clientY; lt = e.timeStamp; vx = 0; }
   }, { passive: true });
-  document.addEventListener("touchmove", e => { if (e.touches.length !== 1) on = false; }, { passive: true });
-  document.addEventListener("touchend", e => {
-    const t = e.changedTouches[0]; if (!on || !t) return; on = false;
-    const dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Date.now() - st > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    if (String(window.getSelection?.() || "")) return;
-    const i = tabIndex(); if (i < 0) return;
-    const j = i + (dx < 0 ? 1 : -1); if (j < 0 || j >= TAB_ORDER.length) return;
-    location.hash = TAB_ORDER[j];
-    const v = [...document.querySelectorAll(".view")].find(x => !x.hidden);
-    if (v) { v.classList.remove("tab-in-l", "tab-in-r"); void v.offsetWidth; v.classList.add(dx < 0 ? "tab-in-l" : "tab-in-r"); }
-  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!on) return;
+    if (e.touches.length !== 1) { on = false; if (v) { put(v, 0, 200); after(v, 200, () => clear(v)); } return; }
+    const t = e.touches[0], ddx = t.clientX - sx, ddy = t.clientY - sy;
+    if (!lock) {
+      if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
+      lock = Math.abs(ddx) > Math.abs(ddy) * 1.2 ? "x" : "y";
+      if (lock === "y") { on = false; return; }
+      if (String(window.getSelection?.() || "")) { on = false; return; }
+      v = [...document.querySelectorAll(".view")].find(x => !x.hidden); if (!v) { on = false; return; }
+      v.classList.add("dragging"); sx = t.clientX; // start from here so the page doesn't jump
+    }
+    e.preventDefault();
+    const dt = e.timeStamp - lt; if (dt > 0) vx = 0.7 * ((t.clientX - lx) / dt) + 0.3 * vx; lx = t.clientX; lt = e.timeStamp;
+    dx = t.clientX - sx; moved = true;
+    put(v, next(dx) ? dx : dx / 3, 0); // a little give at the first and last tab
+  }, { passive: false });
+  const end = () => {
+    if (!on || lock !== "x" || !v) { on = false; return; }
+    on = false; const el = v, h = next(dx), w = W();
+    if (!h || !(Math.abs(dx) > w * 0.25 || (Math.abs(dx) > 30 && Math.abs(vx) > 0.35 && Math.sign(vx) === Math.sign(dx)))) {
+      put(el, 0, 220); after(el, 220, () => clear(el)); return;
+    }
+    busy = true; const dir = dx < 0 ? -1 : 1, outMs = calm.matches ? 0 : 160;
+    put(el, dir * w, outMs);
+    after(el, outMs, () => {
+      clear(el); location.hash = h;
+      const nv = [...document.querySelectorAll(".view")].find(x => !x.hidden);
+      if (!nv || calm.matches) { busy = false; return; }
+      put(nv, -dir * w * 0.5, 0); nv.style.opacity = "0"; void nv.offsetWidth;
+      nv.style.transition = "transform 220ms cubic-bezier(.2,.7,.3,1), opacity 180ms ease-out"; nv.style.transform = ""; nv.style.opacity = "";
+      after(nv, 220, () => { nv.style.transition = ""; busy = false; });
+    });
+  };
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", () => { dx = 0; end(); }, { passive: true });
+  // A drag that moved the page shouldn't also tap whatever was under the finger.
+  document.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 }
 
 // ---------- Sheet ----------
