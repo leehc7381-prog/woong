@@ -120,6 +120,118 @@ globalThis.WOONG = (() => {
     return out.sort((a, b) => a.d.localeCompare(b.d) || (a.kind === b.kind ? 0 : a.kind === "chk" ? -1 : 1));
   }
 
+
+  // ---------- 가족 구글 캘린더 '지한이' (앱과 서버 동기화 작업 scripts/gcal-sync.mjs 가 같이 써요) ----------
+  // 구글 일정 id 는 0-9 a-v 만 돼요. 앱 일정 id → "a0" + UTF-8 16진수. 구글에서 먼저 만든 일정은 앱 id 가 "gg" + 구글 id.
+  const GAPP_URL = "https://leehc7381-prog.github.io/woong/";
+  const GC_FOOT = "지한이 육아노트에서 넣은 일정이에요.";
+  const utf8Hex = s => unescape(encodeURIComponent(String(s))).split("").map(c => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+  const gidOf = id => /^gg[a-v0-9]{5,200}$/.test(id) ? id.slice(2) : "a0" + utf8Hex(id);
+  const appIdOf = gid => /^a0([0-9a-f]{2})+$/.test(gid) ? decodeURIComponent(gid.slice(2).replace(/../g, "%$&")) : "gg" + gid;
+  const gHash = o => { const t = JSON.stringify(o); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
+  const nextDay = ds => addMD(ds, 0, 1);
+  // 30분짜리 시간 일정 (한국 시각 그대로)
+  const gTimes = (d, t, d2) => { const [h, mi] = t.split(":").map(Number), e = h * 60 + mi + 30, ed = d2 || (e >= 1440 ? nextDay(d) : d), em = d2 ? h * 60 + mi : e % 1440;
+    return { start: { dateTime: `${d}T${t}:00`, timeZone: "Asia/Seoul" }, end: { dateTime: `${ed}T${pad(Math.floor(em / 60))}:${pad(em % 60)}:00`, timeZone: "Asia/Seoul" } }; };
+  // 앱 일정 하나 → 구글 일정. 시간 없으면 종일(d … d2), 알림 끈 일정은 알림 없이.
+  function gEvBody(e) {
+    const when = e.t ? gTimes(e.d, e.t, e.d2) : { start: { date: e.d }, end: { date: nextDay(e.d2 || e.d) } };
+    return { summary: e.title, description: `${e.m ? e.m + "\n\n" : ""}${GC_FOOT} 고치기·지우기는 앱에서 해도, 구글 캘린더에서 해도 돼요.\n${GAPP_URL}`, ...when,
+      ...(e.t ? {} : { transparency: "transparent" }), reminders: e.t && e.na ? { useDefault: false, overrides: [] } : { useDefault: true }, status: "confirmed" };
+  }
+  // 가족 문서의 사람이 넣은 일정만 (events 안의 shift·todo·gcal 같은 칸은 빼고)
+  function userEvents(ev) {
+    const out = {};
+    for (const [id, e] of Object.entries(obj(ev))) if (e && ymdOk(e.d) && str(e.title, 60)) out[id] = e;
+    return out;
+  }
+  const vAge = ([m, d]) => !m && !d ? "출생 직후" : !m ? `생후 ${d}일` : m < 36 ? `생후 ${m}개월${d ? ` ${d}일` : ""}` : `만 ${Math.floor(m / 12)}세`;
+  // 캘린더의 국가접종 묶음 (같은 날 맞는 것끼리). 앱 캘린더와 구글이 같이 써요.
+  function vaxGroups(birth, vax) {
+    vax = obj(vax); const g = {};
+    for (const [id, v, n, from, , kind, , calDay] of VDOSES) if (kind !== "o" && vax[id] !== "skip") (g[addMD(birth, ...(calDay || from))] ||= []).push({ id, v, n, cal: calDay || from });
+    return Object.entries(g).map(([ds, list]) => {
+      const byN = {};
+      for (const d of list) (byN[d.n] ||= []).push(VAC[d.v][0]);
+      const title = Object.entries(byN).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ");
+      const dates = list.map(d => vax[d.id]).filter(ymdOk).sort();
+      return { id: "vg" + ds.replace(/-/g, ""), d: ds, title, doses: list.map(d => d.id), note: vAge(list[0].cal) + " · 국가예방접종 무료", done: dates.length === list.length ? dates.pop() : undefined };
+    });
+  }
+  const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
+  // 앱이 스스로 만드는 일정(아빠 근무, 접종 날, 영유아검진) → { 구글 id: 구글 일정 }. doc 은 가족 문서 모양.
+  function gcalAuto(doc) {
+    const ev = obj(doc.events), cfg = obj(ev.gcal), sh = obj(ev.shift), vax = obj(doc.vax), w = {};
+    const dot = s => s.replace(/-/g, ".");
+    const day = (summary, d, desc, more) => ({ summary, description: `${desc}\n${GAPP_URL}`, start: { date: d }, end: { date: nextDay(d) }, transparency: "transparent", status: "confirmed", ...more });
+    const quiet = { reminders: { useDefault: false, overrides: [] } };
+    if (cfg.noShift !== true && sh.off !== true) {
+      const a = ymdOk(sh.a) ? sh.a : SHIFT_ANCHOR, o = {};
+      for (const [k, v] of Object.entries(obj(sh.o))) if (/^d\d{8}$/.test(k) && str(v, 8)) o[`${k.slice(1, 5)}-${k.slice(5, 7)}-${k.slice(7, 9)}`] = str(v, 8);
+      const base = ds => SHIFT_CYCLE[((dayDiff(ds, a) % 4) + 4) % 4];
+      const desc = "아빠 4조 2교대 근무 (지한이 육아노트가 자동으로 넣어요). 바꾸기는 앱 캘린더에서 해 주세요.";
+      SHIFT_CYCLE.forEach((b, i) => {
+        if (!shiftWork(b)) return;
+        const start = addMD(a, 0, i), ex = Object.keys(o).filter(ds => ds >= start && base(ds) === b).sort();
+        w[gidOf("auto.sh" + i)] = day("아빠 " + b, start, desc, { ...quiet, colorId: "8",
+          recurrence: ["RRULE:FREQ=DAILY;INTERVAL=4", ...(ex.length ? ["EXDATE;VALUE=DATE:" + ex.map(d => d.replace(/-/g, "")).join(",")] : [])] });
+      });
+      for (const [ds, l] of Object.entries(o)) if (l !== base(ds))
+        w[gidOf("auto.o" + ds.replace(/-/g, ""))] = day("아빠 " + l, ds, `원래는 ${base(ds)}인 날을 바꿨어요. ` + desc, { ...quiet, colorId: shiftWork(l) ? "8" : "2" });
+    }
+    if (cfg.noVax !== true) {
+      const birthSet = ymdOk(doc.birthDate), birth = birthSet ? doc.birthDate : DUE, est = birthSet ? "" : " (예정일 기준)";
+      for (const g of vaxGroups(birth, vax))
+        w[gidOf("auto." + g.id)] = day(`${g.done ? "✅ " : ""}💉 지한이 ${g.title}`, g.d, `${g.note}${est}${g.done ? ` · ${dot(g.done)} 맞았어요` : ""}\n지한이 육아노트가 자동으로 넣은 접종 날이에요. 날짜는 권장일이라 병원과 맞춰 주세요.`, { reminders: { useDefault: true } });
+      for (const [id, m, d, title, note, to] of CHECK_EV) {
+        const a = addMD(birth, m, d), b = addMD(birth, ...to), done = vax[id];
+        w[gidOf("auto." + id)] = day(`${ymdOk(done) ? "✅ " : ""}🩺 지한이 ${title}`, a, `받을 기간: ${dot(a)} ~ ${dot(b)} · ${note} · 무료${est}${ymdOk(done) ? ` · ${dot(done)} 받았어요` : ""}\n지한이 육아노트가 자동으로 넣은 검진 기간 시작일이에요.`, { reminders: { useDefault: true } });
+      }
+    }
+    return w;
+  }
+  // 구글 dateTime → 한국 날짜·시각
+  function kstParts(dt) {
+    if (!/([zZ]|[+-]\d\d:?\d\d)$/.test(dt)) return { d: dt.slice(0, 10), t: dt.slice(11, 16) };
+    const k = new Date(Date.parse(dt) + 9 * 36e5);
+    return { d: fmt(k), t: `${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}` };
+  }
+  // 구글 일정 → 앱 일정 (앱이 못 보여 주는 건 null). old = 그 앱 일정 { id, ... } (있으면 색·누구 유지).
+  function gToApp(g, old) {
+    let d, t = "", d2 = "";
+    if (g.start?.date) { d = g.start.date; const last = addMD(g.end?.date || nextDay(d), 0, -1); if (last > d) d2 = last; }
+    else if (g.start?.dateTime) { const a = kstParts(g.start.dateTime); d = a.d; t = a.t;
+      // 하루를 넘는 시간 일정만 여러 날로 (밤 11시 50분에 시작하는 30분 일정은 하루짜리)
+      if (g.end?.dateTime && Date.parse(g.end.dateTime) - Date.parse(g.start.dateTime) >= 864e5) d2 = kstParts(g.end.dateTime).d; }
+    if (!ymdOk(d)) return null;
+    const e = { d, t, title: str(g.summary || "(제목 없음)", 60), who: old?.who || "all", g: g.id };
+    if (d2) e.d2 = d2;
+    const m = str(String(g.description || "").split(GC_FOOT)[0].replace(/<[^>]+>/g, ""), 500); if (m) e.m = m;
+    if (old?.bg) e.bg = old.bg; if (old?.fg) e.fg = old.fg;
+    if (t && g.reminders && g.reminders.useDefault === false && !(g.reminders.overrides || []).length) e.na = 1;
+    return e;
+  }
+  // 구글에서 바뀐 일정 목록 → 가족 문서에 쓸 것 { set: { 앱id: 일정 }, del: [앱id], autoDel: [구글id] } + 개수.
+  // 앱에서 바꾼 게 아직 구글에 안 간 일정(gs)은 앱이 이겨요. 앱에서 지운 일정은 되살리지 않아요. 반복 일정은 건너뛰어요.
+  function gcalPullPlan(items, ev) {
+    ev = obj(ev); const evs = userEvents(ev), gdel = obj(ev.gdel), auto = obj(obj(ev.gcal).auto), feed = gidOf("feed");
+    const out = { set: {}, del: [], autoDel: [], added: 0, changed: 0, gone: 0 };
+    for (const g of items || []) {
+      if (!/^[a-v0-9]{5,200}$/.test(g?.id || "")) continue;
+      const id = appIdOf(g.id);
+      if (id.startsWith("auto.")) { if (g.status === "cancelled" && auto[g.id]) out.autoDel.push(g.id); continue; }
+      if (g.id === feed || gdel[g.id] || g.recurrence || g.recurringEventId) continue;
+      const old = evs[id];
+      if (g.status === "cancelled") { if (old && old.gs !== 1) { out.del.push(id); out.gone++; } continue; }
+      if (!id.startsWith("gg") && !old) continue;
+      if (old?.gs === 1) continue;
+      const e = gToApp(g, old ? { ...old, id } : null); if (!e) continue;
+      if (old && ["d", "d2", "t", "title", "m", "na"].every(k => (old[k] || "") === (e[k] || ""))) continue;
+      out.set[id] = e; old ? out.changed++ : out.added++;
+    }
+    return out;
+  }
+
   // 알림 한 장. doc 은 가족 문서 모양 그대로 ({ events: { <일정>, shift, todo }, vax, birthDate }).
   // 앱의 '미리 보기'와 알림 작업이 둘 다 이걸 불러요.
   function digest(doc, today) {
@@ -183,5 +295,6 @@ globalThis.WOONG = (() => {
     };
   }
 
-  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff };
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff,
+    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, gcalAuto, gToApp, gcalPullPlan, kstParts };
 })();
