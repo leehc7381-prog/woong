@@ -1,8 +1,89 @@
 {
  "version": 1,
- "updatedAt": "2026-12-14",
+ "updatedAt": "2026-12-21",
  "note": "Claude가 공식 자료를 보고 모은 꿀팁. rev를 올리면 앱이 내용을 갱신해요.",
  "tips": [
+  {
+   "id": "newborn-normal-noises",
+   "category": "health",
+   "subcategory": "아플 때",
+   "when": "생후 첫 달",
+   "stages": [
+    "newborn",
+    "m1_3"
+   ],
+   "title": "재채기·딸꾹질·끙끙 소리, 신생아라면 대부분 정상",
+   "summary": "신생아는 재채기, 딸꾹질, 코에서 그르렁 소리, 깜짝 놀라는 반사, 힘주며 끙끙대는 소리를 자주 내요. 대부분 정상이지만, 숨이 10초 넘게 멈추거나 입술이 파래지면 바로 진료받아요.",
+   "points": [
+    "깜짝 놀라 팔을 쫙 펴는 모로 반사: 4개월쯤 사라져요",
+    "울 때 턱·손이 떨리는 것: 1~2개월이면 줄어요",
+    "코·목 그르렁: 침이나 마른 콧물 탓, 식염수 몇 방울이 도움",
+    "잘 때 숨이 불규칙하고 10초 안쪽으로 잠깐 멈추는 것: 1개월쯤 좋아져요",
+    "대변 볼 때 끙끙 힘주기, 딸꾹질, 트림, 방귀: 괜찮아요"
+   ],
+   "steps": [],
+   "checklist": [
+    "식염수 점비액 준비"
+   ],
+   "cautions": [
+    "숨이 10초 넘게 멈춤, 숨쉴 때마다 끙끙거림, 입술·얼굴이 파랗거나 잿빛, 깨워도 안 깸, 조용할 때도 떨림이 계속되면 바로 119나 응급실이에요."
+   ],
+   "tags": [
+    "재채기",
+    "딸꾹질",
+    "모로반사",
+    "신생아숨소리"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 신생아 반사와 행동",
+     "url": "https://www.healthychildren.org/English/tips-tools/symptom-checker/Pages/symptomviewer.aspx?symptom=Newborn+Reflexes+and+Behavior",
+     "date": "2026 확인"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-21"
+  },
+  {
+   "id": "first-month-growth",
+   "category": "health",
+   "subcategory": "영유아검진",
+   "when": "생후 1~6주",
+   "stages": [
+    "newborn",
+    "m1_3"
+   ],
+   "title": "2주면 출생 체중 회복, 폭풍 수유는 1~2주·3~6주에 와요",
+   "summary": "처음 며칠 빠진 몸무게는 보통 생후 2주면 되돌아오고, 그 뒤로 하루 약 28g씩 늘어요. 생후 7~10일, 그리고 3~6주에 성장급증이 와서 평소보다 자주 먹으려 할 수 있어요.",
+   "points": [
+    "거의 모든 아기가 3주 안에 출생 체중을 회복해요",
+    "성장급증 땐 수유 간격이 짧아져도 정상, 원하는 만큼 먹이기",
+    "신생아 여드름은 3~5주에 올라와요. 순한 비누로 하루 한 번 세안하면 몇 주 안에 좋아져요",
+    "배꼽이 3주가 지나도 안 아물면 소아과에 물어보기"
+   ],
+   "steps": [
+    "1차 영유아검진(14~35일) 때 체중 회복 확인"
+   ],
+   "checklist": [],
+   "cautions": [
+    "3주가 지나도 출생 체중보다 가볍거나, 소변 기저귀가 확 줄면 소아과에 가요."
+   ],
+   "tags": [
+    "체중",
+    "성장급증",
+    "폭풍수유",
+    "신생아여드름"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 생후 첫 달 성장과 모습",
+     "url": "https://www.healthychildren.org/English/ages-stages/baby/Pages/First-Month-Physical-Appearance-and-Growth.aspx",
+     "date": "2026-04-03"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-21"
+  },
   {
    "id": "diaper-rash",
    "category": "bath",
