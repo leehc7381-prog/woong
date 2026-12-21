@@ -1006,6 +1006,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .mmon { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: baseline; border: 0; border-top: 1px solid var(--line); background: none; padding: 9px 2px; font: inherit; color: var(--ink); text-align: left; font-variant-numeric: tabular-nums; }
 .mmon small { color: var(--muted); font-size: .76rem; }
 #mForm .mamt { grid-column: 1 / -1; }
+#mForm .msign { grid-column: 1 / -1; margin: 0; }
+#mForm.back .mwin input { color: var(--c-clean); }
+.mnrow b.mneg, .mneg { color: var(--c-clean); }
 #mForm .mwin { display: flex; align-items: center; gap: 6px; }
 #mForm .mwin input { font-size: 1.4rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #mForm .mwin span { font-size: 1rem; color: var(--ink); font-weight: 700; }
@@ -3053,7 +3056,7 @@ async function saveGrowth() {
 function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); if (curView() === "money") renderMoney(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
 function bandFor(months) { let b = MILESTONES[0]; for (const x of MILESTONES) if (months >= x.m - 0.5) b = x; return b; }
 
-// ---------- 가계부 (family doc growth.money.{id} = { d: "YYYY-MM-DD", a: 원, c: 분류, t: "무엇", m: "메모" }) ----------
+// ---------- 가계부 (family doc growth.money.{id} = { d: "YYYY-MM-DD", a: 원 (돌려받은 돈은 마이너스), c: 분류, t: "무엇", m: "메모" }) ----------
 // growth 아래에 두어서 Firestore 규칙을 바꾸지 않아도 돼요. 한 건이 100바이트 남짓이라 몇 천 건도 괜찮아요.
 const MONEY_C = {
   diaper: ["기저귀·물티슈", "🧷", "--c-bath", /기저귀|물티슈|하기스|팸퍼스|보솜이|나비잠|밤부|팬티형|밴드형/],
@@ -3066,12 +3069,12 @@ const MONEY_C = {
   play: ["장난감·책", "🧸", "--c-sleep", /장난감|책|딸랑이|초점|놀이|사진|촬영|앨범|스튜디오|백일|돌잔치/],
   etc: ["기타", "📦", "--c-docs", null],
 };
-const wonFmt = n => `${Math.round(n).toLocaleString("ko-KR")}원`;
+const wonFmt = n => `${n < 0 ? "−" : ""}${Math.abs(Math.round(n)).toLocaleString("ko-KR")}원`;
 // 큰 금액은 "123만 4,500원"처럼 읽기 쉽게
-const wonBig = n => { n = Math.round(n); const man = Math.floor(n / 10000), r = n % 10000; return man ? `${man.toLocaleString("ko-KR")}만${r ? ` ${r.toLocaleString("ko-KR")}` : ""}원` : wonFmt(n); };
+const wonBig = n => { n = Math.round(n); if (n < 0) return "−" + wonBig(-n); const man = Math.floor(n / 10000), r = n % 10000; return man ? `${man.toLocaleString("ko-KR")}만${r ? ` ${r.toLocaleString("ko-KR")}` : ""}원` : wonFmt(n); };
 function readMoney(v) {
   if (!v || typeof v !== "object" || !ymdOk(v.d)) return null;
-  const a = Math.round(+v.a); if (!Number.isFinite(a) || a <= 0 || a > 1e9) return null;
+  const a = Math.round(+v.a); if (!Number.isFinite(a) || !a || Math.abs(a) > 1e9) return null;
   const e = { d: v.d, a, c: MONEY_C[v.c] ? v.c : "etc", t: str(v.t, 40) || "(이름 없음)" }; const m = str(v.m, 120); if (m) e.m = m;
   return e;
 }
@@ -3128,8 +3131,9 @@ function diaryCard(day) {
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 let moneyMode = "month", moneyFlash = "";
 function moneyBars(list) {
-  const by = {}; let tot = 0; for (const e of list) { by[e.c] = (by[e.c] || 0) + e.a; tot += e.a; }
-  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), max = rows[0]?.[1] || 1;
+  // 분류마다 돌려받은 돈을 뺀 값으로 그려요. 다 돌려받아 0원 이하인 분류는 막대에서 빠져요.
+  const by = {}; for (const e of list) by[e.c] = (by[e.c] || 0) + e.a;
+  const rows = Object.entries(by).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]), max = rows[0]?.[1] || 1, tot = rows.reduce((s, r) => s + r[1], 0) || 1;
   return el("div", { class: "mbars" }, rows.map(([c, a]) => el("div", { class: "mbar" },
     el("span", { class: "mbl", text: `${MONEY_C[c][1]} ${MONEY_C[c][0]}` }),
     el("span", { class: "mbt" }, el("i", { style: `width:${Math.max(3, a / max * 100)}%;background:var(${MONEY_C[c][2]})` })),
@@ -3137,17 +3141,18 @@ function moneyBars(list) {
 }
 function renderMoney() {
   const box = $("#moneyView"); if (!box) return;
-  const all = moneyAll(), total = all.reduce((s, e) => s + e.a, 0), sup = typeof supTotal === "function" ? supTotal() * 1e4 : 0;
+  const all = moneyAll(), total = all.reduce((s, e) => s + e.a, 0), back = all.reduce((s, e) => s + (e.a < 0 ? -e.a : 0), 0), sup = typeof supTotal === "function" ? supTotal() * 1e4 : 0;
   const now = ymOf(new Date()), months = new Map();
   for (const e of all) { const ym = e.d.slice(0, 7); const x = months.get(ym) || { n: 0, a: 0 }; x.n++; x.a += e.a; months.set(ym, x); }
   const oldest = all.length ? all[all.length - 1].d.slice(0, 7) : now, newest = all.length && all[0].d.slice(0, 7) > now ? all[0].d.slice(0, 7) : now;
   const head = el("section", { class: "gcard mhead" },
     el("div", { class: "gcard-h" }, el("h3", { text: "지한이에게 쓴 돈" }), el("small", { text: all.length ? `${all.length}건 · ${md(all[all.length - 1].d)}부터` : "" })),
     el("div", { class: "mtot" }, el("b", { text: wonBig(total) }),
+      back ? el("small", { text: `돌려받은 돈 ${wonBig(back)}을 뺀 금액이에요` }) : null,
       sup ? el("small", {}, `받은 지원금 ${wonBig(sup)} · 빼면 `, el("b", { text: wonBig(Math.max(0, total - sup)) })) : null),
     moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null,
     el("button", { type: "button", class: "btn", text: "＋ 쓴 돈 적기", onclick: () => moneySheet(null) }),
-    el("p", { class: "note", text: "홈 비서에게 \"기저귀 3만 5천원 샀어\"라고 하거나, 영수증·주문 내역 사진을 올리고 \"가계부에 넣어줘\"라고 해도 돼요." }));
+    el("p", { class: "note", text: "홈 비서에게 \"기저귀 3만 5천원 샀어\", \"젖병 환불 1만 2천원 받았어\"라고 하거나, 영수증·주문 내역 사진을 올리고 \"가계부에 넣어줘\"라고 해도 돼요." }));
   const seg = el("div", { class: "seg", role: "group", "aria-label": "보기" }, [["month", "달별"], ["all", "전체"]].map(([k, l]) =>
     el("button", { type: "button", "aria-pressed": String(moneyMode === k), text: l, onclick: () => { moneyMode = k; renderMoney(); } })));
   const body = el("section", { class: "gcard" }, seg);
@@ -3169,32 +3174,43 @@ function renderMoney() {
         el("div", { class: "mdh" }, el("span", { text: fmtDay(parseYmd(d)) }), el("small", { text: wonFmt(es.reduce((s, e) => s + e.a, 0)) })),
         es.map(e => el("button", { type: "button", class: "mnrow", "aria-label": `${e.t} ${wonFmt(e.a)} 고치기`, onclick: () => moneySheet(e.id) },
           el("span", { class: "mi", style: `background:color-mix(in srgb, var(${MONEY_C[e.c][2]}) 18%, var(--surface))`, text: MONEY_C[e.c][1] }),
-          el("span", { class: "mt" }, e.t, el("small", { text: [MONEY_C[e.c][0], e.m].filter(Boolean).join(" · ") })),
-          el("b", { text: wonFmt(e.a) })))))));
+          el("span", { class: "mt" }, e.t, el("small", { text: [e.a < 0 ? "돌려받음" : "", MONEY_C[e.c][0], e.m].filter(Boolean).join(" · ") })),
+          el("b", { class: e.a < 0 ? "mneg" : null, text: wonFmt(e.a) })))))));
     }
   }
   box.replaceChildren(head, body);
 }
 function moneySheet(id) {
   const old = id ? growth.money[id] : null;
+  let back = old ? old.a < 0 : false;
   let cat = old ? old.c : "", catPicked = !!old, delAsk = false;
   const f = el("form", { id: "mForm", class: "recform hsheet" });
   const dIn = el("input", { type: "date", id: "mfD", value: old ? old.d : ymd(new Date()), required: true, "aria-label": "날짜" });
   const dTx = el("span", {}), dSet = () => { const v = dIn.value, t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5)); dTx.textContent = ymdOk(v) ? `${v === t ? "오늘" : v === y ? "어제" : ""} ${v.slice(2, 4)}.${+v.slice(5, 7)}.${+v.slice(8)} ▾`.trim() : "날짜 ▾"; };
   dIn.addEventListener("change", dSet); dSet();
-  const aIn = el("input", { type: "text", inputmode: "numeric", id: "mfA", placeholder: "0", value: old ? old.a.toLocaleString("ko-KR") : "", required: true, autocomplete: "off", "aria-label": "금액 (원)" });
+  const aIn = el("input", { type: "text", inputmode: "numeric", id: "mfA", placeholder: "0", value: old ? Math.abs(old.a).toLocaleString("ko-KR") : "", required: true, autocomplete: "off", "aria-label": "금액 (원)" });
   const aHint = el("small", { class: "mwon" });
   const aShow = () => { const n = +aIn.value.replace(/[^\d]/g, "") || 0; aHint.textContent = n >= 1e4 ? wonBig(n) : ""; };
   aIn.addEventListener("input", () => { const n = aIn.value.replace(/[^\d]/g, "").slice(0, 9); aIn.value = n ? (+n).toLocaleString("ko-KR") : ""; aShow(); }); aShow();
   const bump = n => { const v = (+aIn.value.replace(/[^\d]/g, "") || 0) + n; aIn.value = v.toLocaleString("ko-KR"); aShow(); };
-  const tIn = el("input", { type: "text", id: "mfT", maxlength: "40", placeholder: "무엇을 샀나요 (예: 기저귀 신생아용)", value: old ? old.t : "", required: true, "aria-label": "무엇" });
+  const tIn = el("input", { type: "text", id: "mfT", maxlength: "40", placeholder: "", value: old ? old.t : "", required: true, "aria-label": "무엇" });
   const mIn = el("input", { type: "text", id: "mfM", maxlength: "120", placeholder: "메모 (어디서 · 몇 개, 선택)", value: old?.m || "", "aria-label": "메모" });
   const chips = el("div", { class: "chips" });
   const drawChips = () => chips.replaceChildren(...Object.entries(MONEY_C).map(([k, c]) => el("button", { type: "button", "aria-pressed": String(cat === k), onclick: () => { cat = k; catPicked = true; drawChips(); } }, `${c[1]} ${c[0]}`)));
   tIn.addEventListener("input", () => { if (!catPicked) { cat = moneyGuess(tIn.value); drawChips(); } });
   drawChips();
+  // 쓴 돈 / 돌려받은 돈 (돌려받은 돈은 a를 마이너스로 저장해서 합계에서 빠져요)
+  const sign = el("div", { class: "seg msign", role: "group", "aria-label": "쓴 돈인지 돌려받은 돈인지" });
+  const sBtn = el("button", { class: "btn", type: "submit" });
+  const drawSign = () => {
+    sign.replaceChildren(...[[false, "쓴 돈"], [true, "돌려받은 돈"]].map(([v, l]) => el("button", { type: "button", "aria-pressed": String(back === v), text: l, onclick: () => { back = v; drawSign(); } })));
+    tIn.placeholder = back ? "무엇을 돌려받았나요 (예: 젖병 반품 환불)" : "무엇을 샀나요 (예: 기저귀 신생아용)";
+    sBtn.textContent = old ? "고친 것 저장" : back ? "돌려받은 돈 저장" : "저장";
+    f.classList.toggle("back", back);
+  };
   const past = [...new Map(moneyAll().map(e => [e.t, e])).values()].slice(0, 6);
   const kids = [
+    sign,
     el("div", { class: "hfh" }, el("label", { class: "hdate" }, dTx, dIn)),
     el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, aIn, el("span", { text: "원" })), aHint),
     el("div", { class: "chips mbump" }, [[1e3, "+1천"], [1e4, "+1만"], [5e4, "+5만"], [1e5, "+10만"]].map(([n, l]) => el("button", { type: "button", text: l, onclick: () => bump(n) }))),
@@ -3203,24 +3219,24 @@ function moneySheet(id) {
       el("div", { class: "chips" }, past.map(e => el("button", { type: "button", text: e.t, onclick: () => { tIn.value = e.t; cat = e.c; catPicked = true; drawChips(); aIn.focus(); } })))) : null,
     el("div", { class: "pick", role: "group", "aria-label": "분류" }, "분류", chips),
     el("div", { style: "grid-column: 1 / -1" }, mIn),
-    el("button", { class: "btn", type: "submit", text: old ? "고친 것 저장" : "저장" }),
+    sBtn,
   ];
   const delBox = el("div", { class: "mdel" });
   const drawDel = () => delBox.replaceChildren(...(delAsk
     ? [el("span", { text: "이 기록을 지울까요?" }), el("button", { type: "button", class: "yes", text: "지우기", onclick: () => { closeSheet(); moneySave(id, null); } }), el("button", { type: "button", text: "취소", onclick: () => { delAsk = false; drawDel(); } })]
     : [el("button", { type: "button", text: "이 기록 지우기", onclick: () => { delAsk = true; drawDel(); } })]));
   if (old) { drawDel(); kids.push(delBox); }
-  f.replaceChildren(...kids.filter(Boolean));
+  f.replaceChildren(...kids.filter(Boolean)); drawSign();
   f.onsubmit = ev => {
     ev.preventDefault();
-    const e = readMoney({ d: dIn.value, a: +aIn.value.replace(/[^\d]/g, ""), c: cat || moneyGuess(tIn.value), t: tIn.value, m: mIn.value });
+    const e = readMoney({ d: dIn.value, a: (back ? -1 : 1) * +aIn.value.replace(/[^\d]/g, ""), c: cat || moneyGuess(tIn.value), t: tIn.value, m: mIn.value });
     if (!e) { aIn.focus(); return; }
     closeSheet();
-    moneyFlash = `${e.t} ${wonFmt(e.a)} ${old ? "고쳤어요" : "적었어요"}.`; monSel.money = e.d.slice(0, 7); moneyMode = "month";
+    moneyFlash = `${e.t} ${wonFmt(e.a)} ${old ? "고쳤어요" : e.a < 0 ? "돌려받은 돈으로 적었어요" : "적었어요"}.`; monSel.money = e.d.slice(0, 7); moneyMode = "month";
     moneySave(id || newMoneyId(), e);
     setTimeout(() => { moneyFlash = ""; if (curView() === "money") renderMoney(); }, 4000);
   };
-  openSheet(old ? "쓴 돈 고치기" : "쓴 돈 적기", f);
+  openSheet(old ? (back ? "돌려받은 돈 고치기" : "쓴 돈 고치기") : back ? "돌려받은 돈 적기" : "쓴 돈 적기", f);
   if (!old) setTimeout(() => aIn.focus(), 50);
 }
 
@@ -5695,8 +5711,9 @@ function localCommand(s) {
   // 가계부: "기저귀 3만 5천원 샀어", "젖병 12,000원 가계부에 적어줘" (물음이면 Gemini가 가계부 자료를 보고 답해요)
   const won = s.match(/\d[\d,.]*\s*(?:만\s*(?:\d+\s*천\s*)?(?:\d+\s*)?|천\s*)?원/);
   if (won && !/\?|얼마|몇|언제|어디/.test(s)) {
-    const a = parseWon(won[0]), t = str(s.replace(won[0], " ").replace(/(을|를|은|는)?\s*(샀어요?|샀음|샀다|샀네|사왔\S*|구매\S*|결제\S*|주문\S*|썼어요?|씀|지출\S*|가계부\S*|적어\S*|넣어\S*|기록\S*|짜리|어치|주고|에\s*$)/g, " ").replace(/\s+/g, " "), 40);
-    if (a > 0 && t && !/^(을|를|에|로)$/.test(t)) return { reply: `가계부에 적었어요. 분류는 ${MONEY_C[moneyGuess(t)][0]}예요. 가계부 탭에서 고칠 수 있어요.`, actions: [{ type: "money", a, t, c: moneyGuess(t), date: today }] };
+    const back = /환불|돌려\s*받|돌려\s*줬|반품|캐시\s*백|페이백|환급|취소\s*(했|됐|돼|금)|입금\s*(됐|돼|받)/.test(s);
+    const a = parseWon(won[0]) * (back ? -1 : 1), t = str(s.replace(won[0], " ").replace(/(을|를|은|는)?\s*(돌려\s*받았\S*|받았어요?|받았음|들어왔\S*|샀어요?|샀음|샀다|샀네|사왔\S*|구매\S*|결제\S*|주문\S*|썼어요?|씀|지출\S*|가계부\S*|적어\S*|넣어\S*|기록\S*|짜리|어치|주고|에\s*$)/g, " ").replace(/\s+/g, " "), 40);
+    if (a && t && !/^(을|를|에|로)$/.test(t)) return { reply: `가계부에 ${a < 0 ? "돌려받은 돈으로 " : ""}적었어요. 분류는 ${MONEY_C[moneyGuess(t)][0]}예요. 가계부 탭에서 고칠 수 있어요.`, actions: [{ type: "money", a, t, c: moneyGuess(t), date: today }] };
   }
   const clock = parseClock(s), t = clock ? clock.t : hm(now), rest = clock ? s.replace(clock.raw, " ") : s;
   if (clock && t > hm(now)) return null;
@@ -5778,7 +5795,7 @@ function botPrompt(text) {
   today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
   "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
   목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
-- 가계부(지한이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자,"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
+- 가계부(지한이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자 (환불·반품·캐시백 등 돌려받은 돈은 마이너스, 예: -12000),"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
   분류: ${Object.entries(MONEY_C).map(([k, c]) => `${k}=${c[0]}`).join(", ")}. "3만 5천원"은 35000. 영수증·주문 내역 사진이면 아기·출산 관련 물건만 한 줄에 하나씩, 날짜는 영수증 날짜, 할인 뒤 실제로 낸 돈.
 - 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
@@ -5844,7 +5861,7 @@ function execActions(acts, said) {
       const e = readMoney({ d: ymdOk(a.date) && a.date <= ymd(new Date()) ? a.date : ymd(today0()), a: a.a, c: MONEY_C[a.c] ? a.c : moneyGuess(a.t), t: a.t, m: a.m });
       if (!e) continue;
       const id = newMoneyId() + done.length; moneySave(id, e); undos.push(() => moneySave(id, null));
-      done.push(`가계부: ${e.d === ymd(today0()) ? "" : md(e.d) + " "}${e.t} ${wonFmt(e.a)}`);
+      done.push(`가계부: ${e.d === ymd(today0()) ? "" : md(e.d) + " "}${e.t} ${wonFmt(e.a)}${e.a < 0 ? " (돌려받음)" : ""}`);
     } else if (a?.type === "event_del" && events[a.id]) {
       const id = a.id, old = { ...events[id] }; delete old.g; delete old.gs;
       evDelete(id); undos.push(() => evSave(id, old, false));
