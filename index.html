@@ -1008,8 +1008,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 #mForm .mamt { grid-column: 1 / -1; }
 #mForm .msign { grid-column: 1 / -1; margin: 0; }
 #mForm.back .mwin input { color: var(--c-clean); }
-.mbtns { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.mbtns .mback { white-space: nowrap; }
 .mnrow b.mneg, .mneg { color: var(--c-clean); }
 #mForm .mwin { display: flex; align-items: center; gap: 6px; }
 #mForm .mwin input { font-size: 1.4rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
@@ -3153,9 +3151,7 @@ function renderMoney() {
       back ? el("small", { text: `돌려받은 돈 ${wonBig(back)}을 뺀 금액이에요` }) : null,
       sup ? el("small", {}, `받은 지원금 ${wonBig(sup)} · 빼면 `, el("b", { text: wonBig(Math.max(0, total - sup)) })) : null),
     moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null,
-    el("div", { class: "mbtns" },
-      el("button", { type: "button", class: "btn", text: "＋ 쓴 돈 적기", onclick: () => moneySheet(null) }),
-      el("button", { type: "button", class: "btn ghost mback", text: "－ 돌려받은 돈", onclick: () => moneySheet(null, true) })),
+    el("button", { type: "button", class: "btn", text: "＋ 쓴 돈 적기", onclick: () => moneySheet(null) }),
     el("p", { class: "note", text: "홈 비서에게 \"기저귀 3만 5천원 샀어\", \"젖병 환불 1만 2천원 받았어\"라고 하거나, 영수증·주문 내역 사진을 올리고 \"가계부에 넣어줘\"라고 해도 돼요." }));
   const seg = el("div", { class: "seg", role: "group", "aria-label": "보기" }, [["month", "달별"], ["all", "전체"]].map(([k, l]) =>
     el("button", { type: "button", "aria-pressed": String(moneyMode === k), text: l, onclick: () => { moneyMode = k; renderMoney(); } })));
@@ -3184,9 +3180,9 @@ function renderMoney() {
   }
   box.replaceChildren(head, body);
 }
-function moneySheet(id, back0 = false) {
+function moneySheet(id) {
   const old = id ? growth.money[id] : null;
-  let back = old ? old.a < 0 : back0;
+  let back = old ? old.a < 0 : false;
   let cat = old ? old.c : "", catPicked = !!old, delAsk = false;
   const f = el("form", { id: "mForm", class: "recform hsheet" });
   const dIn = el("input", { type: "date", id: "mfD", value: old ? old.d : ymd(new Date()), required: true, "aria-label": "날짜" });
