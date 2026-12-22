@@ -482,6 +482,7 @@ body { overflow-x: clip; }
 .vxtbl td.cur { background: var(--accent-soft); }
 .vxtbl .c { border: 1px solid var(--muted); color: var(--ink); background: var(--surface); white-space: nowrap; letter-spacing: -.06em; }
 .vxtbl .c.opt { border-style: dashed; }
+.vxtbl .c.tight { font-size: .58rem; letter-spacing: -.02em; }
 .vxtbl .c.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .vxtbl .c.now { background: var(--yolk); border-color: var(--yolk); color: #1D2925; }
 .vxtbl .c.now.opt { border-color: var(--ink); }
@@ -4454,7 +4455,7 @@ const VT_COLS = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 48, 60, 72, 132];
 const VT_HEAD = ["0", "1", "2", "4", "6", "9", "12", "15", "18", "24", "30", "3", "4", "5", "6", "11~"];
 // 앱이 날짜를 챙기지 않는 먼 뒤의 접종. 표에만 보여요. [첫 칸, 끝 칸, 글자]
 const VT_LATER = {
-  flu: [[6, 15, "매년 가을"]], dtap: [[15, 15, "6"]], je: [[15, 15, "5"]], hpv: [[15, 15, "2회"]],
+  flu: [[6, 15, "매년 가을"]], dtap: [[15, 15, "6"]], je: [[15, 15, "5"]], hpv: [[15, 15, "1·2"]],
 };
 const VT_LATER_NOTE = {
   flu: "첫해에 두 번 맞은 뒤에는 만 13세까지 해마다 가을에 한 번씩 무료로 맞아요.",
@@ -4499,7 +4500,7 @@ function renderVaxTable() {
       const c = r.cells.find(c => c.c0 === i);
       if (!c) { tds.push(el("td", { class: i === cur ? "cur" : "" })); continue; }
       const wide = c.c1 > c.c0, tx = c.s === "done" ? "✓" : c.s === "skip" ? "–" : c.tx || (wide ? c.one || `${c.n}차` : String(c.n));
-      tds.push(el("td", { class: `c ${c.s}${c.opt ? " opt" : ""}`, colspan: String(c.c1 - c.c0 + 1), title: `${c.nm} · ${ST[c.s]}`, "aria-label": `${c.nm} ${ST[c.s]}`, text: tx }));
+      tds.push(el("td", { class: `c ${c.s}${c.opt ? " opt" : ""}${!wide && tx.length > 2 ? " tight" : ""}`, colspan: String(c.c1 - c.c0 + 1), title: `${c.nm} · ${ST[c.s]}`, "aria-label": `${c.nm} ${ST[c.s]}`, text: tx }));
       i = c.c1;
     }
     return el("tr", { "data-row": r.id, onclick: () => vtSheet(r) }, el("th", { scope: "row" }, el("button", { type: "button", text: r.nm })), ...tds);
