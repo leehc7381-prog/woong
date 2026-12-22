@@ -175,7 +175,7 @@ globalThis.WOONG = (() => {
   const SHORT_W = /분유|수유|모유|유축|맘마|젖|직접|소변|쉬야|오줌|쉬|대변|응가|똥|기저귀|체온|열|나요|나|양쪽|양측|왼쪽|오른쪽|왼|오른|오늘|지금|방금|또|한\s*번|번|회|밀리|미리|리터|씨씨|ml|cc|도|℃|°|분|동안|이랑|하고|랑|와|과|에|은|는|이|가|을|를|요|야|쯤|정도|총/gi;
   const sayShort = s => /[가-힣]/.test(s) && !s.replace(SHORT_W, "").replace(/[\d\s.,·+/~!:]/g, "");
 
-  // ---------- 가족 구글 캘린더 '지한이' (앱과 서버 동기화 작업 scripts/gcal-sync.mjs 가 같이 써요) ----------
+  // ---------- 가족 구글 캘린더 '지한이' (앱과 구글 앱스 스크립트 apps-script/Code.gs 가 같이 써요. 고치면 node scripts/build-apps-script.mjs) ----------
   // 구글 일정 id 는 0-9 a-v 만 돼요. 앱 일정 id → "a0" + UTF-8 16진수. 구글에서 먼저 만든 일정은 앱 id 가 "gg" + 구글 id.
   const GAPP_URL = "https://leehc7381-prog.github.io/woong/";
   const GC_FOOT = "지한이 육아노트에서 넣은 일정이에요.";
