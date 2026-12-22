@@ -1,6 +1,7 @@
 // 앱 시험: node scripts/test-app.mjs (PR 마다 .github/workflows/test.yml 이 돌려요)
 // 진짜 index.html 을 크롬으로 열고 시계를 정해진 시각에 맞춘 뒤, 비서에게 말하고 저장된 기록을 봐요.
-// 가족 저장소와 제미나이에는 연결하지 않아요 (제미나이 요청은 가로채서 내용만 봐요).
+// 진짜 가족 저장소·제미나이·구글 캘린더에는 연결하지 않아요. 제미나이와 구글은 흉내 낸 답을 주고, 두 폰 시험은 Firestore 에뮬레이터로 해요
+// (FIRESTORE_EMULATOR_HOST 가 있을 때만. 여는 법은 scripts/test-rules.mjs 위쪽).
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,25 +23,61 @@ const exe = process.env.CHROME || (existsSync("/opt/pw-browsers/chromium") ? "/o
 const browser = await chromium.launch(exe ? { executablePath: exe } : { channel: "chrome" });
 
 // now = 한국 시각, birth = 생일, ls = 휴대폰에 미리 있던 값, gemini = 제미나이 답을 만드는 함수(요청 글 → 답 객체)
-async function open(now, { birth = "2026-12-15", ls = {}, gemini } = {}) {
+// fam = 가족 문서를 쓸 때의 에뮬레이터 프로젝트 이름, cal = 구글 캘린더 흉내(newCal)
+const EMU = process.env.FIRESTORE_EMULATOR_HOST || "", CODE = "yw-aaaa-bbbb-cccc", CAL_ID = "testcal@group.calendar.google.com";
+const enc = v => typeof v === "string" ? { stringValue: v } : typeof v === "number" ? { integerValue: String(v) } : typeof v === "boolean" ? { booleanValue: v } : { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
+const dec = v => "mapValue" in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : "integerValue" in v ? +v.integerValue : v.stringValue ?? v.booleanValue ?? v.doubleValue;
+const famUrl = p => `http://${EMU}/v1/projects/${p}/databases/(default)/documents/families/${CODE}`, OWN = { Authorization: "Bearer owner", "Content-Type": "application/json" };
+// 지난 시험에서 남은 것을 비우고 가족 문서를 새로 둬요.
+const famPut = async (p, d) => { await fetch(`http://${EMU}/emulator/v1/projects/${p}/databases/(default)/documents`, { method: "DELETE" }); assert.equal((await fetch(famUrl(p), { method: "PATCH", headers: OWN, body: JSON.stringify({ fields: enc(d).mapValue.fields }) })).status, 200); };
+const famGet = async p => dec({ mapValue: { fields: (await (await fetch(famUrl(p), { headers: OWN })).json()).fields } });
+// 구글 캘린더 흉내: 고친 순서(seq)를 동기화 토큰으로 써요. 지운 일정은 cancelled 로 남아요.
+function newCal() {
+  const evs = {}; let seq = 0;
+  const put = (id, e) => { evs[id] = { ...e, id, seq: ++seq }; return evs[id]; };
+  return { evs, put, del: id => put(id, { status: "cancelled" }), live: () => Object.values(evs).filter(e => e.status !== "cancelled"),
+    handle(method, url, body) {
+      const id = url.pathname.split("/events")[1]?.slice(1) || "", st = +url.searchParams.get("syncToken") || 0;
+      if (method === "GET") return [200, { summary: "지한이", items: Object.values(evs).filter(e => e.seq > st && (st || e.status !== "cancelled")), nextSyncToken: String(seq || 1) }];
+      if (method === "POST") return evs[body.id] ? [409, {}] : [200, put(body.id, body)];
+      if (!evs[id]) return [404, {}];
+      if (method === "DELETE") { put(id, { status: "cancelled" }); return [204]; }
+      return [200, put(id, body)];
+    } };
+}
+async function open(now, { birth = "2026-12-15", ls = {}, gemini, fam = "", cal = null } = {}) {
   const ctx = await browser.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR", serviceWorkers: "block", viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage(), sent = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route(u => !u.href.startsWith(URL0), route => {
     const u = route.request().url();
+    if (fam && u.startsWith(`http://${EMU}`)) return route.continue();
+    if (fam && /identitytoolkit|securetoken/.test(u)) {
+      const b = o => Buffer.from(JSON.stringify(o)).toString("base64url"), idToken = `${b({ alg: "none" })}.${b({ sub: "u1", user_id: "u1", aud: fam, iss: "https://securetoken.google.com/" + fam, iat: 1, exp: 9999999999, firebase: { sign_in_provider: "anonymous", identities: {} } })}.`;
+      return route.fulfill({ json: /lookup/.test(u) ? { users: [{ localId: "u1" }] } : { idToken, refreshToken: "r", expiresIn: "3600", localId: "u1", id_token: idToken, refresh_token: "r", expires_in: "3600", user_id: "u1" } });
+    }
+    if (cal && u.startsWith("https://www.googleapis.com/calendar/")) {
+      const [status, json] = cal.handle(route.request().method(), new URL(u), route.request().postDataJSON());
+      return status === 204 ? route.fulfill({ status, headers: { "access-control-allow-origin": "*" } }) : route.fulfill({ status, json, headers: { "access-control-allow-origin": "*" } });
+    }
     if (!/generativelanguage/.test(u) || !gemini) return route.abort();
     if (route.request().method() === "GET") return route.fulfill({ json: { models: [{ name: "models/gemini-9-flash", supportedGenerationMethods: ["generateContent"] }] } });
     const body = route.request().postData() || ""; sent.push(body);
     return route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(gemini(body)) }] } }] } });
   });
+  if (fam) await page.route("**/firebase-config.js", route => route.fulfill({ contentType: "text/javascript", body: `window.FIREBASE_CONFIG = { apiKey: "x", projectId: "${fam}" };
+    { const f = firebase.initializeApp; firebase.initializeApp = c => { const a = f.call(firebase, c); firebase.firestore().useEmulator("${EMU.split(":")[0]}", ${EMU.split(":")[1]}); return a; }; }` }));
+  if (cal) await page.addInitScript(() => { window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, initTokenClient: o => ({ requestAccessToken: () => o.callback({ access_token: "t", expires_in: 3600, scope: "https://www.googleapis.com/auth/calendar.events" }) }) } } }; });
   await page.clock.install({ time: new Date(now + ":00+09:00") });
-  await page.addInitScript(o => { for (const [k, v] of Object.entries(o)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { "yw.birth": birth, ...(gemini ? { "yw.geminiKey": "test-key" } : {}), ...ls });
+  await page.addInitScript(o => { for (const [k, v] of Object.entries(o)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { ...(fam ? { "yw.family": CODE } : { "yw.birth": birth }), ...(gemini ? { "yw.geminiKey": "test-key" } : {}), ...ls });
   await page.goto(URL0); await page.waitForSelector("#botIn");
   const recs = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("yw.care") || "{}")).flatMap(([d, day]) => Object.values(day).map(e => ({ d: d.slice(1), ...e }))).sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+  // 화면에 "null" 같은 글자가 새어 나오지 않았는지
+  const stray = () => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (/^(null|undefined|NaN|\[object Object\])$/.test(w.currentNode.data.trim()) && w.currentNode.parentElement.tagName !== "SCRIPT") l.push(w.currentNode.parentElement.outerHTML.slice(0, 120)); return l; });
   const last = () => page.locator("#botMsgs .am").last().innerText();
   const say = async t => { await page.fill("#botIn", t); await page.click("#botBtn"); await page.waitForFunction(() => !document.querySelector("#botMsgs .working")); return last(); };
   const tap = async t => { await page.locator("#botMsgs .asks button", { hasText: t }).last().click(); return last(); };
-  return { page, ctx, sent, errors, recs, last, say, tap, close: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
+  return { page, ctx, sent, errors, recs, last, say, tap, stray, close: async () => { assert.deepEqual(errors, []); assert.deepEqual(await stray(), []); await ctx.close(); } };
 }
 let n = 0, bad = 0;
 const only = process.argv[2];
@@ -122,6 +159,147 @@ await t("4. '해열제'뿐이면 어떤 약인지 묻고, 3개월 전 아기는 
   await b.close();
   const c = await open("2026-12-22T14:30", { birth: OLD }); await c.say("해열제 먹였어"); assert.match(await c.tap("아세트아미노펜"), /18:30 이후/); await c.close();
 });
+
+await t("5. 일정 질문에는 일정만 보내고, 이름·도시·생일은 안 보내요", async () => {
+  const ls = { "yw.care": JSON.stringify({ d20261222: { e1: { k: "temp", t: "10:00", v: 38.4 }, e2: { k: "med", t: "10:10", nm: "해열제 (아세트아미노펜)", ds: "3ml" }, e3: { k: "feed", t: "09:00", ft: "formula", ml: 77 } } }),
+    "yw.growth": JSON.stringify({ money: { xaaaa1: { d: "2026-12-20", a: 34567, c: "diaper", t: "하기스" } } }),
+    "yw.events": JSON.stringify({ events: { e9: { d: "2026-12-23", t: "15:00", title: "지한이 사진 찍기", who: "all" } } }) };
+  const a = await open("2026-12-22T14:30", { ls, gemini: () => ({ reply: "답이에요.", actions: [] }) }), body = i => JSON.parse(a.sent[i]).contents[0].parts.map(p => p.text || "").join("\n");
+  await a.say("해열제 언제 먹였지?");
+  assert.match(body(0), /38\.4/); assert.match(body(0), /아세트아미노펜\) 3ml/); assert.doesNotMatch(body(0), /하기스|34,567|77ml|사진 찍기/);
+  await a.page.clock.runFor(5000); await a.say("내일 우리 뭐 하기로 했더라? 일정 뭐야");
+  assert.match(body(1), /아기 사진 찍기/); assert.doesNotMatch(body(1), /체온|투약|해열제|약 이름|가계부|하기스|38\.4|77ml|주간→야간/);
+  await a.page.clock.runFor(5000); await a.say("이번 달 돈 얼마 썼어?");
+  assert.match(body(2), /하기스/); assert.doesNotMatch(body(2), /38\.4|3ml"|사진 찍기/);
+  for (const i of [0, 1, 2]) assert.doesNotMatch(body(i), /지한|영웅|광주|2026-12-15/);
+  assert.match(body(1), /생후 8일/);
+  await a.close();
+});
+await t("8. 구글에서 지운 일정: 휴지통 → 되돌리면 앱과 구글 둘 다 (한 폰)", async () => {
+  const cal = newCal(), ls = { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events: { e1: { d: "2026-12-25", t: "15:00", title: "소아과", who: "baby", m: "수첩 챙기기" } } }) };
+  const a = await open("2026-12-22T14:30", { ls, cal }), p = a.page;
+  await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && /에 확인/.test(document.querySelector("#gcalPull").textContent));
+  assert.equal(cal.live().length, 1); const gid = cal.live()[0].id;
+  cal.del(gid); await p.click("#tabCal"); await p.click("#gcalPull button");
+  await p.waitForSelector("#trashBar:not([hidden])"); assert.match(await p.innerText("#trashBar"), /구글에서 지운 일정 1개/);
+  const evs = () => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")).events);
+  assert.equal(Object.keys(await evs()).length, 0);
+  await p.click("#trashBar button:has-text('되돌리기')"); assert.deepEqual(await a.stray(), []); await p.click(".trashbox button:has-text('되돌리기')");
+  await p.waitForFunction(() => { const e = Object.values(JSON.parse(localStorage.getItem("yw.events")).events)[0]; return e?.g && !e.gs; });
+  assert.equal(Object.values(await evs())[0].m, "수첩 챙기기"); assert.equal(cal.live().length, 1); assert.equal(cal.live()[0].summary, "소아과");
+  await p.click("#sheet .x"); await p.click("#gcalPull button"); await p.clock.runFor(1000);
+  assert.equal(Object.keys(await evs()).length, 1); assert.ok(await p.isHidden("#trashBar")); await a.close();
+});
+await t("8. 한꺼번에 6개가 지워지면 먼저 물어봐요", async () => {
+  const cal = newCal(), events = Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => ["e" + i, { d: "2026-12-2" + i, t: "", title: "일정" + i, who: "all" }]));
+  const a = await open("2026-12-22T14:30", { ls: { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events }) }, cal }), p = a.page;
+  await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && /에 확인/.test(document.querySelector("#gcalPull").textContent)); assert.equal(cal.live().length, 6);
+  cal.live().forEach(e => cal.del(e.id)); await p.click("#tabCal"); await p.click("#gcalPull button");
+  await p.waitForSelector("#trashBar:not([hidden])"); assert.match(await p.innerText("#trashBar"), /6개가 한꺼번에/);
+  const n6 = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("yw.events")).events).length); assert.equal(await n6(), 6);
+  await p.click("#trashBar button:has-text('그대로 두기')"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && document.querySelector("#trashBar").hidden);
+  assert.equal(await n6(), 6); assert.equal(cal.live().length, 6); await a.close();
+});
+await t("9. 일기: 바깥을 눌러도 쓰던 글이 남아요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page;
+  await p.click("#tabGrow"); await p.click("button.diary"); await p.fill("#diaryT", "오늘 처음 웃었다"); await p.click("#scrim", { position: { x: 10, y: 10 } });
+  assert.match(await p.innerText("button.diary"), /오늘 처음 웃었다[\s\S]*저장 안 됨/);
+  await p.reload(); await p.click("#tabGrow"); await p.click("button.diary"); assert.equal(await p.inputValue("#diaryT"), "오늘 처음 웃었다");
+  await p.click(".diaryform button[type=submit]"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("yw.growth")).diary.d20261222.t), "오늘 처음 웃었다"); assert.doesNotMatch(await p.innerText("button.diary"), /저장 안 됨/); await a.close();
+});
+const backup = o => ({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "yeongwoong-notes", version: 3, exportedAt: "2026-12-21T03:00:00.000Z", tips: [], categories: [], ...o })) });
+await t("10. 백업: 기본은 없는 것만, 일기·가계부도 들어와요 (한 폰)", async () => {
+  const ls = { "yw.care": JSON.stringify({ d20261221: { e1: { k: "feed", t: "09:00", ft: "formula", ml: 100 } } }), "yw.growth": JSON.stringify({ diary: { d20261221: { t: "고친 일기", at: 2 } } }) };
+  const file = backup({ care: { d20261221: { e1: { k: "feed", t: "09:00", ft: "formula", ml: 60 }, e2: { k: "pee", t: "10:00" } } }, events: { ev1: { d: "2026-12-25", t: "10:00", title: "백업 일정", who: "all", g: "a0abcdef" } },
+    growth: { diary: { d20261221: { t: "옛 일기", at: 1 }, d20261220: { t: "그제 일기", at: 1 } }, money: { xaaaa1: { d: "2026-12-20", a: 1000, c: "etc", t: "젖병" } }, meds: { maaaa: { nm: "유산균", ds: "1포" } }, sup: { b06: "y" } }, vax: {} });
+  const a = await open("2026-12-22T14:30", { ls: { ...ls, "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }) } }), p = a.page;
+  await p.click("#setBtn"); await p.setInputFiles("#importIn", file); await p.waitForSelector("#impBox");
+  assert.deepEqual(await a.stray(), []);
+  assert.match(await p.innerText("#impBox"), /새로 들어올 것 6개, 지금과 다른 것 2개/); assert.equal((await a.recs()).length, 1);   // 누르기 전에는 그대로
+  await p.click("#impBox button:has-text('6개 불러오기')"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
+  const g = await p.evaluate(() => [JSON.parse(localStorage.getItem("yw.growth")), JSON.parse(localStorage.getItem("yw.events"))]);
+  assert.equal((await a.recs()).find(e => e.k === "feed").ml, 100); assert.equal((await a.recs()).length, 2);
+  assert.equal(g[0].diary.d20261221.t, "고친 일기"); assert.equal(g[0].diary.d20261220.t, "그제 일기"); assert.equal(g[0].money.xaaaa1.a, 1000); assert.ok(g[0].meds.maaaa); assert.equal(g[0].sup.b06, "y");
+  assert.equal(g[1].events.ev1.gs, 1); assert.equal(g[1].events.ev1.g, undefined);
+  await p.setInputFiles("#importIn", file); await p.waitForSelector("#impBox"); await p.click("#impBox label:has-text('덮어쓰기')"); assert.match(await p.innerText("#impBox"), /되돌릴 수 없으니/);
+  await p.click("#impBox button:has-text('2개 불러오기')"); await p.waitForFunction(() => document.querySelector("#sheet").hidden); assert.equal((await a.recs()).find(e => e.k === "feed").ml, 60); await a.close();
+});
+await t("11. 생일이 40일 전이어도 첫만남이용권은 '기한 지남'이 아니에요 + 금액·빠른 질문", async () => {
+  const a = await open("2026-12-22T14:30", { birth: "2026-11-12", ls: { "yw.growth": JSON.stringify({ supDone: { b06: "2026-12-20" }, sup: { b06: "y", r21: "y" } }) } }), p = a.page;
+  await p.evaluate(() => { location.hash = "#tips"; }); await p.click("#stages button:has-text('전체 시기')"); await p.click(".sp-entry"); await p.waitForSelector(".sp-card");
+  await p.click(".sp-tabs button:has-text('출산')"); const card = p.locator(".sp-card[data-id=b06]"); await card.locator("summary .nm").click();
+  await card.locator(".sp-amt").fill("2000000"); assert.match(await card.innerText(), /= 200만원/); await card.locator(".sp-amtrow button").click();
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("yw.growth")).supAmt.b06), 200);
+  await card.locator(".sp-ck").click(); assert.match(await card.innerText(), /아직 신청할 수 있어요 \(늦으면 일부 못 받을 수 있어요\)/); assert.doesNotMatch(await card.innerText(), /지남|마감/);
+  assert.match(await p.innerText(".sp-card[data-id=b05]"), /기한 12\/11 지남/);
+  await p.click(".sp-tabs button:has-text('빠른 질문')"); assert.equal(await p.locator(".sp-q [aria-pressed=true]").count(), 0);
+  await p.click(".sp-q button:has-text('둘째')"); await p.click("#spBox button:has-text('골라 주기')");
+  const sup = await p.evaluate(() => JSON.parse(localStorage.getItem("yw.growth")).sup); assert.equal(sup.m01, "y"); assert.equal(sup.b08, undefined); assert.equal(sup.r06, undefined); assert.equal(sup.b04, undefined);
+  await a.close();
+});
+await t("11. '홈에 있음 · 빼기'는 거기서 넣은 할 일만, 되돌리기도 돼요 / 생일을 바꿔도 고친 할 일은 그대로", async () => {
+  const x = "첫만남이용권·광주 출산축하금 신청 (출생신고 때 같이)", todo = { taaa: { x: x + " (1/13까지 하면 좋아요)", d: "2027-01-13", at: 1, m: "직접 적은 것" }, tbbb: { x: "부모급여는 내가 할게", d: "2027-02-12", at: 2, sp: "r21" }, tccc: { x: "아동수당 신청 (출생신고 때 같이) (2/12까지 하면 좋아요)", d: "2027-02-12", at: 3, sp: "r19", m: "메모" } };
+  const a = await open("2026-12-22T14:30", { ls: { "yw.events": JSON.stringify({ todo }) } }), p = a.page, td = () => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")).todo);
+  await p.evaluate(() => { location.hash = "#tips"; }); await p.click(".sp-entry"); await p.click(".sp-tabs button:has-text('출산')");
+  const card = p.locator(".sp-card[data-id=b06]"); await card.locator("summary .nm").click(); await card.locator(".sp-todo button").click();
+  assert.equal(Object.values(await td()).filter(v => v.x.startsWith(x)).length, 2); assert.match(await card.innerText(), /홈에 있음/);
+  await card.locator(".sp-todo button").click(); assert.equal((await td()).taaa.m, "직접 적은 것"); assert.match(await card.innerText(), /되돌리기/);
+  await card.locator(".sp-todo button").click(); assert.match(await card.innerText(), /홈에 있음/);
+  await p.click("#sheet .x"); await p.click("#setBtn"); await p.fill("#bdayIn", "2026-12-20"); await p.click(".blk:has(#bdayIn) button");
+  await p.waitForFunction(() => /2\/17/.test(JSON.parse(localStorage.getItem("yw.events")).todo.tccc.x));
+  const n2 = await td(); assert.equal(n2.tbbb.x, "부모급여는 내가 할게"); assert.equal(n2.tbbb.d, "2027-02-12"); assert.equal(n2.tccc.d, "2027-02-17"); assert.equal(n2.tccc.m, "메모"); await a.close();
+});
+
+if (EMU) {
+  const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
+  const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
+  const until = async (f, what) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error("안 됨: " + what); };
+  await t("두 폰: 같은 날 일기를 차례로 저장하면 두 글이 모두 남아요", async () => {
+    await famPut("t-diary", base); const [a, b] = await two("t-diary");
+    for (const x of [a, b]) { await x.page.click("#tabGrow"); await x.page.click("button.diary"); }
+    await a.page.fill("#diaryT", "아빠: 처음 웃었다"); await b.page.fill("#diaryT", "엄마: 밤에 잘 잤다");
+    await a.page.click(".diaryform button[type=submit]"); await a.page.waitForFunction(() => document.querySelector("#sheet").hidden);
+    await b.page.click(".diaryform button[type=submit]"); await b.page.waitForSelector("#diaryBoth .warnbox");
+    assert.match(await b.page.innerText("#diaryBoth"), /그 사이 가족이 일기를 고쳤어요[\s\S]*처음 웃었다[\s\S]*잘 잤다/);
+    assert.equal((await famGet("t-diary")).growth.diary.d20261222.t, "아빠: 처음 웃었다");
+    await b.page.click("#diaryBoth button:has-text('합치기')"); await b.page.waitForFunction(() => document.querySelector("#sheet").hidden);
+    assert.equal((await famGet("t-diary")).growth.diary.d20261222.t, "아빠: 처음 웃었다\n\n엄마: 밤에 잘 잤다"); await a.close(); await b.close();
+  });
+  await t("두 폰: 구글에서 지운 일정이 둘 다 보이고, 한 폰에서 되돌리면 앱·구글 모두 살아나요", async () => {
+    const cal = newCal(); await famPut("t-cal", { ...base, events: { ...base.events, e1: { d: "2026-12-25", t: "15:00", title: "소아과", who: "baby", m: "수첩" } } });
+    const [a, b] = await two("t-cal", { cal });
+    await a.page.click("#gcalBar button"); await until(async () => { const e = (await famGet("t-cal")).events.e1; return e.g && !e.gs; }, "구글에 넣기"); await a.page.waitForFunction(() => /에 확인/.test(document.querySelector("#gcalPull").textContent));
+    cal.del(cal.live()[0].id); await a.page.click("#tabCal"); await a.page.click("#gcalPull button");
+    for (const x of [a, b]) { await x.page.waitForSelector("#trashBar:not([hidden])"); assert.match(await x.page.innerText("#trashBar"), /구글에서 지운 일정 1개/); }
+    await b.page.click("#trashBar button:has-text('되돌리기')"); await b.page.click(".trashbox button:has-text('되돌리기')");
+    const mine = async () => Object.entries((await famGet("t-cal")).events).filter(([, e]) => e?.title);
+    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].g && !l[0][1].gs; }, "되돌리기");
+    assert.equal((await mine())[0][1].m, "수첩"); assert.equal(cal.live().length, 1); assert.equal(Object.keys((await famGet("t-cal")).events.trash || {}).length, 0);
+    await a.page.click("#gcalPull button"); await a.page.clock.runFor(1500); assert.equal((await mine()).length, 1); await a.close(); await b.close();
+  });
+  await t("두 폰: 어제 백업을 불러와도 오늘 고친 기록이 그대로예요", async () => {
+    await famPut("t-imp", { ...base, growth: { diary: { d20261221: { t: "고친 일기", at: 2 } } }, events: { ...base.events, e1: { d: "2026-12-26", title: "고친 일정", who: "all", g: "a06531" } } });
+    const a = await open("2026-12-22T14:30", { fam: "t-imp" }), p = a.page; await a.say("분유 80"); await p.click("#setBtn"); await p.waitForSelector("#famCode");
+    await p.setInputFiles("#importIn", backup({ care: { d20261221: { e1: { k: "pee", t: "10:00" } } }, growth: { diary: { d20261221: { t: "옛 일기", at: 1 } } }, events: { e1: { d: "2026-12-25", title: "옛 일정", who: "all", g: "a06531" }, e2: { d: "2026-12-27", title: "새 일정", who: "all", g: "a06532" } }, vax: {} }));
+    await p.waitForSelector("#impBox"); assert.match(await p.innerText("#impBox"), /새로 들어올 것 2개, 지금과 다른 것 2개/);
+    await p.click("#impBox button:has-text('2개 불러오기')"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
+    const d = await famGet("t-imp"); assert.equal(d.growth.diary.d20261221.t, "고친 일기"); assert.equal(d.events.e1.title, "고친 일정"); assert.equal(d.events.e2.title, "새 일정"); assert.equal(d.events.e2.gs, 1); assert.equal(d.events.e2.g, undefined); await a.close();
+  });
+  await t("두 폰: 다른 폰이 저장해도 쓰던 금액과 빠른 질문 답이 남아요", async () => {
+    await famPut("t-sup", { ...base, growth: { sup: { b06: "y" }, supDone: { b06: "2026-12-20" } } }); const [a, b] = await two("t-sup"), p = a.page;
+    await p.waitForFunction(() => !document.querySelector("#homeView").hidden); await p.evaluate(() => { location.hash = "#tips"; }); await p.click(".sp-entry");
+    await p.click(".sp-tabs button:has-text('빠른 질문')"); await p.click(".sp-q button:has-text('둘째')"); await p.click(".sp-tabs button:has-text('출산')");
+    await p.click(".sp-card[data-id=b06] summary .nm"); await p.fill(".sp-card[data-id=b06] .sp-amt", "20");
+    await b.page.click("#tabMoney"); await b.say("기저귀 3만원 샀어"); await until(async () => Object.keys((await famGet("t-sup")).growth.money || {}).length === 1, "가계부 저장"); await new Promise(r => setTimeout(r, 500));
+    assert.equal(await p.inputValue(".sp-card[data-id=b06] .sp-amt"), "20"); assert.equal(await p.evaluate(() => document.activeElement.dataset.amt), "b06");
+    await p.click(".sp-tabs button:has-text('빠른 질문')"); assert.equal(await p.locator(".sp-q [aria-pressed=true]").innerText(), "둘째"); await a.close(); await b.close();
+  });
+  await t("새 가족 코드 만들기는 막혔을 때 이유를 말해요", async () => {
+    const a = await open("2026-12-22T14:30", { fam: "t-new", ls: { "yw.family": "" } }), p = a.page;
+    await p.click("button:has-text('새 가족 코드 만들기')"); await p.waitForFunction(() => /잠겨 있어요/.test(document.querySelector("#aiStatus")?.textContent)); await a.close();
+  });
+}
 
 await browser.close(); server.close();
 console.log(`\n${n}개 통과${bad ? `, ${bad}개 실패` : ""}`);

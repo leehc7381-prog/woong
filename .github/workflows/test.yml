@@ -1,11 +1,11 @@
-# PR 과 main 에서 알림 계산 시험을 돌려요. (설치할 것 없음)
+# PR 과 main 에서 알림 계산 시험을 돌리고, 앱과 보안 규칙도 시험해요.
 name: 시험
 
 on:
   pull_request:
   push:
     branches: [main]
-    paths: ["woong-data.js", "index.html", "scripts/**", ".github/workflows/test.yml"]
+    paths: ["woong-data.js", "index.html", "scripts/**", "*.rules", "seogu-support.json", ".github/workflows/test.yml"]
 
 permissions:
   contents: read
@@ -22,5 +22,16 @@ jobs:
       # 패키지 버전과 내용(해시)은 package-lock.json 에 고정돼 있어요. 설치 스크립트는 돌리지 않아요.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/test-digest.mjs
-      # 실제 앱을 GitHub 러너에 있는 크롬으로 열어서 비서에게 말해 봐요.
-      - run: node scripts/test-app.mjs
+      # Firestore 에뮬레이터 (진짜 가족 자료에는 닿지 않아요). 받은 파일은 해시로 확인해요.
+      - name: 에뮬레이터 받기
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fs.jar" https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar
+          echo "9d43599ed6151199e8d604dc87fac51218e49e5f3a48519b1ae560bbe5e3382d  $RUNNER_TEMP/fs.jar" | sha256sum -c -
+      - name: 보안 규칙 시험, 실제 앱을 크롬으로 열어 시험 (두 폰 포함)
+        run: |
+          java -jar "$RUNNER_TEMP/fs.jar" --host 127.0.0.1 --port 8099 --rules firestore.rules > "$RUNNER_TEMP/fs2.log" 2>&1 &
+          java -jar "$RUNNER_TEMP/fs.jar" --host 127.0.0.1 --port 8098 --rules firestore-step1.rules > "$RUNNER_TEMP/fs1.log" 2>&1 &
+          for p in 8099 8098; do curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://127.0.0.1:$p/"; done
+          STEP=2 FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-rules.mjs
+          STEP=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8098 node scripts/test-rules.mjs
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-app.mjs

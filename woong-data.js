@@ -64,10 +64,12 @@ globalThis.WOONG = (() => {
   // 광주 서구 지원사업 중 신청 기한이 있는 것 [태어난 날부터 며칠째까지, 알림에 쓸 이름]. seogu-support.json 의 todo.days 와 같아야 해요 (test-digest 가 확인).
   // 가족이 '해당'으로 표시하고 아직 '신청 완료'를 안 한 것만, 마감 7일 전부터 아침 알림에 나와요.
   const SUP_DUE = {
-    p04: [1, "서구 임신출산축하용품"], b06: [30, "첫만남이용권·광주 출산축하금"], b05: [30, "서구 희망아이 산모산후관리비"],
-    b04: [60, "광주형 산후조리비"], b12: [60, "산모·신생아 건강관리"], r21: [60, "부모급여"], r19: [60, "아동수당"],
+    p04: [1, "서구 임신출산축하용품"], b06: [30, "첫만남이용권·광주 출산축하금", 1], b05: [30, "서구 희망아이 산모산후관리비"],
+    b04: [60, "광주형 산후조리비"], b12: [60, "산모·신생아 건강관리"], r21: [60, "부모급여", 1], r19: [60, "아동수당", 1],
   };
-  const SUP_WARN = 7;
+  // 세 번째 값 1 = 기한이 아니라 권장 날짜예요 (seogu-support.json 의 todo.soft). "마감"이라고 하지 않고, 지난 뒤에도 일주일에 한 번씩 8주 동안 알려요.
+  const SUP_WARN = 7, SUP_SOFT_WEEKS = 8;
+  const SUP_LATE = "아직 신청할 수 있어요 (늦으면 일부 못 받을 수 있어요)";
 
   // ---------- 날짜 (모두 "YYYY-MM-DD" 글자로, 시간대와 상관없이) ----------
   const pad = n => String(n).padStart(2, "0");
@@ -264,23 +266,36 @@ globalThis.WOONG = (() => {
     return e;
   }
   // 구글에서 바뀐 일정 목록 → 가족 문서에 쓸 것 { set: { 앱id: 일정 }, del: [앱id], autoDel: [구글id] } + 개수.
+  // 구글에서 지운 일정은 바로 없애지 않고 휴지통(events.trash)으로: trash = { 앱id: 버릴 일정 }. 한 번에 GONE_MAX 개가 넘으면 지우지 않고
+  // hold = [앱id] 로만 알려요 (events.gcal.hold 에 적어 두고 앱에서 먼저 물어봐요). unhold = 다시 살아난 것.
   // 앱에서 바꾼 게 아직 구글에 안 간 일정(gs)은 앱이 이겨요. 앱에서 지운 일정은 되살리지 않아요. 반복 일정은 건너뛰어요.
-  function gcalPullPlan(items, ev) {
+  const GONE_MAX = 5, TRASH_DAYS = 30;
+  // 휴지통에 넣을 모양. x = 버린 때, by = "g" 구글에서 지움 | "a" 앱에서 지움. 구글 표시(g, gs)는 빼요.
+  function trashOf(e, by, now) { const o = {}; for (const k of ["d", "d2", "t", "title", "who", "bg", "fg", "m", "na"]) if (e[k]) o[k] = e[k]; return { ...o, x: now, by }; }
+  // 되돌릴 때 쓰는 새 앱 id. 구글이 "지워졌다"고 기억하는 예전 id 를 다시 쓰지 않아서 다음 가져오기에서 또 지워지지 않아요. 두 폰이 같이 눌러도 같은 id 예요.
+  const backId = (id, x) => "r" + (+x || 0).toString(36) + gHash(id);
+  const trashOld = (tr, now) => Object.entries(obj(tr)).filter(([, e]) => !(+obj(e).x > now - TRASH_DAYS * 864e5)).map(([id]) => id);
+  function gcalPullPlan(items, ev, now = Date.now()) {
     ev = obj(ev); const evs = userEvents(ev), gdel = obj(ev.gdel), auto = obj(obj(ev.gcal).auto), feed = gidOf("feed");
-    const out = { set: {}, del: [], autoDel: [], added: 0, changed: 0, gone: 0 };
+    const held = obj(obj(ev.gcal).hold), out = { set: {}, del: [], trash: {}, hold: [], unhold: [], autoDel: [], added: 0, changed: 0, gone: 0 };
     for (const g of items || []) {
       if (!/^[a-v0-9]{5,200}$/.test(g?.id || "")) continue;
       const id = appIdOf(g.id);
       if (id.startsWith("auto.")) { if (g.status === "cancelled" && auto[g.id]) out.autoDel.push(g.id); continue; }
       if (g.id === feed || gdel[g.id] || g.recurrence || g.recurringEventId) continue;
       const old = evs[id];
-      if (g.status === "cancelled") { if (old && old.gs !== 1) { out.del.push(id); out.gone++; } continue; }
+      if (g.status === "cancelled") { if (old && old.gs !== 1 && !out.del.includes(id)) out.del.push(id); continue; }
+      if (held[id]) out.unhold.push(id);
       if (!id.startsWith("gg") && !old) continue;
       if (old?.gs === 1) continue;
       const e = gToApp(g, old ? { ...old, id } : null); if (!e) continue;
       if (old && ["d", "d2", "t", "title", "m", "na"].every(k => (old[k] || "") === (e[k] || ""))) continue;
       out.set[id] = e; old ? out.changed++ : out.added++;
     }
+    out.del = out.del.filter(id => !out.set[id]);
+    if (out.del.length + Object.keys(held).filter(id => evs[id] && !out.unhold.includes(id) && !out.del.includes(id)).length > GONE_MAX) { out.hold = out.del; out.del = []; }
+    for (const id of out.del) out.trash[id] = trashOf(evs[id], "g", now);
+    out.gone = out.del.length;
     return out;
   }
 
@@ -320,12 +335,12 @@ globalThis.WOONG = (() => {
     // 지원사업 신청 마감 (해당 표시, 신청 완료 전, 마감 7일 안). 그날 날짜가 붙은 홈 할 일로 이미 나오는 건 빼요.
     const g = obj(doc.growth), sup = obj(g.sup), supDone = obj(g.supDone);
     const supLines = [];
-    for (const [id, [days, name]] of Object.entries(SUP_DUE)) {
+    for (const [id, [days, name, soft]] of Object.entries(SUP_DUE)) {
       if (sup[id] !== "y" || supDone[id]) continue;
       const due = addMD(birth, 0, days - 1), left = dayDiff(due, today);
-      if (left < 0 || left > SUP_WARN) continue;
+      if (left > SUP_WARN || (left < 0 && !(soft && left >= -7 * SUP_SOFT_WEEKS && left % 7 === 0))) continue;
       if (Object.values(todo).some(v => v && v.sp === id && v.done !== true && v.c !== true && ymdOk(v.d) && v.d <= today)) continue;
-      supLines.push({ left, s: `📌 ${name} 신청 ${left ? `마감 D-${left}` : "오늘 마감"}${est}` });
+      supLines.push({ left, s: soft ? left < 0 ? `📌 ${name}: ${SUP_LATE}${est}` : `📌 ${name} 신청: ${+due.slice(5, 7)}/${+due.slice(8)}까지 하면 좋아요${est}` : `📌 ${name} 신청 ${left ? `마감 D-${left}` : "오늘 마감"}${est}` });
     }
     supLines.sort((a, b) => a.left - b.left).forEach(x => cal.push({ s: x.s }));
 
@@ -347,7 +362,7 @@ globalThis.WOONG = (() => {
     };
   }
 
-  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff,
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, shiftLabel, addMD, dayDiff,
     sayClock, sayKind, sayShort,
-    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, gcalAuto, gToApp, gcalPullPlan, kstParts };
+    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
 })();

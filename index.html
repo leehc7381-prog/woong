@@ -14,7 +14,7 @@
 <script src="vendor/firebase/firebase-firestore-compat.js"></script>
 <script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
-<script src="woong-data.js?v=20261222"></script>
+<script src="woong-data.js?v=202612222"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1076,6 +1076,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
   <div class="banner" id="banner" hidden></div>
   <div class="banner aldel" id="gcalBar" hidden></div>
+  <div class="banner aldel" id="trashBar" role="status" hidden></div>
+  <div class="banner aldel" id="keepBar" role="status" hidden></div>
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
@@ -1109,6 +1111,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <div id="calGrid"></div>
       <div class="legend" id="calLegend"></div>
       <div class="gpull" id="gcalPull"></div>
+      <div class="gpull" id="trashLink"></div>
     </section>
     <div class="scrim" id="calScrim" hidden></div>
     <div class="sheet" id="calSheet" hidden role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
@@ -1334,10 +1337,14 @@ function subsOf(id) {
 }
 const DUE = (([y, m, d]) => new Date(y, m - 1, d))(WOONG.DUE.split("-").map(Number));
 const REGION = "광주광역시";
-function familyContext() {
+// 제미나이에 보내는 가족 소개. 아이 이름·생일은 보내지 않고 "생후 N일"만 보내요. 사는 도시는 지원금처럼 지역 정보를 찾는 꿀팁 질문에만 넣어요.
+function familyContext(region) {
   const t = new Date(), d = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - birth()) / 864e5);
-  return `가족: ${REGION}에 사는 부부, 첫 아이 지한이(남자아이). ${d < 0 ? `출산 예정일 ${ymd(birth())} (${-d}일 남음)` : `${ymd(birth())} 출생, 오늘 생후 ${d + 1}일`}. 오늘은 ${ymd(t)}.`;
+  return `가족: ${region ? REGION + "에 사는 " : ""}부부, 첫 아이(남자아이). ${d < 0 ? `출산 예정일까지 ${-d}일` : `오늘 생후 ${d + 1}일`}. 오늘은 ${ymd(t)}.`;
 }
+
+const NAME_RE = /(?<![가-힣])이?지한이?|영웅이/g;
+const noName = t => String(t).replace(NAME_RE, "아기");
 
 // ---------- State ----------
 let tips = [];          // [{id, ...data}] shown to the user
@@ -1532,7 +1539,7 @@ function showView() {
   const tv = v === "grow" && growSub() !== "rec" ? "health" : v;
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
-  $("#setBtn").setAttribute("aria-pressed", String(v === "set"));
+  $("#setBtn").setAttribute("aria-pressed", String(v === "set")); keepBarDraw();
 }
 function render() { renderCats(); renderList(); const v = curView(); if (v === "grow") renderGrow(); if (v === "home") renderToday(); }
 
@@ -2004,7 +2011,7 @@ function tipChatPrompt(t, q, noSearch) {
   const tip = { 제목: t.title, 카테고리: (catById[t.category] || {}).name, 요약: t.summary, 핵심: t.points, 방법: t.steps, 주의: t.cautions, 시기: t.when,
     출처: (t.sources || []).map(x => `${x.name} ${x.url || ""}`.trim()) };
   const prev = (t.chat || []).slice(-4).map(m => `부모: ${m.q}\n도우미: ${m.a}`).join("\n\n");
-  return `너는 한국에 사는 초보 부모를 돕는 육아 도우미야. ${familyContext()}
+  return `너는 한국에 사는 초보 부모를 돕는 육아 도우미야. ${familyContext(true)}
 부모가 아래 꿀팁을 보다가 궁금한 걸 물어봤어. 꿀팁 내용을 바탕으로 답하되, ${noSearch ? "지금은 검색을 못 하니 확실히 아는 일반적인 내용만 말하고 금액·기한 같은 숫자는 공식 사이트에서 확인하라고 해." : "구글 검색으로 최신 공식 정보(정부24, 복지로, 질병관리청, 보건소, 미국소아과학회 등)를 확인해서 답해. 지역 정보가 필요하면 " + REGION + " 기준으로 찾아."}
 - 쉬운 말로 2~6문장, "~해요"체. 목록이 필요하면 줄을 바꿔 "- "로.
 - 모르면 모른다고 해. 지어내지 마.
@@ -2280,7 +2287,7 @@ function settingsBody() {
   const keyIn = el("input", { id: "keyIn", type: "password", autocomplete: "off", placeholder: "AIza로 시작하는 키", value: getKey() });
   const shareChk = el("input", { type: "checkbox", id: "shareKey", checked: !!fam });
   const st = el("div", { class: "status", id: "aiStatus", hidden: true });
-  const importIn = el("input", { type: "file", id: "importIn", accept: "application/json,.json", hidden: true, onchange: e => importBackup(e.target.files?.[0]) });
+  const importIn = el("input", { type: "file", id: "importIn", accept: "application/json,.json", hidden: true, onchange: e => { const f = e.target.files?.[0]; e.target.value = ""; importBackup(f); } });
   const code = lsGet(LS.family);
   const body = el("div", { style: "display:grid;gap:16px" },
     pushBlock(),
@@ -2289,7 +2296,7 @@ function settingsBody() {
     el("div", { class: "blk" },
       el("h4", { text: "가족 공유" }),
       fam ? el("div", { class: "field" },
-          el("p", { class: "note", text: "아내분 휴대폰에서 이 앱을 열고 '가족 코드 입력'에 아래 코드를 넣으면 같은 꿀팁 목록을 함께 봐요." }),
+          el("p", { class: "note", text: "다른 가족 휴대폰에서 이 앱을 열고 '가족 코드 입력'에 아래 코드를 넣으면 같은 꿀팁 목록을 함께 봐요." }),
           el("div", { class: "row" },
             el("input", { id: "famCode", readonly: true, value: code, "aria-label": "가족 코드" }),
             el("button", { class: "btn ghost", text: "복사", onclick: async e => {
@@ -2300,10 +2307,11 @@ function settingsBody() {
     el("div", { class: "field" },
       el("label", { for: "keyIn", text: "제미나이 API 키" }),
       keyIn,
-      fam ? el("label", { class: "check", for: "shareKey" }, shareChk, el("span", { text: "가족과 같이 쓰기 (아내분은 키를 따로 넣지 않아도 돼요)" })) : null,
+      fam ? el("label", { class: "check", for: "shareKey" }, shareChk, el("span", { text: "가족과 같이 쓰기 (다른 휴대폰에는 키를 따로 넣지 않아도 돼요)" })) : null,
       el("p", { class: "hint" }, "키는 ", el("a", { href: "https://aistudio.google.com/apikey", target: "_blank", rel: "noopener", text: "Google AI Studio" }),
         "에서 구글 계정으로 로그인한 뒤 'API 키 만들기'로 받을 수 있어요."),
-      el("p", { class: "hint", text: "무료 등급에서는 구글이 보낸 내용을 서비스 개선에 쓸 수 있어요. 개인 정보가 담긴 영상은 넣지 않는 게 좋아요." })),
+      el("p", { class: "hint", id: "aiNote", text: AI_NOTE }),
+      el("p", { class: "hint", text: "질문에 필요한 칸만 보내고, 아이 이름·생일은 빼요. 이름이나 주민번호가 보이는 사진·영상은 가려서 올리는 게 좋아요." })),
     st,
     el("div", { class: "actions" },
       el("button", { class: "btn", text: "키 저장하고 확인", onclick: async e => {
@@ -2365,11 +2373,12 @@ function settingsBody() {
         } }))),
     el("div", { class: "blk" },
       el("h4", { text: "백업" }),
-      el("p", { class: "note", text: "꿀팁, 수유·대소변·잠 기록, 발달 체크, 일정·접종, 생일을 파일로 저장하거나 불러올 수 있어요." }),
+      el("p", { class: "note", text: "꿀팁, 육아 기록, 일정·할 일, 접종, 일기, 가계부, 지원사업, 생일을 파일로 저장하거나 불러올 수 있어요. 불러올 때는 무엇이 들어올지 먼저 보여 줘요." }),
       // Tells whoever manages Firebase when the 2단계 rules (firestore.rules) may go live: only after the old copy is gone.
       fam && logsOn ? el("p", { class: "note", text: legacyLeft()
         ? `기록 저장소: 새 방식. 예전 사본은 ${(() => { const d = new Date((+famData.logsMovedAt || Date.now()) + MOVE_KEEP); return `${d.getMonth() + 1}월 ${d.getDate()}일`; })()}쯤 앱이 정리해요. 정리된 뒤에 2단계 보안 규칙을 게시해요.`
         : "기록 저장소: 새 방식, 예전 사본 정리 끝 (2단계 보안 규칙을 게시해도 돼요)." }) : null,
+      el("p", { class: "note", text: `마지막 백업: ${backupAt ? fmtDay(new Date(backupAt)) : "아직 없어요"}${fam && famBytes ? ` · 가족 저장 공간 ${kb(famBytes)} / ${kb(DOC_MAX)}` : ""}` }),
       el("div", { class: "actions" },
         el("button", { class: "btn ghost", text: "백업 파일 저장", onclick: exportBackup }),
         el("button", { class: "btn ghost", text: "백업 불러오기", onclick: () => importIn.click() })),
@@ -2412,38 +2421,99 @@ async function exportBackup() {
   const d = new Date(); a.download = `지한이노트-백업-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   setStatus("백업 파일을 저장했어요.");
+  backupAt = Date.now(); keepBarDraw();
+  if (fam) fam.update({ "events.bk": backupAt }).catch(() => {}); else lsSet("yw.bkAt", String(backupAt));
+  if (curView() !== "set") showBanner("백업 파일을 저장했어요. 휴대폰이 고장 나도 찾을 수 있게 이메일이나 드라이브에도 하나 두면 좋아요.");
   return true;
+}
+// 백업 불러오기: 먼저 지금 것과 견줘서 몇 개가 새 것이고 몇 개가 다른지 보여 주고, 고른 것만 넣어요.
+// 한 줄 = { g: 묶음, path: 저장 자리, val: 백업 값, cur: 지금 값(없으면 undefined) }
+const IMP_G = { care: "육아 기록", events: "일정", todo: "할 일", shift: "아빠 근무", vax: "접종·검진", money: "가계부", diary: "일기", meds: "등록한 약", sup: "지원사업", done: "발달 체크", tips: "꿀팁", birth: "생일" };
+async function importPlan(j) {
+  let d;   // 지금 값: 가족이면 서버에서 새로 받아요 (이 휴대폰이 늦게 알고 있을 수 있어서)
+  if (fam) { const f = (await fam.get({ source: "server" })).data() || {}; d = { growth: readGrowth(f.growth), events: readEvents(f.events), trash: readTrash(f.events?.trash), todo: readTodos(f.events?.todo), shift: f.events?.shift ? readShift(f.events.shift) : null, vax: readVax(f.vax), birth: str(f.birthDate, 10) }; }
+  else d = { growth, events, trash, todo: todos, shift: shift.a === SHIFT_ANCHOR && !shift.off && !Object.keys(shift.o).length ? null : shift, vax: vaxDone, birth: lsGet("yw.birth") };
+  const rawCare = fam && logsOn ? await allLogs("server") : null, curCare = readCare(fam ? await careForBackup() : care);
+  const rows = [], add = (g, path, val, cur) => rows.push({ g, path, val, cur, st: cur === undefined ? "new" : stable(cur) === stable(val) ? "same" : "diff" });
+  let skip = 0;
+  for (const [day, l] of Object.entries(readCare(j.care))) for (const [id, e] of Object.entries(l)) {
+    if (rawCare?.[day]?.[id]?.k === GONE.k) { skip++; continue; }   // 앱이 "지웠다"고 적어 둔 기록
+    add("care", ["care", day, id], e, curCare[day]?.[id]);
+  }
+  // 일정: 구글 표시(g, gs)는 빼고 견줘요
+  const bare = ({ g, gs, ...e }) => e;
+  for (const [id, e] of Object.entries(readEvents(j.events))) {
+    if (d.trash[id] && !d.events[id]) { skip++; continue; }   // 휴지통에 있는 일정은 거기서 되돌려요
+    add("events", ["events", id], bare(e), d.events[id] && bare(d.events[id]));
+  }
+  for (const [id, t] of Object.entries(readTodos(j.events?.todo))) add("todo", ["events", "todo", id], t, d.todo[id]);
+  if (j.events?.shift) { const sh = readShift(j.events.shift);
+    add("shift", ["events", "shift", "a"], sh.a, d.shift ? d.shift.a : undefined); add("shift", ["events", "shift", "off"], sh.off, d.shift ? d.shift.off : undefined);
+    for (const [k, v] of Object.entries(sh.o)) add("shift", ["events", "shift", "o", k], v, d.shift?.o[k]); }
+  for (const [k, v] of Object.entries(readVax(j.vax))) add("vax", ["vax", k], v, d.vax[k]);
+  const g = readGrowth(j.growth);
+  for (const f of Object.keys(g)) for (const [k, v] of Object.entries(g[f])) add(IMP_G[f] ? f : "sup", ["growth", f, k], v, (d.growth[f] || {})[k]);
+  if (ymdOk(j.birthDate)) add("birth", ["birthDate"], j.birthDate, ymdOk(d.birth) ? d.birth : undefined);
+  for (const [col, name] of [["categories", "tips"], ["tips", "tips"]]) {
+    const cur = Object.fromEntries((await dumpCol(col)).map(x => [x.id, x.data]));
+    for (const x of j[col] || []) if (x?.id && x.data && typeof x.data === "object") rows.push({ g: name, col, id: String(x.id), val: x.data, cur: cur[x.id], st: !cur[x.id] ? "new" : stable(cur[x.id]) === stable(x.data) ? "same" : "diff" });
+  }
+  return { rows, skip };
+}
+async function importApply(rows) {
+  const colRows = rows.filter(x => x.col), careRows = rows.filter(x => x.g === "care"), rest = rows.filter(x => !x.col && x.g !== "care");
+  // 불러온 일정은 구글에 다시 넣게 표시해요 (gs). 앱에 이미 있던 일정이면 그 구글 일정을 고쳐요 (g 유지).
+  const value = x => { if (x.g !== "events") return x.val; const e = { ...x.val }, g = events[x.path[1]]?.g; if (g) e.g = g; if (gcalOn()) e.gs = 1; return e; };
+  if (fam) {
+    if (logsOn) { const c = {}; for (const x of careRows) (c[x.path[1]] ||= {})[x.path[2]] = x.val; await Promise.all(Object.entries(byMonth(c)).map(([m, cc]) => logRef(m).set({ care: cc }, { merge: true }))); }
+    const all = logsOn ? rest : [...rest, ...careRows], F = firebase.firestore.FieldPath;
+    if (all.length) await fam.update(...all.flatMap(x => [new F(...x.path), value(x)]));
+  } else {
+    const root = { care, events, vax: vaxDone, growth };
+    for (const x of [...careRows, ...rest]) {
+      if (x.g === "birth") { lsSet("yw.birth", x.val); continue; }
+      if (x.g === "todo") { todos[x.path[2]] = x.val; continue; }
+      if (x.g === "shift") { if (x.path[2] === "o") shift.o[x.path[3]] = x.val; else shift[x.path[2]] = x.val; continue; }
+      let o = root; for (const k of x.path.slice(0, -1)) o = (o[k] ||= {}); o[x.path[x.path.length - 1]] = value(x);
+    }
+    lsSet("yw.care", JSON.stringify(care)); lsSet("yw.growth", JSON.stringify(growth)); saveLocalEvents();
+  }
+  for (const x of colRows) await (x.col === "tips" ? tipsCol : catsCol).doc(x.id).set(x.val);
+  const bd = rows.find(x => x.g === "birth"); if (bd) { setBirth(bd.val); selStage = null; renderDday(); }
+  render(); renderToday(); gcalBarDraw();
 }
 async function importBackup(file) {
   if (!file) return;
-  try {
-    const j = JSON.parse(await file.text());
-    if (j.app !== "yeongwoong-notes") throw 0;
-    for (const r of j.categories || []) if (r?.id && r.data) await catsCol.doc(String(r.id)).set(r.data);
-    for (const r of j.tips || []) if (r?.id && r.data) await tipsCol.doc(String(r.id)).set(r.data);
-    // Records are merged in: nothing already on this phone or in the family is removed.
-    const c = readCare(j.care), g = readGrowth(j.growth), ev = readEvents(j.events), vx = readVax(j.vax);
-    // 할 일 too (added to backups later, so older files simply have none).
-    const td = readTodos(j.events?.todo), nTodo = Object.values(td).filter(v => !v.c).length;
-    if (nTodo) ev.todo = td;
-    if (j.events?.shift) { const sh = readShift(j.events.shift); sh.o = { ...shift.o, ...sh.o }; ev.shift = sh; if (!fam) shift = sh; }
-    const bd = /^\d{4}-\d{2}-\d{2}$/.test(j.birthDate || "") ? j.birthDate : "";
-    const nCare = Object.values(c).reduce((s, d) => s + Object.keys(d).length, 0);
-    if (fam && logsOn) {
-      // Each month goes to its own logs doc. merge keeps every record that is already there.
-      await Promise.all(Object.entries(byMonth(c)).map(([m, cc]) => logRef(m).set({ care: cc }, { merge: true })));
-      await fam.set({ growth: g, events: ev, vax: vx, ...(bd ? { birthDate: bd } : {}) }, { merge: true });
-    } else if (fam) await fam.set({ care: c, growth: g, events: ev, vax: vx, ...(bd ? { birthDate: bd } : {}) }, { merge: true });
-    else {
-      for (const [d, day] of Object.entries(c)) care[d] = { ...(care[d] || {}), ...day };
-      Object.assign(growth.done, g.done); delete ev.shift; delete ev.todo; Object.assign(events, ev); Object.assign(todos, td); Object.assign(vaxDone, vx);
-      lsSet("yw.care", JSON.stringify(care)); lsSet("yw.growth", JSON.stringify(growth)); saveLocalEvents();
-      if (bd) lsSet("yw.birth", bd);
-    }
-    if (bd) { setBirth(bd); selStage = null; renderDday(); }
-    render(); renderToday();
-    setStatus(`꿀팁 ${(j.tips || []).length}개${nCare ? `, 기록 ${nCare}개` : ""}${nTodo ? `, 할 일 ${nTodo}개` : ""}를 불러왔어요.`);
-  } catch { setStatus("이 파일은 불러올 수 없어요. 이 앱에서 저장한 백업 파일인지 확인해 주세요.", true); }
+  let j; try { j = JSON.parse(await file.text()); if (j?.app !== "yeongwoong-notes") throw 0; }
+  catch { setStatus("이 파일은 불러올 수 없어요. 이 앱에서 저장한 백업 파일인지 확인해 주세요.", true); return; }
+  setStatus("지금 기록과 견줘 보는 중이에요… 아직 아무것도 바꾸지 않았어요.");
+  let plan; try { plan = await importPlan(j); }
+  catch { setStatus("지금 기록을 받아 오지 못해서 멈췄어요. 바뀐 것은 없어요. 인터넷 연결을 확인하고 다시 해 주세요.", true); return; }
+  setStatus("");
+  const { rows, skip } = plan, cnt = (st, g) => rows.filter(x => x.st === st && (!g || x.g === g)).length;
+  const groups = Object.keys(IMP_G).filter(g => cnt("new", g) + cnt("diff", g)), on = new Set(groups); let over = false, busy = false;
+  const pickRows = () => rows.filter(x => on.has(x.g) && (x.st === "new" || (over && x.st === "diff")));
+  const when = new Date(j.exportedAt), body = el("div", { id: "impBox", style: "display:grid;gap:12px" });
+  const chk = (type, checked, label, onchange, name) => el("label", { class: "check" }, el("input", { type, name, checked, onchange }), el("span", {}, label));
+  const draw = () => {
+    const n = pickRows().length;
+    body.replaceChildren(
+      el("p", { text: `${isNaN(when) ? "" : `${when.getFullYear()}년 ${fmtDay(when)} ${hm(when)}에 받은 백업이에요. `}새로 들어올 것 ${cnt("new")}개, 지금과 다른 것 ${cnt("diff")}개.` }),
+      ...(!groups.length ? [el("p", { class: "note", text: "지금 기록과 같아서 불러올 것이 없어요." }), el("button", { type: "button", class: "btn", text: "닫기", onclick: closeSheet })] : [
+        el("div", {}, ...groups.map(g => chk("checkbox", on.has(g), `${IMP_G[g]}: 새로 ${cnt("new", g)}개${cnt("diff", g) ? `, 다른 것 ${cnt("diff", g)}개` : ""}`, e => { if (e.target.checked) on.add(g); else on.delete(g); draw(); }))),
+        el("div", { role: "radiogroup", "aria-label": "불러오는 방법" },
+          chk("radio", !over, "없는 것만 넣기 (지금 있는 것은 그대로)", () => { over = false; draw(); }, "impHow"),
+          chk("radio", over, "다른 것도 백업 내용으로 덮어쓰기", () => { over = true; draw(); }, "impHow")),
+        over && cnt("diff") ? el("p", { class: "warnbox", role: "note", text: `백업한 뒤에 고친 ${rows.filter(x => x.st === "diff" && on.has(x.g)).length}개가 옛날 내용으로 바뀌어요. 되돌릴 수 없으니, 먼저 지금 백업을 하나 받아 두세요.` }) : "",
+        el("p", { class: "note", text: `백업한 뒤에 지운 것도 '새로 들어올 것'에 들어 있을 수 있어요. 되살리기 싫은 종류는 체크를 빼 주세요.${skip ? ` 휴지통에 있거나 지웠다고 적힌 ${skip}개는 넣지 않아요.` : ""}` }),
+        el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:8px" }, el("button", { type: "button", class: "btn ghost", text: "취소", onclick: closeSheet }),
+          el("button", { type: "button", class: "btn", disabled: !n || busy, text: busy ? "넣는 중이에요…" : `${n}개 불러오기`, onclick: async () => {
+            const sel = pickRows(); busy = true; draw();
+            try { await importApply(sel); closeSheet(); setStatus(`${sel.length}개를 불러왔어요.`); showBanner(`백업에서 ${sel.length}개를 불러왔어요.`); }
+            catch { busy = false; closeSheet(); setStatus("다 불러오지 못했어요. 인터넷 연결을 확인하고 같은 파일로 다시 해 주세요. 이미 들어간 것은 두 번 들어가지 않아요.", true); }
+          } }))]));
+  };
+  draw(); openSheet("백업 불러오기", body);
 }
 
 const EXAMPLES = [{"id": "example-birth-report", "data": {"category": "docs", "cautions": ["지원 금액과 대상은 해마다 바뀔 수 있어요. 신청 전 정부24·복지로에서 최신 기준을 확인해요."], "checklist": [{"done": false, "text": "출생증명서 받기"}, {"done": false, "text": "이름과 한자 정하기"}, {"done": false, "text": "출생신고 하기"}, {"done": false, "text": "행복출산 원스톱 서비스 신청"}], "createdAt": 1795780000000, "example": true, "original": "", "points": ["신고 기한은 출생일로부터 1개월, 늦으면 과태료가 있어요", "병원에서 받는 출생증명서가 꼭 필요해요", "행복출산 원스톱 서비스로 부모급여·아동수당·첫만남이용권 등을 한 번에 신청할 수 있어요", "온라인은 정부24, 출산한 병원에 따라 병원에서 바로 하는 곳도 있어요"], "source": "예시", "starred": true, "steps": ["퇴원 전 병원에서 출생증명서 받기", "아기 이름(한자 포함) 정하기", "정부24 또는 주민센터에서 출생신고", "같이 행복출산 원스톱 서비스 신청"], "subcategory": "출생신고", "summary": "출생신고는 태어난 날부터 1개월 안에 해야 해요. 주민센터나 정부24에서 하면서 '행복출산 원스톱 서비스'로 각종 수당을 같이 신청하면 편해요.", "tags": ["출생신고", "정부24", "원스톱", "부모급여", "아동수당"], "title": "출생신고 + 지원금 한 번에 신청하기", "url": "", "when": "출생 후 1개월 이내"}}, {"id": "example-burp", "data": {"category": "feed", "cautions": ["토가 잦거나 분수처럼 뿜으면 소아과에 물어봐요."], "checklist": [], "createdAt": 1795778000000, "example": true, "original": "", "points": ["어깨 자세: 아기 턱이 어깨에 걸치게 세워 안기", "앉힌 자세: 무릎에 앉히고 한 손으로 턱과 가슴 받치기", "등은 아래에서 위로 쓸어 올리거나 톡톡", "수유 중간에 한 번, 끝나고 한 번"], "source": "예시", "starred": false, "steps": ["가제 손수건을 어깨에 걸치기", "아기를 세워 안기", "등을 쓸어 올리거나 두드리기", "몇 분 해도 안 나오면 잠시 세워 안고 있다가 눕히기"], "subcategory": "젖병·트림", "summary": "어깨에 기대게 안거나 무릎에 앉혀 턱을 받치고, 등을 아래에서 위로 쓸어 올리거나 가볍게 두드려요.", "tags": ["트림", "수유", "분유", "역류"], "title": "트림 잘 시키는 자세 2가지", "url": "", "when": "매 수유 후"}}, {"id": "example-safe-sleep", "data": {"category": "sleep", "cautions": ["엎드려 재우거나 소파·푹신한 침구에서 같이 자는 건 위험해요."], "checklist": [{"done": false, "text": "아기 침대 매트리스 단단한지 확인"}, {"done": false, "text": "침대 안 베개·인형 치우기"}, {"done": false, "text": "속싸개·수면조끼 준비"}], "createdAt": 1795779000000, "example": true, "original": "", "points": ["항상 등을 대고 바로 눕히기", "단단하고 평평한 매트리스 사용", "베개, 두꺼운 이불, 범퍼, 인형은 치우기", "같은 방, 다른 잠자리가 권장돼요", "너무 덥지 않게, 실내 20~22도 정도"], "source": "예시", "starred": false, "steps": [], "subcategory": "안전한 수면환경", "summary": "아기는 단단하고 평평한 매트리스 위에, 등을 대고 혼자 재워요. 베개·이불·인형은 침대에 두지 않아요.", "tags": ["수면", "등대고", "영아돌연사", "아기침대"], "title": "신생아 안전하게 재우는 법", "url": "", "when": "생후 0~12개월"}}];
@@ -2497,7 +2567,9 @@ async function joinFamily(code, isNew) {
     if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 오른쪽 위 설정(톱니)에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
     closeSheet();
     startFamily(code, isNew);
-  } catch (e) { setStatus("연결하지 못했어요. 인터넷 연결을 확인해 주세요." + (e?.message ? ` (${e.message})` : ""), true); }
+  } catch (e) {
+    if (isNew && e?.code === "permission-denied") { setStatus("새 가족 코드 만들기는 지금 잠겨 있어요. 모르는 사람이 우리 저장소를 채우지 못하게 막아 둔 거예요. 이미 쓰는 가족 코드가 있으면 아래 '코드를 받은 분'에 넣어 주세요. 꼭 새로 만들어야 하면 저장소 README의 '새 가족 코드를 만들 때'를 보고 Firebase 규칙을 잠깐 열어야 해요.", true); return; }
+    setStatus("연결하지 못했어요. 인터넷 연결을 확인해 주세요." + (e?.message ? ` (${e.message})` : ""), true); }
 }
 
 let unsubs = [], catsLoaded = false;
@@ -2532,7 +2604,7 @@ let supData = null, supLoading = null, supTab = "birth", supOpen = false, supAsk
 const SUP_RE = /서구|지원사업|지원금|수당|급여|바우처|축하금|산후|첫만남|유축기|난임|다자녀|보육료/;
 function loadSupport() {
   if (supData) return Promise.resolve(supData);
-  if (!supLoading) supLoading = fetch("seogu-support.json?v=3", { cache: "no-cache" }).then(r => r.ok ? r.json() : Promise.reject()).then(d => (supData = d))
+  if (!supLoading) supLoading = fetch("seogu-support.json?v=4", { cache: "no-cache" }).then(r => r.ok ? r.json() : Promise.reject()).then(d => (supData = d))
     .catch(() => { supLoading = null; return null; });
   return supLoading;
 }
@@ -2540,7 +2612,13 @@ const supItems = () => (supData?.stages || []).flatMap(s => s.sections.flatMap(s
 const supMark = id => (growth.sup || {})[id] || "";
 const supIsDone = id => !!(growth.supDone || {})[id];
 const supAmtOf = id => +(growth.supAmt || {})[id] || 0;
-const supFmt = n => `${Math.round(n * 10) / 10}만 원`;
+const supFmt = n => `${(Math.round(n * 10) / 10).toLocaleString("ko-KR")}만 원`;
+// 받은 금액 칸(만 원): "200", "200만", "2,000,000원", "2000000" → 200. 1만(=1억 원) 이상으로 적힌 숫자는 원 단위로 적은 걸로 봐요.
+function supAmtRead(t) {
+  t = String(t || "").replace(/[\s,]/g, ""); const v = parseFloat(t.replace(/[^0-9.]/g, "")); if (!(v > 0)) return 0;
+  if (/만/.test(t)) return Math.round(parseWon(t) / 1e3) / 10;
+  return Math.round((/원$/.test(t) || v >= 10000 ? v / 10000 : v) * 10) / 10;
+}
 const supTotal = () => Object.entries(growth.supAmt || {}).filter(([id]) => supIsDone(id)).reduce((a, [, v]) => a + (+v || 0), 0);
 // Save several growth.<field>.<id> values at once (null deletes).
 async function supSave(changes, failMsg) {
@@ -2564,8 +2642,10 @@ const setSupDone = (it, on) => supSave(supDoneChanges(it, on), "신청 완료 �
 // 마감일 = 태어난 날(아직이면 예정일)부터 days일째.
 function supDue(days) { if (!days) return ""; const b = birth(); return ymd(new Date(b.getFullYear(), b.getMonth(), b.getDate() + days - 1)); }
 const supMD = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
-const supTodoText = it => { const due = supDue(it.todo?.days); return str(it.todo?.x, 80) + (due ? ` (~${supMD(due)})` : ""); };
-const supTodoId = it => Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].sp === it.id) || todoOpenId(supTodoText(it));
+// soft = 기한이 아니라 권장 날짜 (늦어도 신청은 돼요)
+const supTodoText = it => { const due = supDue(it.todo?.days); return str(it.todo?.x, 80) + (due ? it.todo.soft ? ` (${supMD(due)}까지 하면 좋아요)` : ` (~${supMD(due)})` : ""); };
+const supTodoId = it => Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].sp === it.id);
+const SUP_TAIL = / \((?:~(\d{1,2}\/\d{1,2})|(\d{1,2}\/\d{1,2})까지 하면 좋아요)\)$/;
 // The birthday was entered or changed: open to-dos made from this sheet get the new 마감일 (date and the "(~1/13)" in the text).
 async function supResync() {
   const ids = Object.keys(todos).filter(id => todos[id].sp && !todos[id].done && !todos[id].c);
@@ -2574,8 +2654,11 @@ async function supResync() {
   for (const id of ids) {
     const it = byId[todos[id].sp]; if (!it?.todo) continue;
     const x = supTodoText(it), d = supDue(it.todo.days) || undefined;
-    if (todos[id].x === x && todos[id].d === d) continue;
-    todos[id].x = x; if (d) todos[id].d = d; else delete todos[id].d;
+    // 가족이 고친 글이나 날짜는 그대로 두고, 앱이 넣은 그대로인 것만 새 날짜로 바꿔요.
+    const v = todos[id], tail = v.x.match(SUP_TAIL), mine = tail ? v.x.slice(0, tail.index) === str(it.todo.x, 80) : v.x === str(it.todo.x, 80);
+    const dateMine = tail ? !!v.d && supMD(v.d) === (tail[1] || tail[2]) : !v.d;
+    if (!mine || !dateMine || (v.x === x && v.d === d)) continue;
+    v.x = x; if (d) v.d = d; else delete v.d;
     changed.push(id);
   }
   if (changed.length) { renderTodos(); todoWriteMany(changed); if (supOpen) drawSupport(); }
@@ -2588,34 +2671,40 @@ function supEntry() {
       el("small", { text: [n ? `우리 해당 ${n}개` : "해당 표시해 두기", tot ? `받은 지원금 ${supFmt(tot)}` : "임신·출산·양육·다자녀 2026년 안내"].join(" · ") })),
     el("span", { class: "go", text: "열기 ›" }));
 }
+// 저장 전에 쓰던 금액. 다른 폰이 저장해서 창을 다시 그려도 지워지지 않게 따로 둬요.
+const supAmtDraft = {};
 function supAmtBox(it) {
-  const inp = el("input", { type: "text", inputmode: "decimal", class: "sp-amt", value: supAmtOf(it.id) ? String(supAmtOf(it.id)) : "", placeholder: "예: 200", "aria-label": `${it.t} 받은 금액 (만 원)` });
+  const inp = el("input", { type: "text", inputmode: "decimal", class: "sp-amt", "data-amt": it.id, value: supAmtDraft[it.id] ?? (supAmtOf(it.id) ? String(supAmtOf(it.id)) : ""), placeholder: "예: 200", "aria-label": `${it.t} 받은 금액 (만 원)` });
+  const hint = el("small", { class: "sp-amthint" }), show = () => { const v = supAmtRead(inp.value); hint.textContent = v ? `= ${wonBig(v * 1e4)}` : ""; hint.style.color = v > 5000 ? "var(--danger)" : ""; if (v > 5000) hint.textContent += " · 만 원 단위가 맞나요?"; };
+  inp.addEventListener("input", () => { supAmtDraft[it.id] = inp.value; show(); }); show();
   const save = el("button", { type: "button", class: "tohome", text: "저장", onclick: () => {
-    const v = parseFloat(inp.value.replace(/[^0-9.]/g, ""));
-    supSave([["supAmt", it.id, Number.isFinite(v) && v > 0 ? Math.min(v, 100000) : null]], "금액을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.");
+    const v = supAmtRead(inp.value); delete supAmtDraft[it.id];
+    supSave([["supAmt", it.id, v ? Math.min(v, 100000) : null]], "금액을 저장하지 못했어요. 인터넷 연결을 확인해 주세요.");
   } });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") save.click(); });
-  return el("div", { class: "sp-amtrow" }, el("span", { text: "받은 금액" }), inp, el("span", { text: "만 원" }), save,
+  return el("div", { class: "sp-amtrow" }, el("span", { text: "받은 금액" }), inp, el("span", { text: "만 원" }), save, hint,
     el("small", { text: "매달 받는 건(부모급여 등) 받은 만큼 고쳐 적어요. ‘우리 해당’ 탭 맨 위에 합계가 나와요." }));
 }
+const SUP_LATE = WOONG.SUP_LATE || "아직 신청할 수 있어요 (늦으면 일부 못 받을 수 있어요)";
 function supCard(it, open) {
-  const m = supMark(it.id), done = supIsDone(it.id), due = it.todo ? supDue(it.todo.days) : "", late = !done && due && due < ymd(today0()), amt = supAmtOf(it.id);
+  const m = supMark(it.id), done = supIsDone(it.id), due = it.todo ? supDue(it.todo.days) : "", late = !done && due && due < ymd(today0()), amt = supAmtOf(it.id), soft = !!it.todo?.soft;
   const telOf = t => t.replace(/[^0-9]/g, "");
   const markBtn = (v, label) => el("button", { type: "button", class: v, "aria-pressed": String(m === v), text: label,
     onclick: e => { e.preventDefault(); setSupMark(it.id, m === v ? "" : v); } });
   let todoBox = null;
   if (it.todo && !done) {
     const b = el("button", { type: "button", class: "tohome" });
-    const paint = () => { const on = !!supTodoId(it); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 · 빼기" : "＋할 일"; };
+    const paint = () => { const on = !!supTodoId(it); const u = !on && undoOf("sp:" + it.id); b.className = "tohome" + (on ? " on" : ""); b.textContent = on ? "홈에 있음 · 빼기" : u ? "뺐어요 · 되돌리기" : "＋할 일"; };
     b.onclick = () => {
       const id = supTodoId(it);
-      if (id) todoDel(id);
+      if (undoOf("sp:" + it.id)) undoRun("sp:" + it.id);
+      else if (id) todoDelU(id, "sp:" + it.id);
       else { const nid = todoAdd(supTodoText(it), false, null, due || undefined); if (nid) { todos[nid].sp = it.id; todoWrite(nid); } }
       paint();
     };
     paint();
     todoBox = el("div", { class: "sp-todo" },
-      el("span", {}, due ? `마감 ${supMD(due)}${birthDate ? "" : " (예정일 기준)"}` : "기한 없음 · 나중에 할 일로",
+      el("span", {}, due ? (soft ? late ? SUP_LATE : `${supMD(due)}까지 하면 좋아요` : `마감 ${supMD(due)}`) + (birthDate ? "" : " (예정일 기준)") : "기한 없음 · 나중에 할 일로",
         el("small", { text: it.todo.why || "홈 '할 일'에 넣어 두면 잊지 않아요." })), b);
   }
   const ck = el("input", { type: "checkbox", class: "sp-ck", checked: done || null, "aria-label": `${it.t} 신청 완료` });
@@ -2626,7 +2715,7 @@ function supCard(it, open) {
       el("span", { class: "tt" }, el("label", { class: "sp-ckw", onclick: e => e.stopPropagation() }, ck), el("span", { class: "n", text: String(it.no).padStart(2, "0") }), el("span", { class: "nm", text: it.t })),
       it.brief ? el("span", { class: "br", text: it.brief }) : null,
       el("span", { class: "tg" },
-        done ? el("span", { class: "fin", text: `✓ 신청 완료 ${supMD(growth.supDone[it.id])}${amt ? ` · ${supFmt(amt)}` : ""}` }) : due ? el("span", { class: late ? "due late" : "due", text: late ? `기한 ${supMD(due)} 지남` : `마감 ${supMD(due)}` }) : null,
+        done ? el("span", { class: "fin", text: `✓ 신청 완료 ${supMD(growth.supDone[it.id])}${amt ? ` · ${supFmt(amt)}` : ""}` }) : due ? el("span", { class: late && !soft ? "due late" : "due", text: soft ? late ? SUP_LATE : `${supMD(due)}까지 하면 좋아요` : late ? `기한 ${supMD(due)} 지남` : `마감 ${supMD(due)}` }) : null,
         it.onestop ? el("span", { class: "os", text: "원스톱" }) : null,
         m === "y" ? el("span", { text: "✓ 해당" }) : m === "n" ? el("span", { text: "미해당" }) : null)),
     el("div", { class: "sp-body" },
@@ -2668,34 +2757,38 @@ const SUP_Q = [
 ];
 function supSuggest(q) {
   const out = {}, Y = ids => ids.forEach(i => (out[i] = "y")), N = ids => ids.forEach(i => (out[i] = "n")), set = (c, ids) => (c ? Y : N)(ids);
-  const inc = q.inc || "", ord = +q.order || 1, low = inc === "low", high = inc === "high";
+  const inc = q.inc || "", ord = +q.order || 0, low = inc === "low", high = inc === "high";
   // Everyone: newborn screening, 첫만남·축하금, 전기요금, 유축기, 부모급여·아동수당, care services, 국민행복카드, 임산부 독감, 나눔가게, 연금 크레딧, 세액공제
   Y(["b02", "b03", "b06", "b11", "b13", "r01", "r02", "r03", "r09", "r10", "r12", "r13", "r14", "r15", "r16", "r17", "r19", "r20", "r21", "r22", "p04", "p05", "p07", "p19", "m06", "m10"]);
   // Already pregnant and about to give birth: 임신 준비·난임 검사, 끝난 프로그램, 청소년 산모, 회사가 받는 지원
   N(["p01", "p02", "p03", "p06", "p08", "p11", "p12", "p13", "p14", "p15", "p22", "p23", "r07"]);
   if (inc) { set(low, ["b04"]); if (high) N(["b07", "r05", "p10", "p16", "p20"]); if (low) Y(["b07"]); }
-  if (inc || ord >= 3) set(low || ord >= 3, ["b05"]);
-  if (inc || ord >= 2 || q.twins === "y" || q.dis === "y") set(!high || ord >= 2 || q.twins === "y" || q.dis === "y", ["b12"]);
+  // 하나라도 맞으면 해당, 관련 질문을 다 답했는데 하나도 안 맞을 때만 미해당
+  if (low || ord >= 3) Y(["b05"]); else if (inc && ord) N(["b05"]);
+  if ((inc && !high) || ord >= 2 || q.twins === "y" || q.dis === "y") Y(["b12"]); else if (high && ord && q.twins && q.dis) N(["b12"]);
   if (q.dis) set(q.dis === "y", ["b08", "b09"]);
   if (q.work) set(q.work === "y", ["r06", "r08"]);
-  set(ord >= 2, ["m01", "m02", "m03", "m04", "m05", "m09", "m11"]);
-  set(ord >= 3, ["m07", "m08", "m12", "m13"]);
+  if (ord) set(ord >= 2, ["m01", "m02", "m03", "m04", "m05", "m09", "m11"]);
+  if (ord) set(ord >= 3, ["m07", "m08", "m12", "m13"]);
   return out;
 }
+let supQDraft = {};
 function supQuizView() {
-  const q = { order: "1", twins: "n", dis: "n", work: "y", ...(growth.supQ || {}) };
+  // 고른 답만 써요. 안 고른 질문은 비워 두고, 그 답이 필요한 항목은 표시하지 않아요. 고르는 중인 답은 supQDraft 에 있어 다른 폰이 저장해도 안 지워져요.
+  const q = { ...(growth.supQ || {}), ...supQDraft };
   const rows = SUP_Q.map(([k, label, opts]) => el("fieldset", { class: "sp-q" }, el("legend", { text: label }),
-    el("div", {}, opts.map(([v, t]) => el("button", { type: "button", "aria-pressed": String((q[k] || "") === v), text: t,
-      onclick: () => { q[k] = v; growth.supQ = { ...q }; drawSupport(); } })))));
-  const unmarked = Object.entries(supSuggest(q)).filter(([id]) => !supMark(id));
+    el("div", {}, opts.map(([v, t]) => el("button", { type: "button", "aria-pressed": String(k in q && q[k] === v), text: t,
+      onclick: () => { supQDraft[k] = v; drawSupport(); } })))));
+  const answered = SUP_Q.filter(([k]) => k in q).length;
+  const unmarked = (answered ? Object.entries(supSuggest(q)) : []).filter(([id]) => !supMark(id));
   return [
-    el("p", { class: "sp-intro", text: "몇 가지만 고르면 아직 표시 안 한 항목을 해당·미해당으로 골라 줘요. 이미 표시한 건 그대로 둬요. 확실하지 않은 건 비워 두니, 나머지는 열어 보고 직접 골라 주세요." }),
+    el("p", { class: "sp-intro", text: "몇 가지만 고르면 아직 표시 안 한 항목을 해당·미해당으로 골라 줘요. 이미 표시한 건 그대로 둬요. 안 고른 질문과 관련된 건 비워 두니, 나머지는 열어 보고 직접 골라 주세요." }),
     ...rows,
     el("div", { class: "sp-osbtn" },
-      el("button", { type: "button", class: "btn", text: unmarked.length ? `${unmarked.length}개 골라 주기` : "더 고를 게 없어요", disabled: !unmarked.length || null, onclick: () => {
+      el("button", { type: "button", class: "btn", text: !answered ? "먼저 하나 이상 골라 주세요" : unmarked.length ? `${unmarked.length}개 골라 주기` : "더 고를 게 없어요", disabled: !unmarked.length || null, onclick: () => {
         const ny = unmarked.filter(([, v]) => v === "y").length;
-        supTab = "mine";
-        supSave([["supQ", "", { ...q }], ...unmarked.map(([id, v]) => ["sup", id, v])]).then(() => showBanner(`해당 ${ny}개, 미해당 ${unmarked.length - ny}개를 골랐어요. 아내 휴대폰에도 같이 보여요.`));
+        supTab = "mine"; supQDraft = {};
+        supSave([["supQ", "", { ...q }], ...unmarked.map(([id, v]) => ["sup", id, v])]).then(() => showBanner(`해당 ${ny}개, 미해당 ${unmarked.length - ny}개를 골랐어요. 가족 휴대폰에도 같이 보여요.`));
       } })),
   ];
 }
@@ -2736,15 +2829,17 @@ function drawSupport() {
     const st = stages.find(s => s.id === supTab) || stages[0];
     const items = all.filter(it => it._stage === st.name);
     const ny = items.filter(it => supMark(it.id) === "y").length, nn = items.filter(it => supMark(it.id) === "n").length, nd = items.filter(it => supIsDone(it.id)).length;
-    if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: `지한이 태어나면 바로 챙길 것들이에요. 마감일은 ${birthDate ? `생일(${supMD(ymd(birthDate))})` : "예정일(12/15). 설정에서 생일을 넣으면 다시 맞춰져요"} 기준이에요. 부모급여·아동수당은 ‘양육’ 탭에 있어요.` }));
+    if (st.id === "birth") out.push(el("p", { class: "sp-intro", text: `지한이 태어나면 바로 챙길 것들이에요. 마감일은 ${birthDate ? `생일(${supMD(ymd(birthDate))})` : `예정일(${supMD(WOONG.DUE)}). 설정에서 생일을 넣으면 다시 맞춰져요`} 기준이에요. 부모급여·아동수당은 ‘양육’ 탭에 있어요.` }));
     if (st.id === "birth") out.push(supOneStopBox(all));
     out.push(el("p", { class: "sp-intro", text: `${items.length}개 · 해당 ${ny} · 미해당 ${nn} · 신청 완료 ${nd}. 눌러서 열고 ‘해당/미해당’을 고르면 ‘✓ 우리 해당’ 탭에도 모여요. 왼쪽 네모는 신청을 마쳤을 때 체크해요.` }));
     let sec = null;
     for (const it of items) { if (it._sec !== sec) { sec = it._sec; out.push(el("div", { class: "sp-h" }, el("h3", { text: sec }))); } out.push(card(it)); }
   }
   out.push(el("p", { class: "sp-src", text: `출처: ${supData.source}. ${supData.sourceNote} 문의: ${supData.office}` }));
+  const typing = box.contains(document.activeElement) && document.activeElement.dataset.amt, sel = typing ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   box.replaceChildren(...out.filter(Boolean));
   $("#sheet").scrollTop = keepY;
+  if (typing) { const f = box.querySelector(`[data-amt="${typing}"]`); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(...sel); } catch {} } }
 }
 async function openSupport() {
   const box = el("div", { id: "spBox" }, el("div", { class: "sp-empty", text: "불러오는 중이에요…" }));
@@ -2819,7 +2914,7 @@ function startLocal() {
   db = LocalDB;
   const seed = !lsGet(LS.seeded); lsSet(LS.seeded, "1");
   autoOff = lsGet(LS.autoOff) === "1";
-  attach(seed);
+  attach(seed); gcalBarDraw(); keepBarDraw();
   setTimeout(maybeHandleShare, 300);
   showBanner(hasFirebase() ? "지금은 이 휴대폰에만 저장돼요. 설정에서 가족 코드를 만들면 같이 볼 수 있어요." : (getKey() ? "" : "오른쪽 위 '설정'에서 제미나이 API 키를 넣어 주세요."));
 }
@@ -2832,11 +2927,12 @@ function startFamily(code, isNew) {
   attach(isNew);
   setTimeout(maybeHandleShare, 600);
   unsubs.push(fam.onSnapshot(s => {
-    familyKey = str(s.data()?.geminiKey, 200);
+    familyKey = str(s.data()?.geminiKey, 200); famBytes = docBytes(s.data() || {}); backupAt = +s.data()?.events?.bk || 0;
     onFamilyGrowth(s.data()?.growth); onFamilyCare(s.data()); onFamilyEvents(s.data()?.events, s.data()?.vax);
     const bd = str(s.data()?.birthDate, 10); if (bd && bd !== (birthDate && ymd(birthDate))) { setBirth(bd); selStage = null; renderDday(); render(); supResync(); gcalBarDraw(); }
     const off = s.data()?.autoFeed === false;
     if (off !== autoOff) { autoOff = off; applyVisible(); render(); if (!off) syncFeed(); }
+    keepBarDraw();
     showBanner(getKey() ? "" : "오른쪽 위 '설정'에서 제미나이 API 키를 넣어 주세요. 한 분만 넣으면 같이 써요.");
   }, () => {}));
 }
@@ -2856,7 +2952,7 @@ function askPrompt(q, noSearch) {
   const catText = CATS.map(c => `- ${c.id} (${c.name}): ${subsOf(c.id).join(", ") || "(없음)"}`).join("\n");
   const have = tips.slice(0, 60).map(t => `- ${t.title}`).join("\n") || "(없음)";
   const today = new Date().toISOString().slice(0, 10);
-  return `너는 한국에 사는 초보 부모를 돕는 육아 정보 정리 도우미야. ${familyContext()}
+  return `너는 한국에 사는 초보 부모를 돕는 육아 정보 정리 도우미야. ${familyContext(true)}
 지원금·대여·보건소처럼 지역마다 다른 정보는 전국 제도와 함께 ${REGION}(시·구청, 보건소) 것도 찾아서 따로 꿀팁으로 정리해.
 부모의 요청: """${q}"""
 
@@ -3077,7 +3173,7 @@ function readGrowth(x) {
   const supAmt = {}; for (const [id, v] of Object.entries(g.supAmt && typeof g.supAmt === "object" ? g.supAmt : {})) if (/^[a-z][0-9]{2}$/.test(id) && Number.isFinite(+v) && +v > 0) supAmt[id] = +v;
   const supQ = {}; for (const [k, v] of Object.entries(g.supQ && typeof g.supQ === "object" ? g.supQ : {})) if (/^[a-z]{1,8}$/.test(k) && typeof v === "string") supQ[k] = v.slice(0, 4);
   const money = {}; for (const [id, v] of Object.entries(g.money && typeof g.money === "object" ? g.money : {})) { const r = readMoney(v); if (/^x[a-z0-9]{4,24}$/.test(id) && r) money[id] = r; }
-  const diary = {}; for (const [k, v] of Object.entries(g.diary && typeof g.diary === "object" ? g.diary : {})) { const t = str(v?.t, DIARY_MAX); if (/^d\d{8}$/.test(k) && t) diary[k] = { t, at: +v.at || 0 }; }
+  const diary = {}; for (const [k, v] of Object.entries(g.diary && typeof g.diary === "object" ? g.diary : {})) { const t = str(v?.t, DIARY_KEEP); if (/^d\d{8}$/.test(k) && t) diary[k] = { t, at: +v.at || 0 }; }
   return { done, meds, sup, supDone, supAmt, supQ, money, diary };
 }
 async function saveGrowth() {
@@ -3126,38 +3222,89 @@ async function moneySave(id, e) {
   catch { showBanner("가계부를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 // ---------- 육아 일기 (family doc growth.diary.{dYYYYMMDD} = { t: "글", at: 저장 시각 }) ----------
-// 하루에 한 편. 가계부처럼 growth 아래라 Firestore 규칙을 바꾸지 않아도 돼요. 짧게(300자) 두어 가족 문서가 커지지 않게 해요.
+// 하루에 한 편 (두 사람이 같은 날 쓰면 저장할 때 합칠지 물어봐요). 가계부처럼 growth 아래라 Firestore 규칙을 바꾸지 않아도 돼요. 짧게(300자) 두어 가족 문서가 커지지 않게 해요.
 const DIARY_MAX = 300;
-async function diarySave(dk, t) {
-  if (t) growth.diary[dk] = { t, at: Date.now() }; else delete growth.diary[dk];
+const DIARY_KEEP = 1200;   // 두 사람 글을 합치면 300자가 넘을 수 있어서 읽을 때는 넉넉히
+// 쓰던 글은 이 휴대폰에 임시로 둬요: yw.diaryDraft = { dYYYYMMDD: { t: 쓰던 글, base: 창을 열 때의 글, at } }. 저장되면 지워요.
+const drafts = () => { try { const x = JSON.parse(lsGet("yw.diaryDraft") || "{}"); return x && typeof x === "object" ? x : {}; } catch { return {}; } };
+function draftSet(dk, d) { const x = drafts(); if (d) x[dk] = d; else delete x[dk]; lsSet("yw.diaryDraft", Object.keys(x).length ? JSON.stringify(x) : ""); }
+const draftOf = dk => { const d = drafts()[dk]; return d && typeof d.t === "string" && d.t.trim() !== (growth.diary[dk]?.t || "") ? d : null; };
+// 저장하기 직전에 지금 글을 다시 읽어서, 창을 열 때(base)와 다르면 덮지 않고 { now: 지금 글 } 을 돌려줘요. 저장했으면 null.
+async function diaryPut(dk, t, base) {
+  const e = t ? { t, at: Date.now() } : null;
+  if (fam) {
+    let late = false;
+    const tx = firebase.firestore().runTransaction(async x => {
+      if (late) throw new Error("timeout");
+      const now = str((await x.get(fam)).data()?.growth?.diary?.[dk]?.t, DIARY_KEEP);
+      if (now !== base && now !== t) return { now };
+      x.update(fam, { [`growth.diary.${dk}`]: e || FV().delete() }); return null;
+    });
+    const r = await Promise.race([tx, new Promise((_, no) => setTimeout(() => { late = true; no(new Error("timeout")); }, 12000))]);
+    if (r) return r;
+  }
+  if (e) growth.diary[dk] = e; else delete growth.diary[dk];
+  if (!fam) lsSet("yw.growth", JSON.stringify(growth));
+  draftSet(dk, null);
   if (curView() === "grow") renderGrow();
-  try { if (fam) await fam.update({ [`growth.diary.${dk}`]: t ? growth.diary[dk] : firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
-  catch { showBanner("일기를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  return null;
 }
 function diarySheet(day) {
-  const dk = dayKey(day), old = growth.diary[dk]?.t || "";
-  const ta = el("textarea", { id: "diaryT", maxlength: String(DIARY_MAX), placeholder: "오늘 지한이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
-  ta.value = old;
-  const cnt = el("div", { class: "cnt" }); const upd = () => { cnt.textContent = `${ta.value.length} / ${DIARY_MAX}자`; }; upd(); ta.addEventListener("input", upd);
-  const row = el("div", { class: "row" });
-  let ask = false;
+  const dk = dayKey(day), saved = growth.diary[dk]?.t || "", dr = draftOf(dk);
+  let base = dr ? String(dr.base || "") : saved, busy = false, ask = false;
+  const max = Math.max(DIARY_MAX, saved.length > DIARY_MAX ? DIARY_KEEP : 0);
+  const ta = el("textarea", { id: "diaryT", maxlength: String(max), placeholder: "오늘 지한이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
+  ta.value = dr ? dr.t : saved;
+  const st = el("p", { class: "note", role: "status", id: "diaryMsg", hidden: true }), say = (m, bad) => { st.textContent = m; st.hidden = !m; st.style.color = bad ? "var(--danger)" : ""; };
+  const cnt = el("div", { class: "cnt" }), upd = () => { cnt.textContent = `${ta.value.length} / ${ta.maxLength}자`; }; upd();
+  ta.addEventListener("input", () => { upd(); draftSet(dk, ta.value.trim() !== base ? { t: ta.value, base, at: Date.now() } : null); });
+  const note = dr ? el("p", { class: "note" }, "쓰던 글을 이어서 열었어요 (아직 저장 안 됨). ", el("button", { type: "button", class: "linkbtn", text: "버리고 저장된 글 보기", onclick: () => { draftSet(dk, null); closeSheet(); diarySheet(day); } })) : null;
+  const row = el("div", { class: "row" }), both = el("div", { id: "diaryBoth" });
+  const put = async t => {
+    if (busy) return; busy = true; drawRow(); say("저장하는 중이에요…");
+    try {
+      const c = await diaryPut(dk, t, base);
+      if (!c) { closeSheetIf(f); return; }
+      busy = false; say(""); drawBoth(t, c.now);
+    } catch (e) {
+      busy = false; drawRow();
+      if (t) draftSet(dk, { t, base, at: Date.now() });
+      say(t ? "아직 저장하지 못했어요. 쓴 글은 이 휴대폰에 두었으니, 인터넷이 될 때 일기를 다시 열어 저장해 주세요." : "지우지 못했어요. 인터넷 연결을 확인해 주세요.", true);
+      if (curView() === "grow") renderGrow();
+    }
+  };
+  // 그 사이 가족이 고쳤을 때: 두 글을 모두 보여 주고 고르게 해요
+  const drawBoth = (mine, theirs) => {
+    const join = [theirs, mine].filter(Boolean).join("\n\n"), go = t => { base = theirs; both.replaceChildren(); ta.hidden = cnt.hidden = row.hidden = false; put(t); };
+    if (mine) draftSet(dk, { t: mine, base: theirs, at: Date.now() });
+    ta.hidden = cnt.hidden = row.hidden = true; note?.remove();
+    const btn = (cls, text, onclick) => el("button", { type: "button", class: cls, text, onclick });
+    both.replaceChildren(el("p", { class: "warnbox", role: "alert", text: "그 사이 가족이 일기를 고쳤어요" }),
+      el("h4", { text: "가족이 저장한 글" }), el("p", { class: "calmemo", text: theirs || "(지웠어요)" }), el("h4", { text: "내가 쓴 글" }), el("p", { class: "calmemo", text: mine || "(지우기)" }),
+      el("div", { style: "display:grid;gap:8px" },
+        mine && theirs && join.length <= DIARY_KEEP ? btn("btn", "두 글 합치기", () => go(join)) : null,
+        btn("btn ghost", mine ? "내 글로 바꾸기" : "그래도 지우기", () => go(mine)),
+        btn("btn ghost", "가족 글 그대로 두기", () => { draftSet(dk, null); closeSheet(); renderGrow(); })));
+  };
   const drawRow = () => row.replaceChildren(
-    el("button", { class: "btn", type: "submit", text: old ? "고친 일기 저장" : "일기 저장" }),
-    ...!old ? [] : [ask
-      ? el("button", { type: "button", class: "del yes", text: "정말 지울게요", onclick: () => { closeSheet(); diarySave(dk, ""); } })
+    el("button", { class: "btn", type: "submit", disabled: busy, text: saved ? "고친 일기 저장" : "일기 저장" }),
+    ...!saved ? [] : [ask
+      ? el("button", { type: "button", class: "del yes", disabled: busy, text: "정말 지울게요", onclick: () => put("") })
       : el("button", { type: "button", class: "del", text: "지우기", onclick: () => { ask = true; drawRow(); } })]);
   drawRow();
-  const f = el("form", { class: "diaryform" }, ta, cnt, row);
-  f.onsubmit = ev => { ev.preventDefault(); const t = str(ta.value, DIARY_MAX); closeSheet(); if (t !== old) diarySave(dk, t); };
+  const f = el("form", { class: "diaryform" }, note, ta, cnt, row, st, both);
+  f.onsubmit = ev => { ev.preventDefault(); const t = str(ta.value, max); if (t === base && t === saved) { draftSet(dk, null); closeSheet(); return; } if (!t && !saved) { draftSet(dk, null); closeSheet(); return; } put(t); };
   openSheet(`${day.getMonth() + 1}월 ${day.getDate()}일 일기`, f);
+  sheetOnClose = () => { if (curView() === "grow") renderGrow(); };
   setTimeout(() => ta.focus(), 50);
 }
+const closeSheetIf = node => { if (node.isConnected && !$("#sheet").hidden) closeSheet(); };
 function diaryCard(day) {
-  const e = growth.diary[dayKey(day)];
+  const dr = draftOf(dayKey(day)), e = dr?.t.trim() ? dr : growth.diary[dayKey(day)];
   return el("button", { type: "button", class: "metric diary", "aria-label": e ? `${day.getMonth() + 1}월 ${day.getDate()}일 일기 고치기` : "일기 쓰기", onclick: () => diarySheet(day) },
     el("span", { class: "k", text: "일기" }),
     el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 지한이는 어땠나요?" : "이날 지한이는 어땠나요?" }),
-    el("span", { class: "n", text: e ? "눌러서 고치기" : "눌러서 쓰기" }));
+    el("span", { class: "n", text: dr?.t.trim() ? "✏️ 쓰던 글 · 아직 저장 안 됨" : e ? "눌러서 고치기" : "눌러서 쓰기" }));
 }
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 let moneyMode = "month", moneyFlash = "";
@@ -3333,6 +3480,34 @@ const idTime = id => { const t = parseInt(String(id).slice(1, 9), 36); return Nu
 const stable = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x);
 const careDays = raw => Object.entries(raw && typeof raw === "object" ? raw : {}).filter(([d, day]) => /^d\d{8}$/.test(d) && day && typeof day === "object");
 function byMonth(raw) { const out = {}; for (const [d, day] of careDays(raw)) (out[monthOfDay(d)] ||= {})[d] = day; return out; }
+// Firestore 문서 크기(바이트) 어림: 이름과 글자는 UTF-8 길이 + 1, 숫자 8, 참/거짓 1. 한도는 1MB(1,048,576).
+const utf8 = t => new Blob([t]).size + 1;
+function docBytes(v) {
+  if (typeof v === "string") return utf8(v);
+  if (typeof v === "number") return 8;
+  if (Array.isArray(v)) return v.reduce((n, x) => n + docBytes(x), 0);
+  if (v && typeof v === "object") return Object.entries(v).reduce((n, [k, x]) => n + utf8(k) + docBytes(x), 0);
+  return 1;
+}
+const DOC_WARN = 700 * 1024, DOC_MAX = 1048576, kb = n => `${Math.round(n / 1024).toLocaleString("ko-KR")}KB`;
+const DOC_PARTS = [["일기", d => d.growth?.diary], ["가계부", d => d.growth?.money], ["일정·할 일", d => d.events], ["예전 기록 사본", d => d.care]];
+let famBytes = 0;
+// 홈 위 한 줄: 저장 공간 경고(두 폰 모두) → 백업한 지 30일 넘음
+const BACKUP_DAYS = 30;
+let backupAt = 0;   // 마지막 백업 (가족이면 events.bk 에 있어 두 폰이 같이 봐요)
+function keepBarDraw() {
+  const bar = $("#keepBar"); if (!bar) return;
+  let kids = null;
+  if (fam && famBytes > DOC_WARN) {
+    const top = DOC_PARTS.map(([n, f]) => [n, docBytes(f(famData) || {})]).sort((a, b) => b[1] - a[1])[0];
+    kids = [el("span", { text: `⚠️ 가족 저장 공간이 ${kb(famBytes)} 찼어요 (한도 ${kb(DOC_MAX)}). 다 차면 저장이 안 돼요. 제일 큰 것은 ${top[0]} ${kb(top[1])}예요. 백업을 받아 두고 Claude에게 "일기를 월별 문서로 옮겨 줘"라고 말해 주세요.` }), el("button", { type: "button", class: "btn sm", text: "백업 받기", onclick: () => exportBackup() })];
+  } else if (curView() === "home" && +lsGet("yw.bkSnooze") < Date.now()) {
+    const from = backupAt || (fam ? +famData.createdAt || 0 : 0), n = from ? Math.floor((Date.now() - from) / 864e5) : 0;
+    if (n > BACKUP_DAYS) kids = [el("span", { text: backupAt ? `💾 마지막 백업이 ${n}일 전이에요` : "💾 아직 백업을 받은 적이 없어요" }), el("button", { type: "button", class: "btn sm", text: "지금 백업", onclick: () => exportBackup() }),
+      el("button", { type: "button", class: "btn sm ghost", text: "나중에", onclick: () => { lsSet("yw.bkSnooze", String(Date.now() + 3 * 864e5)); keepBarDraw(); } })];
+  }
+  bar.hidden = !kids; bar.replaceChildren(...(kids || []));
+}
 const countRecs = raw => careDays(raw).reduce((s, [, d]) => s + Object.keys(d).length, 0);
 function idsOf(raw) { const s = new Set(); for (const [, day] of careDays(raw)) for (const id of Object.keys(day)) s.add(id); return s; }
 
@@ -4234,7 +4409,8 @@ function medPhotoPrompt() {
  "place": "약국 또는 병원 이름",
  "memo": "보관법·주의사항 한 줄 80자 이내 (예: 냉장 보관, 흔들어서 먹이기)"}`;
 }
-async function medFromPhoto(f) {
+function medFromPhoto(f) { aiFileOk(() => medReadPhoto(f)); }
+async function medReadPhoto(f) {
   const st = el("div", { class: "status", text: "약봉투 사진을 줄이는 중이에요…" });
   openSheet("약봉투 읽는 중", el("div", { style: "display:grid;gap:10px" }, st, el("p", { class: "note", text: "사진은 제미나이가 글자를 읽는 데만 쓰고 앱에는 저장하지 않아요." })));
   try {
@@ -4718,9 +4894,77 @@ function readEvents(x) {
       if (typeof e.g === "string" && GID_RE.test(e.g)) out[id].g = e.g; if (e.gs === 1) out[id].gs = 1; if (e.na === 1) out[id].na = 1; }
   return out;
 }
+// ---------- 일정 휴지통: events.trash.{일정 id} = { 일정, x: 버린 때, by: "g" 구글에서 | "a" 앱에서 } (30일 뒤 정리) ----------
+let trash = {};
+function readTrash(x) {
+  const out = {}, src = x && typeof x === "object" ? x : {};
+  for (const [id, e] of Object.entries(readEvents(src))) { const at = +src[id].x || 0; if (at > Date.now() - WOONG.TRASH_DAYS * 864e5) out[id] = { ...e, x: at, by: src[id].by === "g" ? "g" : "a" }; }
+  return out;
+}
+const trashList = by => Object.entries(trash).filter(([, e]) => !by || e.by === by).sort((a, b) => b[1].x - a[1].x);
+const heldIds = () => Object.keys(gcalCfg.hold || {}).filter(id => events[id]);
+// 되돌리기: 새 id 로 다시 넣고 gs 를 달아 구글에도 새 일정으로 넣어요 (예전 구글 id 는 이미 "지워짐"이라 다시 쓰지 않아요).
+async function trashBack(ids) {
+  const up = {}, gone = FV2(); let n = 0;
+  for (const id of ids) {
+    const t = trash[id]; if (!t) continue;
+    const { x, by, ...e } = t, nid = WOONG.backId(id, x); gcalMarkEvent(e);
+    events[nid] = e; delete trash[id]; up[`events.${nid}`] = e; up[`events.trash.${id}`] = gone; n++;
+  }
+  if (!n) return;
+  await trashSave(up, `일정 ${n}개를 되돌렸어요.`);
+}
+const FV2 = () => fam ? FV().delete() : null;
+async function trashSave(up, msg) {
+  renderCal(); renderToday(); gcalBarDraw();
+  const p = fam ? fam.update(up) : (saveLocalEvents(), gcalSaveLocal(), Promise.resolve());
+  gcalSync(!gSrv(), p.catch(() => {}));
+  try { await p; if (msg) showBanner(msg); } catch { showBanner("저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+}
+// 구글에서 한꺼번에 여러 개가 지워졌을 때: 지울지 그대로 둘지 물어본 답
+async function holdAnswer(del) {
+  const ids = heldIds(), up = {}, now = Date.now();
+  for (const id of Object.keys(gcalCfg.hold)) up[`events.gcal.hold.${id}`] = FV2();
+  for (const id of ids) {
+    const e = events[id]; delete events[id]; up[`events.${id}`] = FV2();
+    if (del) { trash[id] = WOONG.trashOf(e, "g", now); up[`events.trash.${id}`] = trash[id]; }
+    else { const k = WOONG.trashOf(e, "g", now), nid = WOONG.backId(id, Math.floor(now / 6e4)); delete k.x; delete k.by; gcalMarkEvent(k); events[nid] = k; up[`events.${nid}`] = k; }
+  }
+  gcalCfg.hold = {};
+  await trashSave(up, del ? `일정 ${ids.length}개를 휴지통으로 옮겼어요. 30일 안에 되돌릴 수 있어요.` : `일정 ${ids.length}개를 그대로 두고 구글에도 다시 넣을게요.`);
+}
+function trashSheet() {
+  const box = el("div", { class: "trashbox" });
+  const draw = () => {
+    const l = trashList();
+    box.replaceChildren(el("p", { class: "note", text: "지운 일정은 30일 동안 여기 있어요. 되돌리면 구글 캘린더에도 다시 들어가요." }),
+      ...(l.length ? l.map(([id, e]) => el("div", { class: "rec" }, el("span", { class: "rtx" }, el("b", { text: `${md(e.d)}${e.d2 ? `~${md(e.d2)}` : ""}${e.t ? " " + e.t : ""} ${e.title}` }), el("br"), el("small", { class: "note", text: `${md(ymd(new Date(e.x)))} ${e.by === "g" ? "구글 캘린더에서 지움" : "앱에서 지움"}${e.m ? " · 메모 있음" : ""}` })),
+          el("button", { type: "button", "aria-label": `${e.title} 되돌리기`, text: "되돌리기", onclick: async () => { const p = trashBack([id]); draw(); await p; } }))) : [emptyS("휴지통이 비어 있어요")]),
+      l.length > 1 ? el("button", { type: "button", class: "btn ghost", text: `모두 되돌리기 (${l.length}개)`, onclick: async () => { const p = trashBack(l.map(x => x[0])); closeSheet(); await p; } }) : "");
+  };
+  draw(); openSheet("일정 휴지통", box);
+}
+// 홈과 캘린더 위: 구글에서 지워진 일정 안내. '확인'은 이 휴대폰에서만 접어요.
+function trashBarDraw() {
+  const bar = $("#trashBar"), link = $("#trashLink"); if (!bar) return;
+  const held = heldIds(), seen = +lsGet("yw.trashSeen") || 0, g = trashList("g").filter(([, e]) => e.x > seen), all = trashList().length;
+  link?.replaceChildren(...(all ? [el("button", { type: "button", class: "linkbtn", text: `🗑 휴지통 ${all}개`, onclick: trashSheet })] : []));
+  bar.hidden = !(held.length || g.length);
+  bar.replaceChildren(...(held.length ? [el("span", { text: `⚠️ 구글 캘린더에서 일정 ${held.length}개가 한꺼번에 지워졌어요. 앱에서도 지울까요? (${held.slice(0, 3).map(id => events[id].title).join(", ")}${held.length > 3 ? " …" : ""})` }),
+      el("button", { type: "button", class: "btn sm ghost", text: "그대로 두기", onclick: () => holdAnswer(false) }), el("button", { type: "button", class: "btn sm", text: "휴지통으로", onclick: () => holdAnswer(true) })]
+    : g.length ? [el("span", { text: `구글에서 지운 일정 ${g.length}개` }), el("button", { type: "button", class: "btn sm", text: "되돌리기", onclick: trashSheet }),
+      el("button", { type: "button", class: "btn sm ghost", text: "확인", onclick: () => { lsSet("yw.trashSeen", String(Date.now())); trashBarDraw(); } })] : []));
+}
+// 30일 지난 것은 앱을 열 때 정리해요
+let trashSwept = false;
+function trashSweep(raw) {
+  if (trashSwept || !fam) return; trashSwept = true;
+  const ids = WOONG.trashOld(raw, Date.now()).filter(id => /^[a-z0-9]{1,210}$/i.test(id));
+  if (ids.length) fam.update(Object.fromEntries(ids.map(id => [`events.trash.${id}`, FV().delete()]))).catch(() => {});
+}
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); gcalCfg = readGcal(ev?.gcal); gcalGdel = readGdel(ev?.gdel); gcalOldAlarms = Object.keys(ev?.alarm && typeof ev.alarm === "object" ? ev.alarm : {}).length; if (gcalOn()) gcalLoad(); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); renderAlarmBar(); gcalBarDraw(); }
-function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos })); gcalBarDraw(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); trash = readTrash(ev?.trash); if (ev?.trash) trashSweep(ev.trash); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); gcalCfg = readGcal(ev?.gcal); gcalGdel = readGdel(ev?.gdel); gcalOldAlarms = Object.keys(ev?.alarm && typeof ev.alarm === "object" ? ev.alarm : {}).length; if (gcalOn()) gcalLoad(); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); renderAlarmBar(); gcalBarDraw(); }
+function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos, trash })); gcalBarDraw(); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
 // Kept inside the events map as events.shift = { a: a 주간 date, off, o: { dYYYYMMDD: label } }, so the security rules stay the same.
@@ -4795,8 +5039,10 @@ function shiftSettings() {
 async function evSave(id, e, ask = true) {
   const keep = events[id]?.g; if (keep && !e.g) e.g = keep;
   gcalMarkEvent(e);
+  // 되돌리기(같은 id)로 다시 넣은 일정은 휴지통에서 빼고, 물어보던 것(hold)이면 지워요.
+  const more = {}; if (trash[id]) { delete trash[id]; more[`events.trash.${id}`] = FV2(); } if (gcalCfg.hold?.[id]) { delete gcalCfg.hold[id]; more[`events.gcal.hold.${id}`] = FV2(); }
   events[id] = e; renderCal(); renderToday();
-  const p = fam ? fam.update({ [`events.${id}`]: e }) : (saveLocalEvents(), Promise.resolve());
+  const p = fam ? fam.update({ [`events.${id}`]: e, ...more }) : (saveLocalEvents(), Promise.resolve());
   if (e.gs) gcalSync(ask && !gSrv(), p.catch(() => {}), t => showBanner(t.startsWith("구글 캘린더에 반영했어요") ? t : `${t} 구글 캘린더에는 아직 못 넣었어요. 위의 '구글에 넣기'를 눌러 주세요.`));
   try { await p; } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
@@ -4804,9 +5050,10 @@ async function evDelete(id) {
   if (evEditId === id) evForm(null, false);
   const old = events[id], gd = gcalDelFields(id, old);
   if (Object.keys(gd).length) gcalGdel[gidOf(id)] = 1;
+  if (old) trash[id] = WOONG.trashOf(old, "a", Date.now());
   delete events[id]; renderCal(); renderToday();
   // The delete and the "Google copy still there" mark go in one write, so the other phone sees the warning at once.
-  const p = fam ? fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete(), ...gd }) : (gcalSaveLocal(), saveLocalEvents(), Promise.resolve());
+  const p = fam ? fam.update({ [`events.${id}`]: firebase.firestore.FieldValue.delete(), ...(old ? { [`events.trash.${id}`]: trash[id] } : {}), ...gd }) : (gcalSaveLocal(), saveLocalEvents(), Promise.resolve());
   if (Object.keys(gd).length) gcalSync(!gSrv(), p.catch(() => {}));
   try { await p; } catch { showBanner("일정을 지우지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
@@ -5064,23 +5311,31 @@ function todoFromTip(tipId, text, done) {
   renderTodos(); todoWrite(id);
 }
 function todoDel(id) { delete todos[id]; renderTodos(); todoWrite(id); }
+// '홈에 있음 · 빼기'로 뺀 할 일은 1분 동안 같은 버튼으로 되돌릴 수 있어요 (메모까지 그대로).
+const todoUndo = {};
+const undoOf = key => { const u = todoUndo[key]; return u && Date.now() - u.at < 6e4 && !todos[u.id] ? u : null; };
+function todoDelU(id, key) { todoUndo[key] = { id, v: todos[id], at: Date.now() }; todoDel(id); }
+function undoRun(key) { const u = undoOf(key); delete todoUndo[key]; if (!u) return; todos[u.id] = u.v; renderTodos(); todoWrite(u.id); }
 // A tip's to-do can be copied onto the home "할 일" list. Same text that is still open on home counts as already added.
 function todoOpenId(text) {
   const x = str(text, 80);
   return Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].x === x) || null;
 }
 function homeTodoBtn(text, tipId) {
-  const b = el("button", { type: "button", class: "tohome" });
+  const b = el("button", { type: "button", class: "tohome" }), key = `tp:${tipId}:${text}`;
+  // 이 꿀팁에서 넣은 할 일(tp)만 뺄 수 있어요. 글자만 같은 다른 할 일은 건드리지 않아요.
+  const own = () => { const x = str(text, 80); return Object.keys(todos).find(id => !todos[id].c && !todos[id].done && todos[id].x === x && todos[id].tp === tipId); };
   const paint = () => {
-    const on = !!todoOpenId(text);
-    b.className = "tohome" + (on ? " on" : "");
-    b.textContent = on ? "홈에 있음 · 빼기" : "＋홈";
-    b.setAttribute("aria-label", on ? `${text}: 홈 할 일에서 빼기` : `${text}: 홈 할 일에 넣기`);
+    const on = !!own(), u = !on && undoOf(key), same = !on && !u && !!todoOpenId(text);
+    b.className = "tohome" + (on || same ? " on" : "");
+    b.textContent = on ? "홈에 있음 · 빼기" : u ? "뺐어요 · 되돌리기" : same ? "홈에 같은 할 일 있음" : "＋홈";
+    b.setAttribute("aria-label", on ? `${text}: 홈 할 일에서 빼기` : u ? `${text}: 되돌리기` : same ? `${text}: 홈에 같은 할 일이 있어요` : `${text}: 홈 할 일에 넣기`);
   };
   // A second tap takes it off the home list again (only while it is still open there).
   b.onclick = () => {
-    const id = todoOpenId(text);
-    if (id) todoDel(id); else todoAdd(text, false, tipId);
+    const id = own();
+    if (id) todoDelU(id, key); else if (undoOf(key)) undoRun(key);
+    else if (todoOpenId(text)) showBanner("직접 적은 같은 할 일이 홈에 있어요. 지우려면 홈의 할 일에서 지워 주세요."); else todoAdd(text, false, tipId);
     paint();
   };
   paint(); return b;
@@ -5963,67 +6218,85 @@ function localCommand(s) {
   const reply = ["기록했어요.", clock?.guess && !acts.some(isMed) ? `${sayAt(at)}${at.getMinutes() ? "으" : ""}로 적었어요.` : "", note].filter(Boolean).join(" ");
   return medCheck(acts, reply, clock?.guess) || { reply, actions: acts };
 }
-function botPrompt(text) {
-  const now = new Date(), t0 = today0();
-  const evs = allEvents().filter(e => evEnd(e) >= ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 14))).sort((a, b) => (a.d + (a.t || "")).localeCompare(b.d + (b.t || ""))).slice(0, 80)
-    .map(e => `${e.vax ? "-" : e.id} ${e.d}${e.d2 ? "~" + e.d2 : ""} ${e.t || "--:--"} ${e.title}${e.vax ? (e.done ? " (완료)" : "") : ` [${WHO_EV[e.who][0]}]`}`).join("\n") || "(없음)";
-  const days = [0, 1, 2].map(n => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - n), c = careSummary(d);
-    return `${ymd(d)}: 수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}, 소변 ${c.pee}, 대변 ${c.poop}, 잠 ${Math.round(c.sleep / 6) / 10}시간${c.last ? `, 마지막 수유 ${c.last}` : ""}`; }).join("\n");
-  const prev = botLog.slice(-8).map(m => `${m.r === "u" ? "부모" : "비서"}: ${m.x}${m.done?.length ? `\n  (앱에 한 일: ${m.done.join(" / ")})` : ""}`).join("\n");
-  return `너는 "지한이 육아노트" 앱의 비서야. ${familyContext()} 지금은 ${ymd(now)}(${DOW[now.getDay()]}) ${hm(now)}.
-부모가 한 말: """${text}"""
-
-앱에서 할 수 있는 일은 actions로 돌려줘:
-- 기록: {"type":"care","k":"feed|pump|pee|poop|sleep","ft":"formula|pumped|breast","ml":숫자,"min":숫자,"date":"YYYY-MM-DD","t":"HH:MM"}
+// 비서가 제미나이에 보내는 글은 질문에 필요한 칸만 넣어요 (무료 키는 구글이 내용을 볼 수 있어서).
+const BOT_TOPICS = {
+  cal: /일정|스케줄|예약|약속|캘린더|달력|방문|내일|모레|글피|이번\s*주|다음\s*주|다음\s*달|이번\s*달\s*(?:에\s*)?(?:뭐|일)|\d\s*월|\d{1,2}\s*일(?!째|동안)|\d\s*\/\s*\d|요일|뭐\s*(?:해|하지|있)/,
+  care: /수유|분유|모유|유축|맘마|젖|소변|쉬야|쉬\s*(?:했|하|쌌)|오줌|대변|응가|똥|기저귀(?!.*(?:샀|원|사기))|잠|잤|잔\s|재웠|재운|낮잠|깼|(?:먹|마시)(?:였|었|는|인)|트림|기록/,
+  health: /체온|열(?!쇠|심|어)|해열|타이레놀|세토펜|부루펜|이부|아세트|맥시부|덱시|챔프|콜대원|(?<![예계])약(?![속국간])|투약|유산균|비타민|철분|아파|아픈|아프|기침|콧물|토했|토하|게워|설사|혈변|발진|응급/,
+  hosp: /병원|소아과|소아청소년과|의원|응급실|진료|다녀왔/,
+  vax: /접종|주사|백신|맞았|맞혀|맞힐|검진|BCG|간염|폐렴구균|로타|독감|RSV|폴리오|DTaP/i,
+  shift: /근무|출근|교대|비번|휴무|주간|야간|연차|월차|휴가|당직|쉬는\s*날/,
+  money: /\d\s*(?:만|천)?\s*원|얼마(?!나|만큼|큼)|가계부|지출|돈|샀|결제|비용|영수증|환불|반품/,
+  todo: /할\s*일|투두|해야|챙겨|챙기|마감|까먹지|(?:다|끝)\s*(?:했|냈|났)|사기/,
+};
+function botTopics(text) {
+  const t = Object.keys(BOT_TOPICS).filter(k => BOT_TOPICS[k].test(text));
+  if (medPresets().some(p => text.replace(/\s/g, "").includes(p.nm.replace(/\s/g, "")))) t.push("health");
+  // "내일 소아과 일정 추가해"는 일정만 있으면 돼요
+  const food = /수유|분유|모유|유축|맘마|젖|소변|쉬|오줌|대변|응가|똥|기저귀|잠|잤|재웠/.test(text);   // "해열제 언제 먹였지?"의 "먹였"은 수유가 아니에요
+  return [...new Set(t)].filter(k => k !== "care" || food || !(t.includes("health") || t.includes("money"))).filter(k => k !== "hosp" || !(t.includes("cal") && !t.includes("health") && !/다녀왔|진료\s*받|갔다|들은/.test(text)));
+}
+function botPrompt(text, att) {
+  const now = new Date(), t0 = today0(), own = botTopics(text);
+  // 주제가 안 보이는 짧은 말("아니 그거 말고", "3시")은 바로 앞 대화의 주제를 이어받아요. 그래도 없으면 자료 없이 물어요.
+  const past = botLog.slice(0, -1), lastTp = own.length ? [] : [...past].reverse().find(m => m.tp?.length)?.tp || [];
+  const tp = own.length ? own : lastTp, has = k => tp.includes(k), all = !tp.length || !!att, can = (...k) => all || k.some(has);
+  const parts = [];
+  if (has("cal") || has("vax")) {
+    const evs = allEvents().filter(e => has("cal") || e.vax).filter(e => evEnd(e) >= ymd(e.vax ? t0 : new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 14))).sort((a, b) => (a.d + (a.t || "")).localeCompare(b.d + (b.t || ""))).slice(0, 80)
+      .map(e => `${e.vax ? "-" : e.id} ${e.d}${e.d2 ? "~" + e.d2 : ""} ${e.t || "--:--"} ${e.title}${e.vax ? (e.done ? " (완료)" : "") : ` [${WHO_EV[e.who][0]}]`}`).join("\n") || "(없음)";
+    parts.push(`[일정·예방접종]\n${evs}`);
+  }
+  if (has("care")) parts.push("[최근 기록]\n" + [0, 1, 2].map(n => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - n), c = careSummary(d);
+    return `${ymd(d)}: 수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}, 소변 ${c.pee}, 대변 ${c.poop}, 잠 ${Math.round(c.sleep / 6) / 10}시간${c.last ? `, 마지막 수유 ${c.last}` : ""}`; }).join("\n"));
+  if (has("todo")) parts.push(`[할 일 (id 내용 상태)]\n${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? (v.d > ymd(t0) ? ` (나중에 할 일, 마감 ${v.d})` : v.d < ymd(t0) ? ` (오늘 할 일, ${v.d}부터 밀린 일)` : " (오늘 할 일)") : " (나중에 할 일)"}`).join("\n") || "(없음)"}`);
+  if (has("money")) parts.push("[가계부]\n" + (() => { const l = moneyAll(); if (!l.length) return "(없음)"; const sum = x => x.reduce((n, e) => n + e.a, 0), ym = ymOf(t0), by = {}; l.forEach(e => { by[e.c] = (by[e.c] || 0) + e.a; });
+    return `지금까지 ${l.length}건 ${wonFmt(sum(l))}, 이번 달 ${wonFmt(sum(l.filter(e => e.d.slice(0, 7) === ym)))}\n분류별: ${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => `${MONEY_C[c][0]} ${wonFmt(a)}`).join(", ")}\n최근: ${l.slice(0, 15).map(e => `${e.d} ${e.t} ${wonFmt(e.a)}`).join(" / ")}`; })());
+  if (has("health") || has("hosp")) parts.push(`[최근 72시간 ${has("health") ? "체온·투약" : ""}${has("hosp") ? `${has("health") ? "·" : ""}병원` : ""}]\n${careEntries([...(has("health") ? ["temp", "med"] : []), ...(has("hosp") ? ["hosp"] : [])]).filter(e => Date.now() - e.at < 72 * 36e5).slice(0, 20).map(e => `${ymd(e.at)} ${e.t} ${healthDesc(e)}`).join("\n") || "(없음)"}`);
+  // 태어난 날 맞는 접종은 날짜가 곧 생일이라 날짜를 빼요
+  if (has("vax")) parts.push(`[예방접종 목록 (id 이름 권장 시작일 상태)]\n${VDOSES.filter(d => ymd(vDate(d.from)) <= ymd(babyDate(24, 0))).map(d => { const b0 = !d.from[0] && !d.from[1]; return `${d.id} ${vName(d)} ${b0 ? "태어난 직후" : ymd(vDate(d.from))} ${V_ST[vStatus(d)] || "예정"}${!b0 && ymdOk(vaxDone[d.id]) ? " " + vaxDone[d.id] : ""}`; }).join("\n")}`);
+  if (has("shift") && !shift.off) parts.push(`[아빠 교대근무 (주간→야간→비번→휴무 4조 2교대)]\n${[...Array(21)].map((_, i) => { const ds = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)), sh = shiftOn(ds); return `${ds} ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n")}`);
+  // 앞선 대화도 지금 주제와 같은 것만
+  const prev = past.slice(-8).filter(m => m.tp?.length && m.tp.every(k => tp.includes(k))).map(m => `${m.r === "u" ? "부모" : "비서"}: ${m.x}${m.done?.length ? `\n  (앱에 한 일: ${m.done.join(" / ")})` : ""}`).join("\n");
+  const meds = has("health") ? medPresets().filter(p => !p.ended) : [];
+  const how = [];
+  if (can("care", "health", "hosp")) how.push(`- 기록(care)은 이미 한 일만 넣어. 묻는 말("몇 번 했어?", "괜찮아?")이나 안 했다는 말("아직 안 했어"), 기억이 안 난다는 말은 기록하지 말고 답하거나 되물어.
+- 기록(care)의 시각에 오전/오후 말이 없고 1~12시면 지금보다 앞선 시각 중 가장 가까운 것으로 정해 (오후 4시의 "3시"는 15:00, 자정 직후의 "11시"는 어제 23:00이고 date도 어제). 시간 말이 없으면 지금 시각. 앞으로 있을 일정(event)에는 이 규칙을 쓰지 마.`);
+  if (can("care")) how.push(`- 기록: {"type":"care","k":"feed|pump|pee|poop|sleep","ft":"formula|pumped|breast","ml":숫자,"min":숫자,"date":"YYYY-MM-DD","t":"HH:MM"}
   수유량은 ml, 직접 수유는 min(분). pump는 엄마가 유축한 것(ml, min, "side":"l|r|b"). 아기가 유축한 모유를 먹었으면 feed + ft "pumped".
-- 건강 기록: 체온 {"type":"care","k":"temp","v":37.8,"date","t"}, 투약 {"type":"care","k":"med","nm":"해열제 (아세트아미노펜)|해열제 (이부프로펜)|해열제 (덱시부프로펜)|약 이름","ds":"3ml 같은 양, 없으면 빈 문자열","date","t"}${medPresets().filter(p => !p.ended).length ? ` (약봉투로 등록한 약: ${medPresets().filter(p => !p.ended).map(p => `"${medRecNm(p)}"${p.ds ? ` 한 번에 ${p.ds}` : ""}`).join(", ")}. 이 약을 먹였다고 하면 nm은 이 이름 그대로, 양을 말하지 않으면 ds는 등록한 양)` : ""}, 병원 {"type":"care","k":"hosp","nm":"병원 이름","memo":"왜 갔는지·들은 말","date","t"}
-- 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"}
-- 기록(care)은 이미 한 일만 넣어. 묻는 말("몇 번 했어?", "괜찮아?")이나 안 했다는 말("아직 안 했어"), 기억이 안 난다는 말은 기록하지 말고 답하거나 되물어.
-- 기록(care)의 시각에 오전/오후 말이 없고 1~12시면 지금보다 앞선 시각 중 가장 가까운 것으로 정해 (오후 4시의 "3시"는 15:00, 자정 직후의 "11시"는 어제 23:00이고 date도 어제). 앞으로 있을 일정(event)에는 이 규칙을 쓰지 마.
-- 해열제인데 약 이름을 모르면 nm은 "해열제"라고만 적어. 성분을 짐작하지 마. 부모가 먹은 약은 기록하지 마.
-- min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
-- 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"이어진 여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
+  잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜).`);
+  if (can("health")) how.push(`- 건강 기록: 체온 {"type":"care","k":"temp","v":37.8,"date","t"}, 투약 {"type":"care","k":"med","nm":"해열제 (아세트아미노펜)|해열제 (이부프로펜)|해열제 (덱시부프로펜)|약 이름","ds":"3ml 같은 양, 없으면 빈 문자열","date","t"}${meds.length ? ` (약봉투로 등록한 약: ${meds.map(p => `"${medRecNm(p)}"${p.ds ? ` 한 번에 ${p.ds}` : ""}`).join(", ")}. 이 약을 먹였다고 하면 nm은 이 이름 그대로, 양을 말하지 않으면 ds는 등록한 양)` : ""}
+  해열제인데 약 이름을 모르면 nm은 "해열제"라고만 적어. 성분을 짐작하지 마. 부모가 먹은 약은 기록하지 마.`);
+  if (can("hosp", "health")) how.push(`- 병원 다녀온 기록: {"type":"care","k":"hosp","nm":"병원 이름","memo":"왜 갔는지·들은 말","date","t"}`);
+  if (can("vax")) how.push(`- 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"}`);
+  if (can("cal", "hosp")) how.push(`- 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"이어진 여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
   날짜가 띄엄띄엄이면 덩어리마다 event를 따로 만들어. 이어진 날(예: 11-15, 11~15일)만 date~date2로 묶고, 쉼표로 나열한 날(예: 5,8일)은 날마다 하나씩.
   예) "1월5,8일 11-15 18일 산후조리사" → event 4개: 1/5, 1/8, 1/11~1/15, 1/18. 사이에 빈 날(6·7·9·10·16·17일)을 절대 채우지 마.
   월을 한 번만 말하면 뒤의 날짜도 같은 달. 오늘보다 앞선 달이면 내년이야.
 - 일정 지우기: {"type":"event_del","id":"아래 [일정] 목록 맨 앞의 id"} ("-"인 예방접종·검진은 못 지워). 일정을 고치라면 event_del로 지우고 event로 새로 넣어.
-  "아니", "잘못 넣었어", "그거 말고"처럼 바로 앞에 한 일을 고치라는 말이면 [앞선 대화]의 '앱에 한 일'을 보고 틀린 것을 지운 뒤 맞게 다시 넣어.
-- 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}
-- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
+  "아니", "잘못 넣었어", "그거 말고"처럼 바로 앞에 한 일을 고치라는 말이면 [앞선 대화]의 '앱에 한 일'을 보고 틀린 것을 지운 뒤 맞게 다시 넣어.`);
+  if (can("shift")) how.push(`- 아빠 교대근무 바꾸기: {"type":"shift","date":"YYYY-MM-DD","label":"주간|야간|비번|휴무|연차|초)주간|초)야간|지정근무|병가|휴가 등 8자 이내, 원래 순서로 되돌리면 빈 문자열"}`);
+  if (can("todo", "cal")) how.push(`- 할 일 추가: {"type":"todo","x":"짧은 할 일","today":false,"due":"마감일 YYYY-MM-DD 또는 빈 문자열 (지난 날짜도 돼)"}
   홈의 할 일은 두 칸이야: 오늘 할 일(날짜가 지나도 못 한 일은 '밀린 일' 표시를 달고 여기 남아), 나중에 할 일.
   today는 부모가 "오늘"이라고 분명히 말했을 때만 true. "할 일에 추가", "나중에 할 일"이면 false (나중에 할 일로 들어가).
   "12월 3일까지", "마감일은 금요일", "내일까지"처럼 날짜가 있으면 due에 그 날짜를 넣어. 마감일이 있는 할 일은 그날 앱이 오늘 할 일로 옮겨.
-  목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마., 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}
-- 가계부(지한이에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자 (환불·반품·캐시백 등 돌려받은 돈은 마이너스, 예: -12000),"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
-  분류: ${Object.entries(MONEY_C).map(([k, c]) => `${k}=${c[0]}`).join(", ")}. "3만 5천원"은 35000. 영수증·주문 내역 사진이면 아기·출산 관련 물건만 한 줄에 하나씩, 날짜는 영수증 날짜, 할인 뒤 실제로 낸 돈.
-- 기록이나 일정을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 자료에 없으면 없다고 해.
+  목록(1. 2. 또는 줄바꿈)으로 여러 개를 말하면 한 줄에 할 일 하나. 괄호 속 쉼표로는 나누지 마.
+- 할 일 다 함: {"type":"todo_done","id":"아래 목록의 id"}`);
+  if (can("money")) how.push(`- 가계부(아기에게 쓴 돈) 적기: {"type":"money","a":원 단위 숫자 (환불·반품·캐시백 등 돌려받은 돈은 마이너스, 예: -12000),"t":"무엇 (40자 이내)","c":"${Object.keys(MONEY_C).join("|")}","date":"산 날 YYYY-MM-DD","m":"어디서·몇 개 같은 메모 또는 빈 문자열"}
+  분류: ${Object.entries(MONEY_C).map(([k, c]) => `${k}=${c[0]}`).join(", ")}. "3만 5천원"은 35000. 영수증·주문 내역 사진이면 아기·출산 관련 물건만 한 줄에 하나씩, 날짜는 영수증 날짜, 할인 뒤 실제로 낸 돈.`);
+  return { tp, text: noName(`너는 육아노트 앱의 비서야. ${familyContext()} 지금은 ${ymd(now)}(${DOW[now.getDay()]}) ${hm(now)}.
+부모가 한 말: """${text}"""
+
+앱에서 할 수 있는 일은 actions로 돌려줘:
+${how.join("\n")}
+- 앱에 적힌 것을 묻는 말이면 actions 없이 아래 자료만 보고 답해. 아래에는 이 말과 관련 있어 보이는 자료만 있어. 필요한 자료가 없으면 지어내지 말고, 무엇을 보고 싶은지 한 번 더 말해 달라고 해.
 - 육아 정보 질문이면 1~3문장으로 짧게 답하고, 자세한 건 꿀팁 탭에서 물어보라고 해. 걱정되는 증상이면 소아과나 119를 먼저 말해.
 - 날짜나 시간이 애매하면 가장 그럴듯하게 정하고 reply에 어떻게 정했는지 적어.
 - 하지만 어떻게 할지 정말 갈리는 경우(예: 할 일을 넣으라는데 오늘인지 나중인지, 날짜 말이 없음)에는 actions를 비우고 reply에 짧은 질문, "ask"에 2~4개 선택지를 줘:
   "ask":[{"label":"버튼 글자 12자 이내","reply":"고르면 보여줄 말","actions":[그 선택지일 때 할 actions]}]
-
-[일정·예방접종]
-${evs}
-
-[최근 기록]
-${days}
-
-[할 일 (id 내용 상태)]
-${Object.entries(todos).filter(([, v]) => !v.done && !v.c).slice(0, 40).map(([id, v]) => `${id} ${v.x}${v.d ? (v.d > ymd(t0) ? ` (나중에 할 일, 마감 ${v.d})` : v.d < ymd(t0) ? ` (오늘 할 일, ${v.d}부터 밀린 일)` : " (오늘 할 일)") : " (나중에 할 일)"}`).join("\n") || "(없음)"}
-
-[가계부]
-${(() => { const all = moneyAll(); if (!all.length) return "(없음)"; const sum = l => l.reduce((x, e) => x + e.a, 0), ym = ymOf(t0), by = {}; all.forEach(e => { by[e.c] = (by[e.c] || 0) + e.a; });
-  return `지금까지 ${all.length}건 ${wonFmt(sum(all))}, 이번 달 ${wonFmt(sum(all.filter(e => e.d.slice(0, 7) === ym)))}\n분류별: ${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, a]) => `${MONEY_C[c][0]} ${wonFmt(a)}`).join(", ")}\n최근: ${all.slice(0, 15).map(e => `${e.d} ${e.t} ${wonFmt(e.a)}`).join(" / ")}`; })()}
-
-[최근 72시간 체온·투약·병원]
-${careEntries(["temp", "med", "hosp"]).filter(e => Date.now() - e.at < 72 * 36e5).slice(0, 20).map(e => `${ymd(e.at)} ${e.t} ${healthDesc(e)}`).join("\n") || "(없음)"}
-
-[예방접종 목록 (id 이름 권장 시작일 상태)]
-${VDOSES.filter(d => ymd(vDate(d.from)) <= ymd(babyDate(24, 0))).map(d => `${d.id} ${vName(d)} ${ymd(vDate(d.from))} ${V_ST[vStatus(d)] || "예정"}${ymdOk(vaxDone[d.id]) ? " " + vaxDone[d.id] : ""}`).join("\n")}
-${shift.off ? "" : `\n[아빠 교대근무 (주간→야간→비번→휴무 4조 2교대)]\n${[...Array(21)].map((_, i) => { const ds = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)), sh = shiftOn(ds); return `${ds} ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n")}\n`}
-${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
+${parts.length ? "\n" + parts.join("\n\n") + "\n" : ""}${prev ? `\n[앞선 대화]\n${prev}\n` : ""}
 먼저 "think"에 부모 말을 빠짐없이 쪼개 적어 (날짜·숫자·사람을 하나씩, 어떤 action을 몇 개 만들지). 그다음 actions를 그 계획대로 만들고, reply는 한 일을 짧게 말해.
-JSON 하나만 출력해: {"think":"…","reply":"해요체 1~3문장","actions":[],"ask":[]}`;
+JSON 하나만 출력해: {"think":"…","reply":"해요체 1~3문장","actions":[],"ask":[]}`) };
 }
 function execActions(acts, said) {
   const done = [], undos = [];
@@ -6093,12 +6366,21 @@ function botCancel(say) {
 const BOT_TIMEOUT = 90;   // seconds; covers one wait-out of a per-minute limit
 // A file for the assistant to read (photo, PDF, text). It goes to Gemini with the next message only and is never saved.
 let botAtt = null;
+const AI_NOTE = "비서에게 말하면 관련 기록이 구글로 가요. 무료 키는 구글이 내용을 볼 수 있어요. 결제를 연결한 키는 제품 개선에 쓰지 않아요.";
+// 사진·서류를 처음 올릴 때 한 번(휴대폰마다) 알려 주고, 괜찮다고 하면 이어서 해요.
+function aiFileOk(next) {
+  if (lsGet("yw.fileNote")) { next(); return; }
+  openSheet("올리기 전에 한 번만 볼게요", el("div", { style: "display:grid;gap:12px" },
+    el("p", { text: AI_NOTE }),
+    el("p", { text: "사진이나 서류도 그대로 구글로 가요. 처방전·병원 서류는 이름, 주민등록번호, 주소를 손으로 가리거나 잘라 내고 올려 주세요. 앱에는 저장하지 않아요." }),
+    el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:8px" }, el("button", { type: "button", class: "btn ghost", text: "안 올릴래요", onclick: closeSheet }),
+      el("button", { type: "button", class: "btn", text: "알겠어요, 올릴게요", onclick: () => { lsSet("yw.fileNote", "1"); closeSheet(); next(); } }))));
+}
 const BOT_FILE_MAX = 15 * 1048576;
 function botAttach(f) {
   if (!/^image\/|^application\/pdf$|^text\/plain$/.test(f.type || "")) { alertBanner("사진, PDF, 글(txt) 파일만 올릴 수 있어요."); return; }
   if (f.size > BOT_FILE_MAX) { alertBanner("파일이 너무 커요. 15MB 아래 파일로 올려 주세요."); return; }
-  botAtt = f; drawBotAtt(); $("#botIn").focus();
-  $("#botBtn").classList.add("lit");
+  aiFileOk(() => { botAtt = f; drawBotAtt(); $("#botIn").focus(); $("#botBtn").classList.add("lit"); });
 }
 function drawBotAtt() {
   const b = $("#botAttBox"); b.hidden = !botAtt;
@@ -6112,6 +6394,7 @@ async function runBot(text) {
   botLast = { t: text, at: Date.now() };
   botLog.push({ r: "u", x: (att ? `📎 ${att.name}\n` : "") + text }); $("#botIn").value = ""; fitBotIn();
   if (att) { botAtt = null; drawBotAtt(); }
+  const asked = botLog[botLog.length - 1]; asked.tp = botTopics(text);
   // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
   const q = [...botLog].reverse().find(m => m.r === "a");
   if (q?.ask && !att) {
@@ -6120,9 +6403,10 @@ async function runBot(text) {
     if (q.ask.some(o => o === NO_REC)) q.x += "\n(답을 고르지 않아서 이 약은 기록하지 않았어요.)";
     q.ask = null;   // something else was said: the question is dropped
   }
+  const nLog = botLog.length;
   const local = att ? null : localCommand(text);
-  if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask }); drawBot(); return; }
-  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo }); drawBot(); return; }
+  if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask, tp: asked.tp }); drawBot(); return; }
+  if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo, tp: asked.tp }); drawBot(); return; }
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
   botBusy = true; $("#botBtn").disabled = true; drawBot();
   const run = ++botRun, timer = setTimeout(() => { if (run === botRun) botCancel(`${BOT_TIMEOUT}초가 지나도 답이 없어서 멈췄어요. 인터넷을 확인하고 다시 말해 주세요.`); }, BOT_TIMEOUT * 1000);
@@ -6132,13 +6416,15 @@ async function runBot(text) {
     if (att) {
       const f = /^image\//.test(att.type) ? await shrinkPhoto(att) : att;
       parts.push({ inline_data: { mime_type: f.type || att.type, data: await b64(f) } },
-        { text: `[첨부 파일] 부모가 "${str(att.name, 80)}" 파일을 같이 보냈어. 내용을 읽고 부모의 말에 답해. 병원 서류·처방전·안내문이면 날짜, 다음 진료, 주의할 점을 짧게 정리하고, 일정·할 일·투약 기록으로 넣을 게 있으면 actions로 넣어 (확실한 것만). 약봉투라서 약을 등록하고 싶어 하면 입력창 왼쪽 + 버튼의 '약봉투 사진 찍기'를 쓰라고 알려 줘. 이름·주민번호 같은 개인정보는 답에 쓰지 마.` });
+        { text: `[첨부 파일] 부모가 파일을 같이 보냈어. 내용을 읽고 부모의 말에 답해. 병원 서류·처방전·안내문이면 날짜, 다음 진료, 주의할 점을 짧게 정리하고, 일정·할 일·투약 기록으로 넣을 게 있으면 actions로 넣어 (확실한 것만). 약봉투라서 약을 등록하고 싶어 하면 입력창 왼쪽 + 버튼의 '약봉투 사진 찍기'를 쓰라고 알려 줘. 이름·주민번호 같은 개인정보는 답에 쓰지 마.` });
     }
-    parts.push({ text: botPrompt(text) });
+    const bp = botPrompt(text, att); asked.tp = bp.tp; parts.push({ text: bp.text });
     const j = await generate({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
     if (run !== botRun) return;   // cancelled or timed out meanwhile
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
-    let out; try { out = parseLooseJson(txt); } catch { out = { reply: str(txt, 600) }; }
+    // 이름을 "아기"로 바꿔 보냈으니, 부모가 이름을 말했으면 답에서는 이름으로 되돌려요
+    const back = t => /지한/.test(text) && !/아기/.test(text) ? t.replace(/아기/g, "지한이") : t;
+    let out; try { out = parseLooseJson(back(txt)); } catch { out = { reply: str(back(txt), 600) }; }
     const ask = Array.isArray(out?.ask) ? out.ask.filter(o => str(o?.label, 20) && Array.isArray(o.actions)).slice(0, 4)
       .map(o => ({ label: str(o.label, 20), reply: str(o.reply, 200), actions: o.actions.slice(0, 31) })) : [];
     if (ask.length >= 2 && !(Array.isArray(out?.actions) && out.actions.length)) { botLog.push({ r: "a", x: str(out?.reply, 800) || "어떻게 할까요?", ask }); return; }
@@ -6161,7 +6447,7 @@ async function runBot(text) {
     const msg = e?.code === "upload" ? "제미나이에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요." : errText(e, "답을 만들지 못했어요. 잠시 뒤 다시 해 주세요.");
     botLog.push({ r: "a", x: msg + (why ? ` (이유: ${why})` : "") });
   }
-  finally { clearTimeout(timer); if (run === botRun) { botBusy = false; $("#botBtn").disabled = false; drawBot(); } }
+  finally { clearTimeout(timer); botLog.slice(nLog).forEach(m => { m.tp ||= asked.tp; }); if (run === botRun) { botBusy = false; $("#botBtn").disabled = false; drawBot(); } }
 }
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
@@ -6314,7 +6600,8 @@ let gcalCfg = { calId: "", feed: null, auto: {}, noShift: false, noVax: false },
 let gcalLastErr = "", gtok = null, gcalClient = null, gcalWait = null, gcalBusy = false;
 function readGcal(x) {
   const c = { calId: GCAL_ID_RE.test(x?.calId || "") ? x.calId : "", feed: null, auto: {}, noShift: x?.noShift === true, noVax: x?.noVax === true, st: typeof x?.st === "string" && x.st.length <= 500 ? x.st : "",
-    srv: +x?.srv > 0 ? +x.srv : 0, srvErr: typeof x?.srvErr === "string" ? x.srvErr.slice(0, 20) : "" };
+    srv: +x?.srv > 0 ? +x.srv : 0, srvErr: typeof x?.srvErr === "string" ? x.srvErr.slice(0, 20) : "", hold: {} };
+  for (const id of Object.keys(x?.hold && typeof x.hold === "object" ? x.hold : {})) if (/^[a-z0-9]{1,210}$/i.test(id)) c.hold[id] = 1;
   if (x?.feed && GID_RE.test(x.feed.g || "") && +x.feed.at > 0) c.feed = { g: x.feed.g, at: +x.feed.at };
   for (const [g, h] of Object.entries(x?.auto && typeof x.auto === "object" ? x.auto : {})) if (GID_RE.test(g) && typeof h === "string" && h.length <= 20) c.auto[g] = h;
   return c;
@@ -6322,7 +6609,9 @@ function readGcal(x) {
 const readGdel = x => Object.fromEntries(Object.keys(x && typeof x === "object" ? x : {}).filter(k => GID_RE.test(k)).map(k => [k, 1]));
 const gcalOn = () => !!gcalCfg.calId;
 // The automatic sync job (scripts/gcal-sync.mjs on GitHub) checked in lately and works: then the app never needs to open Google's window.
-const gSrv = () => gcalOn() && gcalCfg.srv > Date.now() - 30 * 60e3 && !gcalCfg.srvErr;
+// It runs once an hour and GitHub is often late, so "alive" means within the last 3 hours.
+const G_SRV_ALIVE = 3 * 36e5;
+const gSrv = () => gcalOn() && gcalCfg.srv > Date.now() - G_SRV_ALIVE && !gcalCfg.srvErr;
 // Google event ids allow only 0-9 and a-v: "a0" + the app id in hex.
 // An event first made in Google keeps its own id: its app id is "gg" + that id.
 const gidOf = WOONG.gidOf;
@@ -6524,14 +6813,17 @@ async function gcalPull(tok, say) {
     }
     const up = {}, plan = WOONG.gcalPullPlan(items, { ...events, gdel: gcalGdel, gcal: gcalCfg });
     for (const g of plan.autoDel) { delete gcalCfg.auto[g]; if (fam) up[`events.gcal.auto.${g}`] = FV().delete(); }
-    for (const id of plan.del) { delete events[id]; if (fam) up[`events.${id}`] = FV().delete(); }
+    // 지워진 일정은 휴지통으로. 한꺼번에 많으면 지우지 않고 두 폰에 물어봐요 (events.gcal.hold).
+    for (const id of plan.del) { delete events[id]; trash[id] = plan.trash[id]; if (fam) { up[`events.${id}`] = FV().delete(); up[`events.trash.${id}`] = trash[id]; } }
+    for (const id of plan.hold) { gcalCfg.hold[id] = 1; up[`events.gcal.hold.${id}`] = 1; }
+    for (const id of plan.unhold) { delete gcalCfg.hold[id]; if (fam) up[`events.gcal.hold.${id}`] = FV().delete(); }
     for (const [id, e] of Object.entries(plan.set)) { events[id] = e; up[`events.${id}`] = e; }
     added = plan.added; changed = plan.changed; gone = plan.gone;
     if (next) { gcalCfg.st = next; up["events.gcal.st"] = next; }
     if (fam) { if (Object.keys(up).length) await fam.update(up); } else { saveLocalEvents(); gcalSaveLocal(); }
     gcalPulledAt = Date.now();
-    if (added + changed + gone) { renderCal(); renderToday(); say?.(`구글 캘린더에서 ${[added && `새 일정 ${added}개`, changed && `바뀐 일정 ${changed}개`, gone && `지운 일정 ${gone}개`].filter(Boolean).join(", ")}를 가져왔어요.`); }
-    else say?.("구글 캘린더에서 새로 바뀐 일정은 없어요.");
+    if (added + changed + gone) { renderCal(); renderToday(); say?.(`구글 캘린더에서 ${[added && `새 일정 ${added}개`, changed && `바뀐 일정 ${changed}개`, gone && `지운 일정 ${gone}개(휴지통에 있어요)`].filter(Boolean).join(", ")}를 가져왔어요.`); }
+    else if (!plan.hold.length) say?.("구글 캘린더에서 새로 바뀐 일정은 없어요.");
   } catch (e) { say?.(gcalApiErr(e)); }
   finally { gcalPulling = false; gcalPullDraw(); gcalBarDraw(); }
 }
@@ -6541,15 +6833,16 @@ function gcalPullDraw() {
   if (!gcalOn()) { box.replaceChildren(); return; }
   box.replaceChildren(el("button", { type: "button", class: "linkbtn", disabled: gcalPulling, text: gcalPulling ? "구글 캘린더 확인하는 중…" : "🔄 구글 캘린더에서 가져오기", onclick: () => {
     gcalAuth((tok, err) => { if (!tok) { showBanner(gcalErr(err)); return; } gcalPull(tok, t => showBanner(t)).then(() => gcalSync(false)); });
-  } }), gcalPulledAt ? el("small", { class: "note", text: ` ${alHm(new Date(gcalPulledAt))}에 확인` }) : null);
+  } }), gcalPulledAt ? el("small", { class: "note", text: ` ${alHm(new Date(gcalPulledAt))}에 확인` }) : "");
 }
 // The line on top (home and calendar): what Google doesn't have yet. Shown on both phones, since it comes from the family doc.
 function gcalBarDraw() {
+  trashBarDraw();
   const bar = $("#gcalBar"); if (!bar) return;
   const nDel = gcalOn() ? Object.keys(gcalGdel).length : 0, nEv = gcalOn() ? Object.values(events).filter(gPending).length + gAutoPending().length : 0;
   bar.hidden = !(nDel || nEv); if (bar.hidden) { bar.replaceChildren(); return; }
   gcalLoad();
-  if (gSrv()) { bar.replaceChildren(el("span", { text: `⏳ 구글 캘린더에 몇 분 안에 자동으로 들어가요 (${nDel + nEv}개)` }), el("button", { type: "button", class: "btn sm ghost", disabled: gcalBusy, text: gcalBusy ? "하는 중…" : "지금 넣기", onclick: () => gcalSync(true) })); return; }
+  if (gSrv()) { bar.replaceChildren(el("span", { text: `⏳ 구글 캘린더에 한두 시간 안에 자동으로 들어가요 (${nDel + nEv}개)` }), el("button", { type: "button", class: "btn sm ghost", disabled: gcalBusy, text: gcalBusy ? "하는 중…" : "지금 넣기", onclick: () => gcalSync(true) })); return; }
   bar.replaceChildren(el("span", { text: nDel ? `⚠️ 지운 일정 ${nDel}개의 알림이 아직 올 수 있어요${nEv ? ` · 반영 안 된 일정 ${nEv}개` : ""}` : `⚠️ 구글 캘린더에 반영 안 된 일정 ${nEv}개` }),
     el("button", { type: "button", class: "btn sm", disabled: gcalBusy, text: gcalBusy ? "하는 중…" : nDel ? "지금 지우기" : "구글에 넣기", onclick: () => gcalSync(true) }));
 }
@@ -6653,10 +6946,10 @@ function gcalSrvLine() {
   const t = c.srvErr === "share" ? `⚠️ 자동 동기화: 서비스 계정이 지한이 캘린더에 들어가지 못해요. 캘린더 공유에 서비스 계정 이메일을 '일정 변경'으로 넣어 주세요.`
     : c.srvErr === "sa" ? "⚠️ 자동 동기화: 서비스 계정 키(GCAL_SA)가 맞지 않아요."
     : c.srvErr ? `⚠️ 자동 동기화가 ${at}에 실패했어요. 잠시 뒤 다시 해요.`
-    : gSrv() ? `✅ 자동 동기화 켜짐 · 마지막 확인 ${at}. 앱을 안 열어도 몇 분마다 구글 캘린더와 맞춰요.`
-    : c.srv ? `자동 동기화가 ${at} 뒤로 쉬고 있어요. 곧 다시 돌아요. 그동안은 앱이 직접 넣어요.`
-    : "자동 동기화는 아직 꺼져 있어요. 켜기 전에는 일정을 넣을 때 구글 로그인 창이 뜰 수 있어요.";
-  return el("p", { class: "note", text: t });
+    : gSrv() ? `✅ 자동 동기화 켜짐 · 마지막 확인 ${at}. 앱을 안 열어도 한 시간에 한 번쯤 구글 캘린더와 맞춰요.`
+    : c.srv ? `⏸ 자동 동기화: 멈춰 있음 · 마지막 확인 ${at}. 지금은 '구글에 넣기'나 '구글 캘린더에서 가져오기'를 눌러야 맞춰져요.`
+    : "⏸ 자동 동기화: 꺼져 있음. 지금은 앱에서 '구글에 넣기'나 '구글 캘린더에서 가져오기'를 눌러야 맞춰져요 (구글 로그인 창이 뜰 수 있어요).";
+  return el("p", { class: "note", id: "gcalSrv", style: gSrv() ? null : "font-weight:700;color:var(--ink)", text: t });
 }
 // What the app makes by itself also goes in (on unless turned off here). Turning one off takes those events out of Google.
 function gcalAutoToggles() {
@@ -6689,8 +6982,8 @@ function gcalSettingsBlock() {
       try {
         // calendars.get needs a wider permission than calendar.events; listing its events works with ours and also returns its name.
         const c = await gcalApi(tok, "GET", "/events");
-        const fresh = v !== prev; if (fresh) { gcalCfg.auto = {}; gcalCfg.st = ""; }   // a different calendar has none of the auto events yet
-        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete(), "events.gcal.st": FV().delete() } : {}) }); else gcalSaveLocal();
+        const fresh = v !== prev; if (fresh) { gcalCfg.auto = {}; gcalCfg.st = ""; gcalCfg.hold = {}; }   // a different calendar has none of the auto events yet
+        if (fam) await fam.update({ "events.gcal.calId": v, "events.gcal.cid": FV().delete(), ...(fresh ? { "events.gcal.auto": FV().delete(), "events.gcal.st": FV().delete(), "events.gcal.hold": FV().delete() } : {}) }); else gcalSaveLocal();
         // Events made before connecting go in too.
         const late = Object.entries(events).filter(([, e]) => gWant(e) && !e.g && e.gs !== 1);
         for (const [id, e] of late) { e.gs = 1; if (fam) fam.update({ [`events.${id}.gs`]: 1 }).catch(() => {}); }
@@ -6746,7 +7039,7 @@ async function boot() {
   setupCal();
   setupBot();
   setupTodos();
-  try { growth = readGrowth(JSON.parse(lsGet("yw.growth") || "{}")); care = readCare(JSON.parse(lsGet("yw.care") || "{}")); const lv = JSON.parse(lsGet("yw.events") || "{}"); events = readEvents(lv.events); shift = readShift(lv.shift); todos = readTodos(lv.todo); vaxDone = readVax(lv.vax); migrateVax(); if (!hasFirebase()) todoPrune(); gcalLoadLocal(); } catch {}
+  try { growth = readGrowth(JSON.parse(lsGet("yw.growth") || "{}")); care = readCare(JSON.parse(lsGet("yw.care") || "{}")); const lv = JSON.parse(lsGet("yw.events") || "{}"); events = readEvents(lv.events); trash = readTrash(lv.trash); shift = readShift(lv.shift); todos = readTodos(lv.todo); vaxDone = readVax(lv.vax); migrateVax(); if (!hasFirebase()) todoPrune(); gcalLoadLocal(); backupAt = +lsGet("yw.bkAt") || 0; } catch {}
   setBirth(lsGet("yw.birth"));
   showView();
   handleShortcut();

@@ -1,5 +1,5 @@
 // 가족 구글 캘린더 '지한이' ↔ 앱 자동 동기화: GitHub Actions(.github/workflows/gcal-sync.yml)가 돌려요.
-// 앱을 안 열어도, 구글 로그인 창 없이 몇 분마다:
+// 앱을 안 열어도, 구글 로그인 창 없이 한 시간에 한 번 (ONCE=1, 한 번 확인하고 바로 끝나요):
 //   1) 앱에서 넣고 고치고 지운 일정 + 아빠 근무·접종·검진 → 구글 캘린더
 //   2) 구글 캘린더에서 넣고 고치고 지운 일정 → 앱 (가족 문서)
 // 계산은 앱과 같은 파일(woong-data.js)의 gEvBody / gcalAuto / gcalPullPlan 을 써요.
@@ -36,9 +36,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let SA = null;
 try { SA = JSON.parse(process.env.GCAL_SA || ""); } catch {}
 if (!/^yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/.test(CODE) || !SA?.client_email || !SA?.private_key) {
-  // 매시간 돌아서, 실패로 끝내면 실패 메일이 계속 가요. 경고만 남기고 끝내요.
-  console.log("::warning::WOONG_FAMILY 또는 GCAL_SA 가 비었거나 모양이 달라요. 저장소 Settings → Secrets and variables → Actions 를 확인해 주세요.");
-  process.exit(0);
+  // 켜 두기(저장소 변수 GCAL_SYNC=on)로 했는데 키가 없으면 성공으로 보이지 않게 실패로 끝내요.
+  console.log("::error::WOONG_FAMILY 또는 GCAL_SA 가 비었거나 모양이 달라요. 저장소 Settings → Secrets and variables → Actions 를 확인해 주세요.");
+  process.exit(1);
 }
 
 // ---------- Firebase (anonymous, same as the app) ----------
@@ -159,7 +159,11 @@ async function round() {
     }
     const plan = W.gcalPullPlan(items, { ...ev, gcal: { ...gc, auto } });
     for (const g of plan.autoDel) dels.push(`events.gcal.auto.${g}`);
-    for (const id of plan.del) dels.push(`events.${id}`);
+    for (const id of plan.del) { dels.push(`events.${id}`); sets[`events.trash.${id}`] = plan.trash[id]; for (const k of Object.keys(sets)) if (k.startsWith(`events.${id}.`)) delete sets[k]; for (let i = dels.length - 1; i >= 0; i--) if (dels[i].startsWith(`events.${id}.`)) dels.splice(i, 1); }
+    // 한꺼번에 많이 지워졌으면 지우지 않고 앱에서 물어보게 적어만 둬요
+    for (const id of plan.hold) sets[`events.gcal.hold.${id}`] = 1;
+    for (const id of plan.unhold) dels.push(`events.gcal.hold.${id}`);
+    for (const id of W.trashOld(ev.trash, Date.now())) if (!plan.trash[id]) dels.push(`events.trash.${id}`);
     for (const [id, e] of Object.entries(plan.set)) { sets[`events.${id}`] = e; for (const k of Object.keys(sets)) if (k.startsWith(`events.${id}.`)) delete sets[k]; }
     for (let i = dels.length - 1; i >= 0; i--) if (Object.keys(plan.set).some(id => dels[i].startsWith(`events.${id}.`))) dels.splice(i, 1);
     tally.pulled += plan.added + plan.changed + plan.gone;
@@ -180,10 +184,12 @@ async function round() {
 
 const t0 = Date.now();
 for (;;) {
-  tally.rounds++;
+  tally.rounds++; lastErr = "";
   try { const r = await round(); if (r.idle && tally.rounds === 1) console.log("앱 설정에 구글 캘린더 ID가 아직 없어요. 기다려요."); }
   catch (e) { tally.errors++; console.log(`::warning::${e.message}`); }
+  if (ONCE && tally.conflicts && tally.rounds < 3) { tally.conflicts = 0; await sleep(3000); continue; }   // 그 사이 앱이 저장했으면 다시 한 번
   if (ONCE || Date.now() - t0 + INTERVAL > MAX_RUN) break;
   await sleep(lastErr ? INTERVAL * 5 : INTERVAL);
 }
 console.log(`끝: ${JSON.stringify(tally)}`);
+if (ONCE && tally.errors) process.exit(1);   // 초록색 성공으로 보이지 않게

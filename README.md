@@ -6,10 +6,18 @@
 - `index.html`: 앱 전체 (빌드 과정 없음)
 - `firebase-config.js`: Firebase 웹 설정 (공개 값)
 - `firestore.rules`: Firestore 보안 규칙(2단계). Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요. 기록을 새 방식으로 옮긴 뒤 **예전 사본이 정리된 다음**(앱 설정 → 백업 아래 "예전 사본 정리 끝")에 게시해요. 그 전에는 `firestore-step1.rules`. 자세한 건 `docs/storage-plan.md`.
+  - **새 가족 코드를 만들 때:** 평소에는 규칙이 새 가족 문서를 못 만들게 막아요(`create: if false`). 꼭 만들어야 하면 ① Firebase 콘솔 → Firestore → 규칙에서 `match /families/{code}` 안의 `allow create: if false;` 를 `allow create: if request.auth != null && request.resource.data.keys().hasOnly(famFields()) && famShapeOk(request.resource.data);` 로 바꿔 게시 → ② 앱에서 "새 가족 코드 만들기" → ③ **바로** `if false` 로 되돌려 게시해요. 꿀팁·기록 문서는 가족 문서가 있을 때만 쓸 수 있어요. 이미 쓰는 코드는 규칙을 바꿔도 그대로 돼요.
 - `manifest.webmanifest`, `icon-*.png`: 홈 화면 앱 설정
+
+## 시험 (PR 마다 자동)
+- `node scripts/test-digest.mjs`: 날짜·알림·말로 기록하기·구글 가져오기 계산
+- `node scripts/test-app.mjs`: 진짜 앱을 크롬으로 열어 눌러 봐요. 이름 일부를 붙이면 그것만 돌아요 (`node scripts/test-app.mjs "8."`).
+- `node scripts/test-rules.mjs`: Firestore 에뮬레이터에서 보안 규칙. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8099` 를 주면 `test-app.mjs` 도 "두 폰" 시험까지 해요. 에뮬레이터 띄우는 법은 `.github/workflows/test.yml` 에 있어요. 진짜 가족 자료에는 닿지 않아요.
 
 ## 데이터
 - `families/{가족코드}`: `{ createdAt, geminiKey?, autoFeed?, birthDate?, growth, care, events, vax }` (보안 규칙이 이 필드만 허용해요)
+  - `events.trash.{일정id}`: 지운 일정 (30일 뒤 앱이 지워요. `x` 지운 때, `by` g=구글에서·a=앱에서), `events.gcal.hold`: 구글에서 한꺼번에 5개 넘게 사라져서 물어보는 중인 일정, `events.bk`: 마지막 백업 날짜
+- `families/{가족코드}/logs/{YYYY-MM}`: 달마다 육아 기록(`care`). `diary` 도 규칙은 허용하지만 아직 안 써요 (`docs/storage-plan.md`)
 - `families/{가족코드}/tips/{id}`: 꿀팁
 - `families/{가족코드}/categories/{id}`: AI가 새로 만든 카테고리
 
@@ -28,11 +36,14 @@
 - 반영이 안 된 게 있으면 두 폰 모두 위에 "⚠️ 구글 캘린더에 반영 안 된 일정 N개 · 구글에 넣기"(지운 게 남으면 "알림이 아직 올 수 있어요 · 지금 지우기")가 떠요.
 - **알림 설정은 사람마다 따로예요.** 앱은 일정에 `reminders.useDefault` 만 달아요. 두 사람이 각자 구글 캘린더 → 지한이 → 설정 → 일정 알림을 **30분 전, 0분 전**으로 맞춰야 둘 다 받아요.
 - **아이폰은 Google 캘린더 앱**을 깔아야 알림이 와요 (기본 캘린더 앱은 구글 알림 설정을 안 따라요). 갤럭시도 Google 캘린더 앱 추천.
-- **앱이 원본이에요.** 구글 캘린더에서 직접 고친 내용은 앱으로 돌아오지 않아요. 고치기·지우기는 앱에서 해요.
+- **양쪽에서 고칠 수 있어요.** 구글에서 넣거나 고치거나 지운 일정은 캘린더 탭의 "구글 캘린더에서 가져오기"나 앱에서 구글에 넣을 때 들어와요. 양쪽에서 고쳤으면 앱에서 고친 게 이겨요.
+- **지운 일정은 30일 동안 휴지통에 있어요** (캘린더 탭 → 지운 일정). 되돌리면 앱과 구글 둘 다 돌아와요. 구글은 지운 id 를 다시 못 써서 새 id 로 넣어요. 구글에서 한꺼번에 5개 넘게 지워졌으면 지우기 전에 물어봐요.
+- **자동 동기화(`gcal-sync.yml`)는 꺼져 있어요.** 저장소 Variables 에 `GCAL_SYNC=on` 이 있을 때만 한 시간에 한 번, 한 번 확인하고 끝나요. 길게 돌리지 마세요 (GitHub 약관이 Actions 를 서버처럼 쓰는 걸 막아요). 켜는 법은 그 파일 맨 위에 있어요. 꺼져 있거나 멈추면 앱 설정에 보여요.
 - 처음 한 번: 캘린더 만들기 → 엄마 Gmail 과 "일정 변경" 권한으로 공유 → 캘린더 ID(…@group.calendar.google.com)를 앱 설정 → 구글 캘린더 알림에 붙여 넣기 (가족 문서에 저장돼 두 폰이 같이 써요). 두 Gmail 모두 구글 클라우드 → 대상 → 테스트 사용자에 있어야 해요.
 
 ## 보안 메모 (꼭 읽기)
 - **같은 github.io 계정에 시험용 앱을 올리지 마세요.** 앱 주소가 `leehc7381-prog.github.io/woong/` 라서, 같은 계정의 다른 GitHub Pages 앱(`…github.io/다른앱/`)과 휴대폰 저장소(localStorage)를 같이 써요. 그 앱이 가족 코드(`yw.family` = 아이 기록 전부)와 제미나이 키를 읽을 수 있어요.
+  - 지금은 `HERO-` 저장소가 같은 주소에 있어요. HERO 의 "전체 백업" 파일에는 이 앱의 **가족 코드와 제미나이 키**도 같이 들어가고, "되살리기"는 이 앱 값도 지우고 옛것으로 바꿔요. HERO 백업 파일을 남에게 보내지 말고, 육아노트를 쓰는 폰에서 되살리지 마세요.
   - 가장 좋은 방법: woong 만 올리는 별도 GitHub 계정(또는 조직)으로 옮기거나 자기 도메인을 붙이기. 주소가 바뀌면 구글 클라우드의 "승인된 자바스크립트 원본"과 앱의 `GCID_DEFAULT`, 각 휴대폰의 홈 화면 앱·알림을 다시 설정해야 해요.
 - **구글 캘린더 권한은 `calendar.events`** 예요. 공유받은 캘린더에 쓰려면 이 권한이 필요해요(`calendar.app.created`, `calendar.events.owned` 로는 엄마 쪽이 못 써요). 대신 앱 코드는 `gcalApi` 한 곳에서 `calendars/{지한이 캘린더 ID}` 와 그 `/events` 만 부르고, 다른 캘린더 id 는 어디에도 안 써요.
 - 구글 로그인 열쇠(access token)는 휴대폰에 저장하지 않고 앱이 켜져 있는 동안 메모리에만 둬요. 앱을 닫으면 사라져서, 다시 열고 처음 저장할 때 구글 창이 잠깐 떴다 닫혀요.
