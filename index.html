@@ -467,6 +467,34 @@ body { overflow-x: clip; }
 .vx .acts button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .vx .acts input[type=date] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
 .vx.skip .nm { color: var(--muted); text-decoration: line-through; }
+/* 한눈에 표: 접종·검진을 한 장에. 옆으로 밀지 않아도 휴대폰 폭에 다 들어가게 칸에는 차수만 적어요. */
+.vxtbl { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 6px 12px; }
+.vxtbl table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 1px 3px; font-size: .72rem; }
+.vxtbl col.nm { width: 60px; }
+.vxtbl th, .vxtbl td { padding: 0; text-align: center; font-weight: 700; }
+.vxtbl thead th { color: var(--muted); font-size: .68rem; line-height: 1.7; white-space: nowrap; letter-spacing: -.05em; }
+.vxtbl thead .grp { background: var(--surface-2); border-radius: 6px; }
+.vxtbl thead .cur { background: var(--accent); color: var(--accent-ink); border-radius: 6px; }
+.vxtbl .vtsec th { text-align: left; color: var(--muted); font-size: .72rem; padding: 6px 2px 0; }
+.vxtbl tbody tr[data-row] { cursor: pointer; }
+.vxtbl tbody th button { width: 100%; height: 32px; border: 0; background: none; padding: 0 0 0 2px; text-align: left; font: inherit; font-size: .74rem; font-weight: 700; color: var(--ink); white-space: nowrap; letter-spacing: -.03em; }
+.vxtbl td { height: 32px; border-radius: 6px; background: var(--surface-2); }
+.vxtbl td.cur { background: var(--accent-soft); }
+.vxtbl .c { border: 1px solid var(--muted); color: var(--ink); background: var(--surface); white-space: nowrap; letter-spacing: -.06em; }
+.vxtbl .c.opt { border-style: dashed; }
+.vxtbl .c.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.vxtbl .c.now { background: var(--yolk); border-color: var(--yolk); color: #1D2925; }
+.vxtbl .c.now.opt { border-color: var(--ink); }
+.vxtbl .c.soon { background: var(--yolk-soft); border-color: var(--yolk); }
+.vxtbl .c.late { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.vxtbl .c.skip { background: none; border-color: var(--line); color: var(--muted); }
+.vxtbl .lg { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 4px 0; font-size: .74rem; color: var(--muted); }
+.vxtbl .lg span { display: inline-flex; align-items: center; gap: 4px; }
+.vxtbl .lg i { width: 16px; height: 16px; border-radius: 5px; box-sizing: border-box; }
+@media (min-width: 560px) { .vxtbl col.nm { width: 92px; } .vxtbl table, .vxtbl tbody th button { font-size: .84rem; } .vxtbl thead th { font-size: .78rem; } }
+.vxsheet { display: grid; gap: 10px; }
+.vxsheet .vxmon { box-shadow: none; border: 1px solid var(--line); }
+.vxsheet .vxmon > .vx:first-child { border-top: 0; }
 .vxsum { display: grid; gap: 0; }
 .vxrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: .88rem; }
 .vxrow:first-child { border-top: 0; }
@@ -1216,8 +1244,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <div class="gpane" id="gVax" hidden>
       <section class="gcard">
         <div class="gcard-h"><h3 id="vxHead">💉 예방접종</h3><small id="vxCount"></small></div>
-        <div class="mtabs" role="tablist" aria-label="예방접종 보기">
-          <button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk" hidden>🩺 영유아검진</button>
+        <div class="mtabs" role="tablist" aria-label="접종·검진 보기">
+          <button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">목록</button><button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button>
         </div>
         <p class="note" id="vxIntro"></p>
       </section>
@@ -3718,7 +3746,7 @@ function renderGrow() {
       for (const b of document.querySelectorAll("#gHealth .qadd button")) b.hidden = b.dataset.h !== ht;
       renderHealth(ageDays, born, ht);
     }
-    else { vxMode = ht === "chk" ? "chk" : vxMode === "chk" ? "date" : vxMode; $("#gVax .mtabs").hidden = ht === "chk"; renderVax(born); }
+    else { vxMode = ht === "chk" ? "chk" : vxMode === "chk" ? "date" : vxMode; for (const [b, on] of [["vxByDate", ht === "vax"], ["vxByVac", ht === "vax"], ["vxByChk", ht === "chk"]]) $("#" + b).hidden = !on; renderVax(born); }
     return;
   }
   renderCare(ageDays, born);
@@ -4293,7 +4321,7 @@ function vStatus(d) {
 const V_ST = { done: "완료", skip: "해당 없음", late: "시기 지났어요", now: "지금 맞을 때", soon: "곧 맞아요", later: "" };
 async function vaxSet(ids, val) {
   for (const id of ids) { if (val) vaxDone[id] = val; else delete vaxDone[id]; }
-  renderGrow(); if (curView() === "cal") renderCal(); renderToday();
+  vxDraw(); if (curView() === "cal") renderCal(); renderToday();
   try { if (fam) await fam.update(Object.fromEntries(ids.map(id => [`vax.${id}`, val || firebase.firestore.FieldValue.delete()]))); else saveLocalEvents(); }
   catch { showBanner("접종 체크를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
   gcalAutoKick();
@@ -4311,10 +4339,18 @@ function vaxCalGroups() {
   });
 }
 let vxMode = "date", vxPick = null, vxAll = false;
+const VAX_SRCS = [["질병관리청 예방접종도우미 · 표준예방접종일정", "https://nip.kdca.go.kr/irhp/infm/goVcntInfo.do?menuLv=1&menuCd=1101"],
+  ["질병관리청 · 12세 남자아이 HPV 무료접종 (2026년 5월)", "https://www.kdca.go.kr/bbs/kdca/42/310947/artclView.do"],
+  ["국민건강보험공단 · 영유아 건강검진", "https://www.nhis.or.kr/"]];
+let vxTbl = false;          // 📋 한눈에 표 (접종·검진 탭이 같이 써요)
+let vxSheetDraw = null;     // 표에서 연 창이 떠 있을 때 다시 그리기
+function vxDraw() { renderGrow(); if (vxSheetDraw) vxSheetDraw(); }
 function renderVax(born) {
   const nat = VDOSES.filter(d => d.kind !== "o" && vaxDone[d.id] !== "skip"), doneN = nat.filter(d => ymdOk(vaxDone[d.id])).length, late = VDOSES.filter(d => vStatus(d) === "late").length;
   $("#vxCount").textContent = `국가접종 ${doneN}/${nat.length}${late ? ` · 놓친 것 ${late}` : ""}`;
-  $("#vxByDate").setAttribute("aria-selected", String(vxMode === "date")); $("#vxByVac").setAttribute("aria-selected", String(vxMode === "vac")); $("#vxByChk").setAttribute("aria-selected", String(vxMode === "chk"));
+  $("#vxByDate").setAttribute("aria-selected", String(!vxTbl && vxMode === "date")); $("#vxByVac").setAttribute("aria-selected", String(!vxTbl && vxMode === "vac")); $("#vxByChk").setAttribute("aria-selected", String(!vxTbl && vxMode === "chk")); $("#vxByTbl").setAttribute("aria-selected", String(vxTbl));
+  $("#vxSrcs").replaceChildren(...VAX_SRCS.map(([n, u]) => el("li", {}, el("a", { href: u, target: "_blank", rel: "noopener noreferrer", text: n }))));
+  if (vxTbl) return renderVaxTable();
   if (vxMode === "chk") return renderChecks();
   $("#vxHead").textContent = "💉 예방접종";
   $("#vxIntro").textContent = (birthDate ? `생일(${dotYmd(ymd(birthDate))}) 기준으로 계산했어요.` : `아직 태어나기 전이라 예정일(${dotYmd(ymd(DUE))}) 기준으로 계산했어요. 설정에서 생일을 넣으면 다시 계산해요.`)
@@ -4333,34 +4369,36 @@ function renderVax(born) {
   const lim = ymd(babyDate(24, 0)), shown = VDOSES.filter(d => vxAll || ymd(vDate(d.from)) < lim || ymdOk(vaxDone[d.id]));
   const months = {};
   for (const d of [...shown].sort((a, b) => vDate(a.from) - vDate(b.from))) { const a = vDate(d.from); (months[`${a.getFullYear()}년 ${a.getMonth() + 1}월`] ||= []).push(d); }
+  box.replaceChildren(...Object.entries(months).map(([mon, list]) => el("section", { class: "vxmon" }, el("h4", { text: mon }), ...list.map(vxDoseRow))), vxAll ? null : el("button", { type: "button", class: "btn ghost", text: "만 4~6세 접종까지 보기", onclick: () => { vxAll = true; renderGrow(); } }));
+}
+// One dose with its dates and buttons (날짜별 목록, 표에서 연 창).
+function vxDoseRow(d) {
   const t = ymd(new Date());
-  box.replaceChildren(...Object.entries(months).map(([mon, list]) => el("section", { class: "vxmon" }, el("h4", { text: mon }), ...list.map(d => {
-    const s = vStatus(d), val = vaxDone[d.id], canMark = ymd(vDate(d.from)) <= t;
-    const acts = [];
-    if (vxPick === d.id) {
-      const inp = el("input", { type: "date", value: ymdOk(val) ? val : t, max: t, min: ymd(birth()), "aria-label": `${vName(d)} 맞은 날` });
-      acts.push(el("span", { style: "font-size:.8rem; color:var(--muted)", text: "맞은 날" }), inp,
-        el("button", { type: "button", class: "go", text: "저장", onclick: () => { if (!ymdOk(inp.value) || inp.value > t) return; vxPick = null; vaxSet([d.id], inp.value); } }),
-        el("button", { type: "button", text: "취소", onclick: () => { vxPick = null; renderGrow(); } }));
-    } else if (s === "done") {
-      acts.push(el("button", { type: "button", text: "날짜 바꾸기", onclick: () => { vxPick = d.id; renderGrow(); } }),
-        el("button", { type: "button", text: "체크 취소", onclick: () => vaxSet([d.id], "") }));
-    } else if (s === "skip") {
-      acts.push(el("button", { type: "button", text: "되돌리기", onclick: () => vaxSet([d.id], "") }));
-    } else {
-      if (canMark) acts.push(el("button", { type: "button", class: "go", text: "맞았어요", onclick: () => { vxPick = d.id; renderGrow(); } }));
-      if (d.kind !== "n") acts.push(el("button", { type: "button", text: "해당 없음", onclick: () => vaxSet([d.id], "skip") }));
-    }
-    return el("div", { class: `vx ${s}` },
-      el("span", { class: "ic", "aria-hidden": "true", text: s === "done" ? "✓" : "💉" }),
-      el("div", {},
-        el("div", { class: "nm" }, `${vName(d)} `, el("span", { class: "gv", text: `· ${VAC[d.v][1].replace(/\s*\(.*\)$/, "")}` })),
-        el("div", { class: "meta" }, el("span", { class: "tag" + (d.kind === "o" ? " opt" : ""), text: d.kind === "o" ? "선택 (유료)" : "국가 (무료)" }),
-          el("span", { text: `${dotYmd(ymd(vDate(d.from)))}${ymd(vDate(d.to)) !== ymd(vDate(d.from)) && d.kind !== "o" ? " ~ " + dotYmd(ymd(vDate(d.to))) : d.kind === "o" ? "부터" : ""}` }),
-          V_ST[s] ? el("span", { class: "st " + s, text: s === "done" ? `${dotYmd(val)} 맞음` : V_ST[s] }) : null),
-        el("p", { class: "tip", text: d.note }),
-        acts.length ? el("div", { class: "acts" }, ...acts) : null));
-  }))), vxAll ? null : el("button", { type: "button", class: "btn ghost", text: "만 4~6세 접종까지 보기", onclick: () => { vxAll = true; renderGrow(); } }));
+  const s = vStatus(d), val = vaxDone[d.id], canMark = ymd(vDate(d.from)) <= t;
+  const acts = [];
+  if (vxPick === d.id) {
+    const inp = el("input", { type: "date", value: ymdOk(val) ? val : t, max: t, min: ymd(birth()), "aria-label": `${vName(d)} 맞은 날` });
+    acts.push(el("span", { style: "font-size:.8rem; color:var(--muted)", text: "맞은 날" }), inp,
+      el("button", { type: "button", class: "go", text: "저장", onclick: () => { if (!ymdOk(inp.value) || inp.value > t) return; vxPick = null; vaxSet([d.id], inp.value); } }),
+      el("button", { type: "button", text: "취소", onclick: () => { vxPick = null; vxDraw(); } }));
+  } else if (s === "done") {
+    acts.push(el("button", { type: "button", text: "날짜 바꾸기", onclick: () => { vxPick = d.id; vxDraw(); } }),
+      el("button", { type: "button", text: "체크 취소", onclick: () => vaxSet([d.id], "") }));
+  } else if (s === "skip") {
+    acts.push(el("button", { type: "button", text: "되돌리기", onclick: () => vaxSet([d.id], "") }));
+  } else {
+    if (canMark) acts.push(el("button", { type: "button", class: "go", text: "맞았어요", onclick: () => { vxPick = d.id; vxDraw(); } }));
+    if (d.kind !== "n") acts.push(el("button", { type: "button", text: "해당 없음", onclick: () => vaxSet([d.id], "skip") }));
+  }
+  return el("div", { class: `vx ${s}` },
+    el("span", { class: "ic", "aria-hidden": "true", text: s === "done" ? "✓" : "💉" }),
+    el("div", {},
+      el("div", { class: "nm" }, `${vName(d)} `, el("span", { class: "gv", text: `· ${VAC[d.v][1].replace(/\s*\(.*\)$/, "")}` })),
+      el("div", { class: "meta" }, el("span", { class: "tag" + (d.kind === "o" ? " opt" : ""), text: d.kind === "o" ? "선택 (유료)" : "국가 (무료)" }),
+        el("span", { text: `${dotYmd(ymd(vDate(d.from)))}${ymd(vDate(d.to)) !== ymd(vDate(d.from)) && d.kind !== "o" ? " ~ " + dotYmd(ymd(vDate(d.to))) : d.kind === "o" ? "부터" : ""}` }),
+        V_ST[s] ? el("span", { class: "st " + s, text: s === "done" ? `${dotYmd(val)} 맞음` : V_ST[s] }) : null),
+      el("p", { class: "tip", text: d.note }),
+      acts.length ? el("div", { class: "acts" }, ...acts) : null));
 }
 
 // 영유아검진 (CHECK_EV): 받을 기간, 예약했어요(vax.bk_<id>), 받았어요(vax.<id> = 받은 날). 예약 알림은 기간 시작 4주 전부터 홈 오늘 할 일에 떠요.
@@ -4369,50 +4407,133 @@ const dayDiff0 = (a, b) => Math.round((parseYmd(a) - parseYmd(b)) / 864e5);
 const CHK_ST = { done: "받았어요", late: "기간 지났어요", now: "지금 받을 때", soon: "곧 시작", later: "" };
 // The day the 예약하기 row appears: 4 weeks before, but never before the birthday (1차 검진 comes right after birth).
 const bkFrom = a => { const x = parseYmd(a); x.setDate(x.getDate() - WOONG.BOOK_LEAD); const f = ymd(x), b = ymd(birth()); return f > b ? f : b; };
+const chkList = () => CHECK_EV.map(([id, m, d, title, note, to, tip]) => ({ id, title, note, tip, a: ymd(babyDate(m, d)), b: ymd(babyDate(...to)) }));
+// One checkup with its dates and buttons (검진 목록, 표에서 연 창).
+function vxChkRow(c) {
+  const t = ymd(today0());
+  const s = chkStatus(c.id, c.a, c.b), val = vaxDone[c.id], bk = vaxDone["bk_" + c.id], acts = [];
+  if (vxPick === c.id) {
+    const inp = el("input", { type: "date", value: ymdOk(val) ? val : t, max: t, min: ymd(birth()), "aria-label": `${c.title} 받은 날` });
+    acts.push(el("span", { style: "font-size:.8rem; color:var(--muted)", text: "받은 날" }), inp,
+      el("button", { type: "button", class: "go", text: "저장", onclick: () => { if (!ymdOk(inp.value) || inp.value > t) return; vxPick = null; vaxSet([c.id], inp.value); } }),
+      el("button", { type: "button", text: "취소", onclick: () => { vxPick = null; vxDraw(); } }));
+  } else if (s === "done") {
+    acts.push(el("button", { type: "button", text: "날짜 바꾸기", onclick: () => { vxPick = c.id; vxDraw(); } }),
+      el("button", { type: "button", text: "체크 취소", onclick: () => vaxSet([c.id], "") }));
+  } else {
+    if (c.a <= t) acts.push(el("button", { type: "button", class: "go", text: "받았어요", onclick: () => { vxPick = c.id; vxDraw(); } }));
+    if (s !== "late") acts.push(ymdOk(bk) ? el("button", { type: "button", text: "예약 체크 취소", onclick: () => vaxSet(["bk_" + c.id], "") })
+      : el("button", { type: "button", text: "예약했어요", onclick: () => vaxSet(["bk_" + c.id], t) }));
+  }
+  return el("div", { class: `vx ${s}` },
+    el("span", { class: "ic", "aria-hidden": "true", text: s === "done" ? "✓" : c.id[0] === "o" ? "🦷" : "🩺" }),
+    el("div", {},
+      el("div", { class: "nm" }, `${c.title} `, el("span", { class: "gv", text: `· ${c.note}` })),
+      el("div", { class: "meta" }, el("span", { class: "tag", text: "무료" }),
+        el("span", { text: `${dotYmd(c.a)} ~ ${dotYmd(c.b)}` }),
+        CHK_ST[s] ? el("span", { class: "st " + s, text: s === "done" ? `${dotYmd(val)} 받음` : CHK_ST[s] }) : null,
+        s !== "done" && ymdOk(bk) ? el("span", { class: "st soon", text: "예약함" }) : null),
+      s !== "done" && c.tip ? el("p", { class: "tip", text: c.tip }) : null,
+      s !== "done" && !ymdOk(bk) && s !== "late" ? el("p", { class: "tip", text: bkFrom(c.a) > t ? `${md(bkFrom(c.a))}부터 홈에 '예약하기'가 떠요.` : "홈 오늘 할 일에 '예약하기'가 떠 있어요." }) : null,
+      acts.length ? el("div", { class: "acts" }, ...acts) : null));
+}
 function renderChecks() {
-  const list = CHECK_EV.map(([id, m, d, title, note, to, tip]) => ({ id, title, note, tip, a: ymd(babyDate(m, d)), b: ymd(babyDate(...to)) }));
-  const doneN = list.filter(c => ymdOk(vaxDone[c.id])).length, t = ymd(today0());
+  const list = chkList(), doneN = list.filter(c => ymdOk(vaxDone[c.id])).length;
   $("#vxHead").textContent = "🩺 영유아검진";
   $("#vxCount").textContent = `받은 검진 ${doneN}/${list.length}`;
   $("#vxIntro").textContent = (birthDate ? `생일(${dotYmd(ymd(birthDate))}) 기준이에요.` : `예정일(${dotYmd(ymd(DUE))}) 기준이에요. 설정에서 생일을 넣으면 다시 계산해요.`)
     + ` 모두 무료예요. 기간이 시작되기 4주 전에 홈 오늘 할 일에 '예약하기'가 떠요. 소아과에 전화나 똑닥으로 예약하고 체크해 주세요.`;
   const lim = ymd(babyDate(36, 0)), shown = list.filter(c => vxAll || c.a < lim || ymdOk(vaxDone[c.id]));
-  const rows = shown.map(c => {
-    const s = chkStatus(c.id, c.a, c.b), val = vaxDone[c.id], bk = vaxDone["bk_" + c.id], acts = [];
-    if (vxPick === c.id) {
-      const inp = el("input", { type: "date", value: ymdOk(val) ? val : t, max: t, min: ymd(birth()), "aria-label": `${c.title} 받은 날` });
-      acts.push(el("span", { style: "font-size:.8rem; color:var(--muted)", text: "받은 날" }), inp,
-        el("button", { type: "button", class: "go", text: "저장", onclick: () => { if (!ymdOk(inp.value) || inp.value > t) return; vxPick = null; vaxSet([c.id], inp.value); } }),
-        el("button", { type: "button", text: "취소", onclick: () => { vxPick = null; renderGrow(); } }));
-    } else if (s === "done") {
-      acts.push(el("button", { type: "button", text: "날짜 바꾸기", onclick: () => { vxPick = c.id; renderGrow(); } }),
-        el("button", { type: "button", text: "체크 취소", onclick: () => vaxSet([c.id], "") }));
-    } else {
-      if (c.a <= t) acts.push(el("button", { type: "button", class: "go", text: "받았어요", onclick: () => { vxPick = c.id; renderGrow(); } }));
-      if (s !== "late") acts.push(ymdOk(bk) ? el("button", { type: "button", text: "예약 체크 취소", onclick: () => vaxSet(["bk_" + c.id], "") })
-        : el("button", { type: "button", text: "예약했어요", onclick: () => vaxSet(["bk_" + c.id], t) }));
-    }
-    return el("div", { class: `vx ${s}` },
-      el("span", { class: "ic", "aria-hidden": "true", text: s === "done" ? "✓" : c.id[0] === "o" ? "🦷" : "🩺" }),
-      el("div", {},
-        el("div", { class: "nm" }, `${c.title} `, el("span", { class: "gv", text: `· ${c.note}` })),
-        el("div", { class: "meta" }, el("span", { class: "tag", text: "무료" }),
-          el("span", { text: `${dotYmd(c.a)} ~ ${dotYmd(c.b)}` }),
-          CHK_ST[s] ? el("span", { class: "st " + s, text: s === "done" ? `${dotYmd(val)} 받음` : CHK_ST[s] }) : null,
-          s !== "done" && ymdOk(bk) ? el("span", { class: "st soon", text: "예약함" }) : null),
-        s !== "done" && c.tip ? el("p", { class: "tip", text: c.tip }) : null,
-        s !== "done" && !ymdOk(bk) && s !== "late" ? el("p", { class: "tip", text: bkFrom(c.a) > t ? `${md(bkFrom(c.a))}부터 홈에 '예약하기'가 떠요.` : "홈 오늘 할 일에 '예약하기'가 떠 있어요." }) : null,
-        acts.length ? el("div", { class: "acts" }, ...acts) : null));
-  });
-  $("#vxList").replaceChildren(el("section", { class: "vxmon" }, ...rows),
+  $("#vxList").replaceChildren(el("section", { class: "vxmon" }, ...shown.map(vxChkRow)),
     vxAll ? null : el("button", { type: "button", class: "btn ghost", text: "만 3~6세 검진까지 보기", onclick: () => { vxAll = true; renderGrow(); } }));
+}
+
+// ---------- 📋 한눈에 표: 접종 + 검진을 나이 칸에 맞춰 한 장으로 ----------
+// 칸이 시작하는 나이(개월). 36 부터는 만 나이로 적어요.
+const VT_COLS = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 48, 60, 72, 132];
+const VT_HEAD = ["0", "1", "2", "4", "6", "9", "12", "15", "18", "24", "30", "3", "4", "5", "6", "11~"];
+// 앱이 날짜를 챙기지 않는 먼 뒤의 접종. 표에만 보여요. [첫 칸, 끝 칸, 글자]
+const VT_LATER = {
+  flu: [[6, 15, "매년 가을"]], dtap: [[15, 15, "6"]], je: [[15, 15, "5"]], hpv: [[15, 15, "2회"]],
+};
+const VT_LATER_NOTE = {
+  flu: "첫해에 두 번 맞은 뒤에는 만 13세까지 해마다 가을에 한 번씩 무료로 맞아요.",
+  dtap: "6차는 만 11~12세에 Tdap(또는 Td)으로 맞아요.",
+  je: "5차는 만 12세예요. 불활성화 백신으로 맞은 경우만이고, 생백신(2번)이면 안 맞아요.",
+  hpv: "만 12세에 두 번 맞아요. 2026년 5월부터 남자아이도 12세면 국가 무료예요. 그때 대상과 횟수를 다시 확인해 주세요.",
+};
+const vtMon = ([m, d]) => m + d / 30.4375;
+// Put each item in the columns its window touches; when two windows overlap, the earlier one stops where the next starts.
+function vtPlace(items) {
+  const out = [];
+  for (const it of [...items].sort((a, b) => vtMon(a.from) - vtMon(b.from))) {
+    const a = vtMon(it.from), b = vtMon(it.to), prev = out[out.length - 1];
+    let c0 = VT_COLS.findLastIndex(c => c <= a), c1 = Math.max(c0, VT_COLS.findLastIndex(c => c < b));
+    if (prev) { c0 = Math.max(c0, prev.c0 + 1); c1 = Math.max(c0, c1); prev.c1 = Math.min(prev.c1, c0 - 1); }
+    out.push({ ...it, c0, c1 });
+  }
+  return out;
+}
+function vtRows() {
+  const vac = Object.entries(VAC).map(([v, [nm, full]]) => {
+    const ds = VDOSES.filter(d => d.v === v), later = VT_LATER[v] || [];
+    let cells = vtPlace(ds.map(d => ({ from: d.from, to: d.to, n: d.n || 1, one: d.n ? "" : d.kind === "o" ? "선택" : "1회", s: vStatus(d), opt: d.kind !== "n", nm: vName(d) })));
+    for (const [c0, c1, tx] of later) { cells.forEach(c => { c.c1 = Math.min(c.c1, c0 - 1); }); cells.push({ c0, c1, tx, s: "later", opt: v === "je", nm: `${nm} ${tx}` }); }
+    return { id: v, nm, full, cells, doses: ds };
+  });
+  vac.splice(vac.findIndex(r => r.id === "men"), 0, { id: "hpv", nm: "HPV", full: "사람유두종바이러스 (HPV)", doses: [], cells: VT_LATER.hpv.map(([c0, c1, tx]) => ({ c0, c1, tx, s: "later", nm: "HPV 1·2차" })) });
+  const chk = [["c", "건강검진", "🩺 영유아검진"], ["o", "구강검진", "🦷 구강검진 (치과)"]].map(([k, nm, full]) => ({ id: k, nm, full, chk: true,
+    cells: vtPlace(CHECK_EV.filter(c => c[0][0] === k).map(([id, m, d, title, , to]) => ({ from: [m, d], to, n: +id.slice(1), s: chkStatus(id, ymd(babyDate(m, d)), ymd(babyDate(...to))), nm: title }))) }));
+  return { vac, chk };
+}
+function renderVaxTable() {
+  const { vac, chk } = vtRows(), t = today0(), cur = VT_COLS.findLastIndex(m => babyDate(m, 0) <= t);
+  const nat = VDOSES.filter(d => d.kind !== "o" && vaxDone[d.id] !== "skip"), nd = nat.filter(d => ymdOk(vaxDone[d.id])).length;
+  $("#vxHead").textContent = "📋 접종·검진 한눈에";
+  $("#vxCount").textContent = `접종 ${nd}/${nat.length} · 검진 ${CHECK_EV.filter(c => ymdOk(vaxDone[c[0]])).length}/${CHECK_EV.length}`;
+  $("#vxIntro").textContent = "칸 안 숫자는 몇 차인지예요. 줄을 누르면 날짜가 나오고, 거기서 바로 체크할 수 있어요.";
+  const ST = { done: "완료", skip: "해당 없음", late: "시기 지남", now: "지금", soon: "곧", later: "예정" };
+  const row = r => {
+    const tds = [];
+    for (let i = 0; i < VT_COLS.length; i++) {
+      const c = r.cells.find(c => c.c0 === i);
+      if (!c) { tds.push(el("td", { class: i === cur ? "cur" : "" })); continue; }
+      const wide = c.c1 > c.c0, tx = c.s === "done" ? "✓" : c.s === "skip" ? "–" : c.tx || (wide ? c.one || `${c.n}차` : String(c.n));
+      tds.push(el("td", { class: `c ${c.s}${c.opt ? " opt" : ""}`, colspan: String(c.c1 - c.c0 + 1), title: `${c.nm} · ${ST[c.s]}`, "aria-label": `${c.nm} ${ST[c.s]}`, text: tx }));
+      i = c.c1;
+    }
+    return el("tr", { "data-row": r.id, onclick: () => vtSheet(r) }, el("th", { scope: "row" }, el("button", { type: "button", text: r.nm })), ...tds);
+  };
+  const sec = x => el("tr", { class: "vtsec" }, el("th", { colspan: String(VT_COLS.length + 1), text: x }));
+  const lg = (cls, x) => el("span", {}, el("i", { class: "c " + cls }), x);
+  $("#vxList").replaceChildren(el("section", { class: "vxtbl" },
+    el("table", { "aria-label": "예방접종과 영유아검진 한눈에 표" },
+      el("colgroup", {}, el("col", { class: "nm" }), ...VT_COLS.map(() => el("col", {}))),
+      el("thead", {},
+        el("tr", {}, el("th", {}), el("th", { class: "grp", colspan: "11", text: "개월" }), el("th", { class: "grp", colspan: "5", text: "만 나이" })),
+        el("tr", {}, el("th", {}), ...VT_HEAD.map((h, i) => el("th", { scope: "col", class: i === cur ? "cur" : "", "aria-label": i < 11 ? `${h}개월` : `만 ${h}세`, text: h })))),
+      el("tbody", {}, sec("💉 예방접종"), ...vac.map(row), sec("🩺 검진"), ...chk.map(row))),
+    el("div", { class: "lg" }, lg("done", "했어요"), lg("now", "지금"), lg("soon", "한 달 안"), lg("late", "시기 지남"), lg("later", "예정"), lg("later opt", "선택·해당할 때만"))));
+}
+// 표의 한 줄을 누르면: 그 백신(검진)의 차수별 날짜와 체크 버튼.
+function vtSheet(r) {
+  const box = el("div", { class: "vxsheet" });
+  vxPick = null;
+  openSheet(r.full, box);
+  vxSheetDraw = () => box.replaceChildren(...[
+    r.chk ? el("section", { class: "vxmon" }, ...chkList().filter(c => c.id[0] === r.id).map(vxChkRow))
+      : r.doses.length ? el("section", { class: "vxmon" }, ...r.doses.map(vxDoseRow)) : null,
+    VT_LATER_NOTE[r.id] ? el("p", { class: "note", text: VT_LATER_NOTE[r.id] }) : null].filter(Boolean));
+  sheetOnClose = () => { vxSheetDraw = null; vxPick = null; };
+  vxSheetDraw();
 }
 
 function setupGrow() {
   document.querySelectorAll("#gHealth .qadd button").forEach(b => b.addEventListener("click", () => healthForm(hOpen === b.dataset.h ? null : b.dataset.h)));
-  $("#vxByDate").addEventListener("click", () => { vxMode = "date"; renderGrow(); });
-  $("#vxByChk").addEventListener("click", () => { vxMode = "chk"; renderGrow(); });
-  $("#vxByVac").addEventListener("click", () => { vxMode = "vac"; renderGrow(); });
+  $("#vxByDate").addEventListener("click", () => { vxTbl = false; vxMode = "date"; renderGrow(); });
+  $("#vxByChk").addEventListener("click", () => { vxTbl = false; vxMode = "chk"; renderGrow(); });
+  $("#vxByVac").addEventListener("click", () => { vxTbl = false; vxMode = "vac"; renderGrow(); });
+  $("#vxByTbl").addEventListener("click", () => { vxTbl = true; vxPick = null; renderGrow(); });
   document.querySelectorAll(".qadd button").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.k;
     careForm(careOpen === k ? null : k);
@@ -4995,7 +5116,7 @@ function bookSheet(b) {
         : el("li", { text: "아기 컨디션이 좋은 오전으로 잡고, 열이 나면 미뤄요." }),
       b.tip ? el("li", { text: b.tip }) : null),
     el("button", { type: "button", class: "btn", text: b.booked ? "예약 체크 취소" : "예약했어요", onclick: () => { closeSheet(); vaxSet([b.id], b.booked ? "" : ymd(today0())); } }),
-    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } })));
+    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxTbl = false; vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } })));
 }
 function bookItem(b) {
   const key = "b:" + b.id, asking = todoOkAsk === key, done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉";
