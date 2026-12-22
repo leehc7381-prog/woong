@@ -5,7 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["woong-data.js", "index.html", "scripts/**", "*.rules", "seogu-support.json", ".github/workflows/test.yml"]
+    paths: ["woong-data.js", "index.html", "scripts/**", "*.rules", "apps-script/**", "firebase-config.js", "seogu-support.json", ".github/workflows/test.yml"]
 
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
       # 패키지 버전과 내용(해시)은 package-lock.json 에 고정돼 있어요. 설치 스크립트는 돌리지 않아요.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/test-digest.mjs
+      - run: node scripts/build-apps-script.mjs --check
       # Firestore 에뮬레이터 (진짜 가족 자료에는 닿지 않아요). 받은 파일은 해시로 확인해요.
       - name: 에뮬레이터 받기
         run: |
@@ -34,4 +35,5 @@ jobs:
           for p in 8099 8098; do curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://127.0.0.1:$p/"; done
           STEP=2 FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-rules.mjs
           STEP=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8098 node scripts/test-rules.mjs
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-apps-script.mjs
           FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-app.mjs
