@@ -14,7 +14,7 @@
 <script src="vendor/firebase/firebase-firestore-compat.js"></script>
 <script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
-<script src="woong-data.js"></script>
+<script src="woong-data.js?v=20261222"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -3643,7 +3643,7 @@ function careEdit(r) {
   if (k === "med") {
     // Same age warnings as the 건강 tab form: fever medicine under 3 months, ibuprofen under 6 months.
     const warn = el("p", { class: "warnbox", role: "note", style: "grid-column: 1 / -1" });
-    const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const w = !c ? "" : under3m() ? MED_3M : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
+    const check = () => { const c = medClass($("#ceN")?.value ?? r.nm); const any = feverAny($("#ceN")?.value ?? r.nm), w = !c && !any ? "" : under3m() ? MED_3M : any ? MED_WHICH : MEDS[c][2] === "nsaid" && under6m() ? MED_6M : ""; warn.textContent = w; warn.hidden = !w; };
     const nmIn = inp("ceN", { type: "text", maxlength: "30", value: r.nm || "", required: true, oninput: check });
     kids.push(el("label", { style: "grid-column: 1 / -1" }, "약 이름", nmIn), warn,
       el("div", { style: "grid-column: 1 / -1", class: "pick" }, "얼마나 (선택)", doseInput("ceS", r.ds || "", medClass(r.nm) ? "ml" : "포")),
@@ -3793,11 +3793,14 @@ const MEDS = {
 };
 function medClass(nm) {
   nm = nm || "";
-  if (/아세트아미노펜|타이레놀|세토펜/.test(nm)) return "acet";
-  if (/덱시|맥시부펜/.test(nm)) return "dexi";
-  if (/이부프로펜|부루펜/.test(nm)) return "ibu";
+  if (/아세트아미노펜|타이레놀|세토펜|tylenol/i.test(nm)) return "acet";
+  if (/덱시|맥시부/.test(nm)) return "dexi";
+  if (/이부프로펜|부루펜|이부펜/.test(nm)) return "ibu";
   return "";
 }
+// 해열제인 건 알지만 성분을 모르는 이름 ("해열제", 챔프·콜대원은 색깔마다 성분이 달라요). 나이 경고는 띄우고 다음 약 시각은 계산하지 않아요.
+const MED_ANY = "해열제 (이름 모름)";
+const feverAny = nm => !medClass(nm) && (/해열|열\s*내리/.test(nm || "") || (/챔프|콜대원/.test(nm || "") && !/콧물|코프|기침|노즈/.test(nm)));
 const fmtT = v => (Math.round(v * 10) / 10).toFixed(1);
 function healthDesc(e) {
   if (e.k === "temp") return `체온 ${fmtT(e.v)}°C`;
@@ -3838,13 +3841,16 @@ const babyAgeDays = () => Math.floor((today0() - birth()) / 864e5);
 const under3m = () => babyAgeDays() < 90;
 const under6m = () => { const b = birth(); return today0() < new Date(b.getFullYear(), b.getMonth() + 6, b.getDate()); };
 const MED_3M = "생후 3개월 전 아기는 해열제를 먹이기 전에 바로 소아과에 연락하는 게 원칙이에요. 다음 약도 소아과 안내에 따라 주세요.";
+const MED_WHICH = "어떤 해열제인지 몰라서 다음 약 시각은 계산하지 않아요. 약 이름을 확인하고 소아과나 약국에 물어보세요.";
 const MED_6M = "이부프로펜·덱시부프로펜은 생후 6개월부터 먹이는 약이에요. 이미 먹였다면 너무 걱정하지 말고, 소아과에 연락해서 어떻게 할지 물어보세요.";
 // For each fever reducer group: when the next dose is OK (last dose within 12 hours), plus calm warnings
 // for age (under 3 months, NSAIDs under 6 months) and for reaching the most doses in 24 hours.
 function medStatus() {
   const now = Date.now(), nx = [], warns = [];
-  const doses = careEntries(["med"]).map(e => ({ c: medClass(e.nm), at: +e.at })).filter(d => d.c && d.at <= now + 6e4 && now - d.at < 24 * 36e5);
-  if (doses.length && under3m()) return { nx: "", warns: [MED_3M] };
+  const all = careEntries(["med"]).map(e => ({ c: medClass(e.nm) || (feverAny(e.nm) ? "?" : ""), at: +e.at })).filter(d => d.c && d.at <= now + 6e4 && now - d.at < 24 * 36e5);
+  const doses = all.filter(d => d.c !== "?"), unknown = all.length > doses.length;
+  if (all.length && under3m()) return { nx: "", warns: unknown ? [MED_3M, MED_WHICH] : [MED_3M] };
+  if (unknown) warns.push(MED_WHICH);
   const when = d => (ymd(d) === ymd(new Date()) ? "" : "내일 ") + hm(d);
   for (const g of ["acet", "nsaid"]) {
     const list = doses.filter(d => MEDS[d.c][2] === g); if (!list.length) continue;
@@ -3861,7 +3867,7 @@ function medStatus() {
       nx.push(next <= now ? `${MED_NM[g]}은 지금 먹일 수 있는 간격이에요 (24시간 중 ${list.length}/${max}번)` : `다음 ${MED_NM[g]}은 ${when(next)} 이후 (24시간 중 ${list.length}/${max}번)`);
     }
   }
-  return { nx: nx.join(" · "), warns };
+  return { nx: unknown ? "" : nx.join(" · "), warns };
 }
 let hOpen = null, medSel = "acet";
 // 체온·투약·병원 기록 창은 아래에서 올라오는 창(시안 C). 투약 약 고르기처럼 다시 그릴 때는 열린 창 안에서 바꿔요.
@@ -5571,7 +5577,8 @@ function todoCommand(s) {
   const s0 = s.replace(/\s+/g, "");
   const startsTodo = Object.values(todos).some(v => !v.c && !v.done && v.x && v.x.replace(/\s+/g, "").length >= 2 && s0.startsWith(v.x.replace(/\s+/g, "")));
   const careSay = !startsTodo && /수유|분유|모유|유축|소변|대변|쉬\s*했|응가|기저귀|잠|재웠|깼|체온|열\s*(?:나|재)|해열제|투약|약\s*(?:먹|줬)|목욕|트림|먹였|ml|mL/.test(s) && !/샀어|챙겼어|주문|사기|사러|구매|챙기기/.test(s);
-  if (!careSay && Object.keys(todos).length && (m = s.match(/^(.+?)\s*(?:다\s*)?(?:했어|했음|했다|완료|끝났어|끝냈어|체크|샀어|챙겼어)/)) && !/알려|뭐|보여/.test(s)) {
+  const { no, ask, unsure } = WOONG.sayKind(s);   // "기저귀 사기 안 했어"는 다 한 일이 아니에요
+  if (!careSay && !no && !ask && !unsure && Object.keys(todos).length && (m = s.match(/^(.+?)\s*(?:다\s*)?(?:했어|했음|했다|완료|끝났어|끝냈어|체크|샀어|챙겼어)/)) && !/알려|뭐|보여/.test(s)) {
     const q = m[1].replace(/(?:오늘\s*)?할\s*일\s*(?:중에|에서)?/, "").replace(/\s*(?:은|는|을|를)$/, "").trim();
     const hit = q.length >= 2 && Object.entries(todos).find(([, v]) => !v.c && !v.done && (v.x.includes(q) || q.includes(v.x)));
     if (hit) return { reply: "체크했어요.", actions: [{ type: "todo_done", id: hit[0] }] };
@@ -5730,6 +5737,7 @@ const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분
 // The chat lives only in memory, so reloading the page starts a fresh conversation.
 // Answer a question card: run that option's actions and turn the card into the usual "done + 되돌리기" message.
 function askPick(m, o) {
+  const c = medCheck(o.actions, o.reply); if (c) { m.x = c.reply; m.ask = c.ask; drawBot(); return; }   // 어떤 해열제인지 이어서 물어요
   const r = execActions(o.actions);
   m.ask = null; m.x = [o.reply || "했어요.", r.note].filter(Boolean).join(" "); m.done = r.done; m.undo = r.undo; drawBot();
 }
@@ -5754,13 +5762,6 @@ function drawBot() {
   if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botCancel(); botLog = []; drawBot(); } }));
   box.replaceChildren(...kids); box.scrollTop = box.scrollHeight;
   if (kids.length) $("#botBox").classList.add("show");   // a new answer unfolds the messages above the bar
-}
-function parseClock(s) {
-  const m = s.match(/(오전|오후|아침|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분|\s*(반))?/); if (!m) return null;
-  let h = +m[2]; const mi = m[3] ? +m[3] : m[4] ? 30 : 0;
-  if (/오후|저녁|밤/.test(m[1] || "") && h < 12) h += 12; if (/낮/.test(m[1] || "") && h < 7) h += 12; if (m[1] === "오전" && h === 12) h = 0;
-  if (h > 23 || mi > 59) return null;
-  return { t: `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`, raw: m[0] };
 }
 function listEventsText(list) { return list.length ? list.map(e => { const d = parseYmd(e.d); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})${e.d2 ? `~${md(e.d2)}(${DOW[parseYmd(e.d2).getDay()]})` : ""} ${e.t ? e.t + " " : ""}${e.title}${e.vax ? (e.done ? " ✓" : "") : ` · ${WHO_EV[e.who][0]}`}`; }).join("\n") : "일정이 없어요."; }
 // Dates in a message: 오늘/내일/모레, "12월 5일", "12/5", "5일", "5일~7일", "5일, 6일". [] when none.
@@ -5799,8 +5800,65 @@ function shiftLabelFrom(s) {
   const m = s.match(/연차|월차|병가|비번|휴무|주간|야간/); return m ? (m[0] === "월차" ? "연차" : m[0]) : null;
 }
 function shiftListText(days) { return days.map(ds => { const d = parseYmd(ds), sh = shiftOn(ds); return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) ${sh.l}${sh.chg ? ` (원래 ${sh.base})` : ""}`; }).join("\n"); }
+// 투약은 저장하기 전에 확인해요. 오전/오후를 앱이 정했으면 시각을, 이름이 "해열제"뿐이면 어떤 약인지 물어요. 물을 게 없으면 null.
+const medUnsure = a => a?.type === "care" && a.k === "med" && a.nm !== MED_ANY && feverAny(a.nm);
+const isMed = a => a?.type === "care" && a.k === "med";
+const atOf = a => { const d = parseYmd(ymdOk(a.date) ? a.date : ymd(today0())), [h, m] = a.t.split(":").map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m); };
+const sayAt = d => { const h = d.getHours(), n = Math.round((today0() - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return `${n === 1 ? "어제 " : n > 1 ? md(ymd(d)) + " " : ""}${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${d.getMinutes() ? ` ${d.getMinutes()}분` : ""}`; };
+const NO_REC = { label: "기록 안 할래요", say: /취소|안\s*할|아니/, reply: "기록하지 않았어요.", actions: [] };
+function medCheck(acts, reply, guess) {
+  const meds = (acts || []).filter(isMed); if (!meds.length) return null;
+  const warn = under3m() && meds.some(a => medClass(a.nm) || feverAny(a.nm)) ? MED_3M + "\n" : "";
+  if (guess) {
+    const ats = [...new Set(meds.filter(a => /^\d{2}:\d{2}$/.test(a.t || "")).map(a => +atOf(a)))].map(x => new Date(x)), at = ats[0];
+    const head = `${warn}${ats.map(sayAt).join(", ")} 맞아요? 약은 시각이 중요해서 저장하기 전에 확인해요.`;
+    if (ats.length > 1) return { reply: head, ask: [{ label: "네, 맞아요", say: /^(?:네|넵|응|예|맞)/, reply, actions: acts }, NO_REC] };
+    if (at) {
+      const ap = d => d.getHours() < 12 ? "오전" : "오후";
+      const opt = (d, list, yes) => ({ label: `${yes ? "네, " : ""}${sayAt(d)}`, say: new RegExp(`^(?!.*\\d)(?:${yes ? "(?:네|넵|응|예|맞)|" : ""}.*${ap(d)})|${ap(d)}\\s*${d.getHours() % 12 || 12}\\s*시(?!\\s*\\d)`), reply, actions: list });
+      // 같은 날의 다른 쪽(오전 ↔ 오후). 아직 안 온 시각이면 그 전날 것.
+      const other = new Date(+at + (at.getHours() < 12 && +at + 12 * 36e5 <= Date.now() ? 12 : -12) * 36e5);
+      const moved = acts.map(a => { if (a?.type !== "care" || !/^\d{2}:\d{2}$/.test(a.t || "")) return a; const d = new Date(+atOf(a) + (other - at)); return { ...a, date: ymd(d), t: hm(d) }; });
+      return { reply: head, ask: [opt(at, acts, true), opt(other, moved), NO_REC] };
+    }
+  }
+  if (!meds.some(medUnsure)) return null;
+  const as = nm => acts.map(a => medUnsure(a) ? { ...a, nm } : a);
+  return { reply: `${warn}어떤 해열제예요?`, ask: [
+    { label: "아세트아미노펜 (타이레놀 등)", say: /아세트|타이레놀|세토펜/, reply, actions: as(MEDS.acet[0]) },
+    { label: "이부프로펜 (부루펜 등)", say: /^(?!.*덱시)(?=.*(?:이부|부루펜)).*/, reply, actions: as(MEDS.ibu[0]) },
+    { label: "덱시부프로펜 (맥시부펜 등)", say: /덱시|맥시/, reply, actions: as(MEDS.dexi[0]) },
+    { label: "모르겠어요", say: /모르|몰라/, reply, actions: as(MED_ANY) }, NO_REC] };
+}
+const CARE_SAY = /수유|분유|모유|유축|맘마|젖|소변|쉬야|오줌|대변|응가|똥|기저귀|체온|열|해열제|타이레놀|세토펜|부루펜|이부프로펜|아세트아미노펜|맥시부펜|챔프|콜대원|(?<![예계])약|병원|소아과|의원|응급실|먹였|먹었/;
+// "오늘 대변 몇 번 했어?", "어제 수유 얼마나 했어?" 는 이 휴대폰에 있는 기록으로 바로 답해요.
+function countAnswer(s) {
+  if (!/몇\s*(?:번|회|ml|미리|시간)|얼마나|얼마큼|횟수|총\s*얼마/i.test(s) || /보통|정상|해야|먹여|먹이|줘야|적당|권장|원래|이번\s*주|지난|그제|그저께|내일|개월|해열제|약|\d\s*(?:월|일)/.test(s)) return null;
+  const y = /어제/.test(s), t0 = today0(), d = y ? new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 1) : t0, c = careSummary(d), out = [];
+  if (/수유|분유|모유|맘마|먹었|먹였/.test(s)) out.push(`수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}`);
+  if (/유축/.test(s)) out.push(`유축 ${c.pump}번${c.pumpMl ? `(총 ${c.pumpMl}ml)` : ""}`);
+  if (/소변|쉬|오줌|기저귀/.test(s)) out.push(`소변 ${c.pee}번`);
+  if (/대변|응가|똥|기저귀/.test(s)) out.push(`대변 ${c.poop}번`);
+  if (/잠|잤/.test(s)) out.push(`잠 ${hrs(c.sleep)}`);
+  if (!out.length) return null;
+  const wait = !monthReady(monthOfDate(d));
+  return { reply: `${y ? "어제는" : "오늘은 지금까지"} ${out.join(", ")}이에요.${wait ? " 아직 기록을 불러오는 중이라 더 있을 수 있어요." : ""}` };
+}
+// "대변 아직 안 했어", "해열제 먹였나 기억이 안 나": 기록하지 않고 짧게 답해요. 다른 말이 섞인 긴 말은 제미나이가 봐요.
+function notDoneAnswer(s, kind) {
+  if (!CARE_SAY.test(s) || !(kind.no || kind.unsure) || /[?？]|몇|언제|괜찮|어떻|어떡/.test(s) || s.length > 40) return null;
+  if (/해열제|타이레놀|세토펜|부루펜|이부|아세트|맥시부|덱시|챔프|콜대원|(?<![예계])약/.test(s) && kind.unsure) {
+    const last = careEntries(["med"]).find(e => Date.now() - e.at < 24 * 36e5);
+    return { reply: `기록하지 않았어요. ${last ? `적어 둔 마지막 약은 ${whenText(last.at)} ${healthDesc(last)}이에요.` : "최근 24시간 동안 적어 둔 약은 없어요."} 먹였는지 확실하지 않으면 바로 더 먹이지 말고, 같이 돌본 가족에게 먼저 확인하고 소아과나 약국에 물어보세요.` };
+  }
+  if (kind.unsure) return { reply: "확실하지 않아서 기록하지 않았어요. 했으면 '대변 봤어', '분유 80 먹였어'처럼 다시 말해 주세요." };
+  if (!/아직|(?:안|못)\s*\S*(?:었|였|했|봤|쌌|갔|왔|줬|함|봄)/.test(s) || /지만|는데|은데|했고|하고|대신|말고|잘못|취소|지워|해야|일째|며칠|계속|요즘|자꾸|잘\s|\d/.test(s)) return null;
+  return { reply: "네, 안 한 걸로 알고 기록하지 않았어요. 하고 나면 말해 주세요." };
+}
 // Common commands are handled on the phone, so they cost no Gemini requests.
 function localCommand(s) {
+  const kind = WOONG.sayKind(s);
   const td = todoCommand(s); if (td) return td;
   const now = new Date(), today = ymd(now), all = allEvents().sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
   let m;
@@ -5814,7 +5872,7 @@ function localCommand(s) {
     if ((m = s.match(/다음\s*(휴무|비번|쉬는)/))) { for (let i = 1; i < 60; i++) { const sh = shiftOn(add(i)); if (m[1] === "쉬는" ? !sh.work : sh.l === m[1]) { const d = parseYmd(add(i)); return { reply: `다음에 쉬는 날은 ${fmtDay(d)} ${sh.l}이에요.` }; } } }
     return { reply: `${title ? title + " " : ""}아빠 근무예요.\n` + shiftListText(days) };
   }
-  if (!shift.off && SHIFT_SAY.test(s) && !/수유|분유|모유|유축|ml|소변|대변|기저귀|잠|재웠|엄마|아내|와이프|일정|병원|검진|접종/.test(s)) {
+  if (!shift.off && !kind.no && !kind.ask && SHIFT_SAY.test(s) && !/수유|분유|모유|유축|ml|소변|대변|기저귀|잠|재웠|엄마|아내|와이프|일정|병원|검진|접종/.test(s)) {
     const days = parseDays(s), label = shiftLabelFrom(s);
     if (days.length && label !== null) return { reply: label ? `아빠 근무를 ${label}(으)로 바꿨어요.` : "아빠 근무를 원래 순서대로 돌려놨어요.", actions: days.map(date => ({ type: "shift", date, label })) };
   }
@@ -5834,39 +5892,47 @@ function localCommand(s) {
     const c = careSummary(today0());
     return { reply: `오늘은 수유 ${c.feeds}번${c.ml ? `(총 ${c.ml}ml)` : ""}, 소변 ${c.pee}번, 대변 ${c.poop}번, 잠 ${Math.floor(c.sleep / 60)}시간 ${c.sleep % 60}분이에요.${c.last ? ` 마지막 수유는 ${c.last}였어요.` : ""}` };
   }
+  const cnt = countAnswer(s); if (cnt) return cnt;
   // quick care logs for today (anything with other dates or sleep goes to Gemini)
   if (/어제|그제|그저께|내일|모레|월\s*\d|\d\s*월|일정|잠|잤|재웠|낮잠/.test(s)) return null;
   // 가계부: "기저귀 3만 5천원 샀어", "젖병 12,000원 가계부에 적어줘" (물음이면 Gemini가 가계부 자료를 보고 답해요)
   const won = s.match(/\d[\d,.]*\s*(?:만\s*(?:\d+\s*천\s*)?(?:\d+\s*)?|천\s*)?원/);
-  if (won && !/\?|얼마|몇|언제|어디/.test(s)) {
+  if (won && !kind.no && !kind.unsure && !/\?|얼마|몇|언제|어디/.test(s)) {
     const back = /환불|돌려\s*받|돌려\s*줬|반품|캐시\s*백|페이백|환급|취소\s*(했|됐|돼|금)|입금\s*(됐|돼|받)/.test(s);
     const a = parseWon(won[0]) * (back ? -1 : 1), t = str(s.replace(won[0], " ").replace(/(을|를|은|는)?\s*(돌려\s*받았\S*|받았어요?|받았음|들어왔\S*|샀어요?|샀음|샀다|샀네|사왔\S*|구매\S*|결제\S*|주문\S*|썼어요?|씀|지출\S*|가계부\S*|적어\S*|넣어\S*|기록\S*|짜리|어치|주고|에\s*$)/g, " ").replace(/\s+/g, " "), 40);
     if (a && t && !/^(을|를|에|로)$/.test(t)) return { reply: `가계부에 ${a < 0 ? "돌려받은 돈으로 " : ""}적었어요. 분류는 ${MONEY_C[moneyGuess(t)][0]}예요. 가계부 탭에서 고칠 수 있어요.`, actions: [{ type: "money", a, t, c: moneyGuess(t), date: today }] };
   }
-  const clock = parseClock(s), t = clock ? clock.t : hm(now), rest = clock ? s.replace(clock.raw, " ") : s;
-  if (clock && t > hm(now)) return null;
-  const acts = [], ask = /\?|얼마|언제|몇|어떻게|괜찮|될까|돼\?|해도/.test(rest);
+  const nd = notDoneAnswer(s, kind); if (nd) return nd;
+  // 확실히 "했다"는 말이거나 "대변", "분유 80"처럼 짧게 적은 말만 바로 기록해요. 물음·부정·모르겠다는 말은 제미나이로.
+  const clock = WOONG.sayClock(s, now); if (clock?.bad) return null;
+  const at = clock ? clock.at : now, t = hm(at), day = ymd(at), rest = clock ? s.replace(clock.raw, " ") : s;
+  const { ask } = kind; if (ask || kind.no || kind.unsure || kind.hold || !(kind.done || WOONG.sayShort(rest))) return null;
+  if (/(?<!\d)(?:[2-9]|1\d)\s*(?:번|회)|[두세네]\s*번|다섯\s*번/.test(rest)) return null;   // "소변 3번 했어"를 한 번으로 적지 않게
+  if (/(?:^|\s)(?:나|난|나는|내가|저|저는|제가|엄마|아빠|아내|와이프|남편|산모)(?:가|는|도)?\s(?:.*\s)?먹었/.test(rest)) return null;   // 부모가 먹은 약
+  const acts = [];
   let note = "";
   // 체온: "체온 37.8 기록", "열 38.2", "37.8도"
   const tm = rest.match(/(?<![\d.])(3[4-9]|4[0-2])(?:\.(\d))?(?![\d.])(?!\s*(?:mg|ml|mL|cc|분|시|번|개월))\s*(?:도|℃|°)?/);
   if (!ask && tm && /체온|열(?!제)|도|℃|°/.test(rest) && !/ml|mL|분유|수유/.test(rest)) {
     const v = +(tm[1] + "." + (tm[2] || "0"));
-    acts.push({ type: "care", k: "temp", v, date: today, t });
+    acts.push({ type: "care", k: "temp", v, date: day, t });
     note = feverNote(v, Math.round((today0() - birth()) / 864e5));
   }
   // 투약: "해열제 먹였어", "타이레놀 3ml 먹임", "유산균 줬어"
   const myMed = medPresets().find(p => rest.replace(/\s/g, "").includes(p.nm.replace(/\s/g, "")));
-  if (!ask && (myMed || /해열제|타이레놀|세토펜|부루펜|이부프로펜|아세트아미노펜|맥시부펜|덱시|유산균|비타민\s*d|철분제|감기약|약/i.test(rest)) && /먹였|먹임|먹였어|줬|투약|기록|먹었/.test(rest)) {
+  if (!ask && (myMed || /해열제|타이레놀|세토펜|부루펜|이부프로펜|이부펜|아세트아미노펜|맥시부|덱시|챔프|콜대원|유산균|비타민\s*d|철분제|감기약|(?<![예계])약(?![속국])/i.test(rest)) && /먹였|먹임|먹였어|줬|투약|기록|먹었/.test(rest)) {
+    // 약이 두 가지거나 수유와 같이 말하면 양이 섞일 수 있어서 제미나이가 나눠요
+    if ([/아세트아미노펜|타이레놀|세토펜/, /덱시|맥시부/, /이부프로펜|부루펜|이부펜/, /유산균/, /비타민/, /철분제/, /감기약/].filter(re => re.test(rest)).length > 1 || /분유|수유|모유|유축|맘마|젖/.test(rest)) return null;
     const c = medClass(rest);
-    const nm = myMed ? medRecNm(myMed) : c ? MEDS[c][0] : /해열제/.test(rest) ? "해열제" : ((rest.match(/유산균|비타민\s*D|비타민\s*d|철분제|감기약|[가-힣A-Za-z]+약/) || ["약"])[0]).replace(/\s/g, "");
+    const nm = myMed ? medRecNm(myMed) : c ? MEDS[c][0] : feverAny(rest) ? "해열제" : ((rest.match(/유산균|비타민\s*D|비타민\s*d|철분제|감기약|[가-힣A-Za-z]+약/) || ["약"])[0]).replace(/\s/g, "");
     const ds = (rest.match(/\d+(?:\.\d+)?\s*(?:ml|mL|cc|mg|알|포|방울)/) || [""])[0].replace(/\s/g, "") || myMed?.ds || "";
-    acts.push({ type: "care", k: "med", nm, ds, date: today, t });
+    acts.push({ type: "care", k: "med", nm, ds, date: day, t });
   }
   // 병원: "소아과 다녀왔어", "우리소아과 진료 받음"
   if (!ask && /병원|소아과|소아청소년과|의원|응급실/.test(rest) && /다녀|갔다|갔어|갔음|진료|왔어|왔음/.test(rest)) {
     const nm = (rest.match(/[가-힣A-Za-z0-9]*(?:소아청소년과|소아과|병원|의원|응급실)/) || ["병원"])[0];
     const memo = str(rest.replace(nm, " ").replace(/다녀\S*|갔\S*|왔\S*|진료\s*받\S*|기록\S*|에서|에/g, " ").replace(/\s+/g, " "), 120);
-    acts.push({ type: "care", k: "hosp", nm, memo, date: today, t });
+    acts.push({ type: "care", k: "hosp", nm, memo, date: day, t });
   }
   // 예방접종: "BCG 맞았어", "B형간염 2차 맞음", "2개월 접종 맞았어"
   if (!ask && /맞았|맞음|맞고\s*왔|접종\s*(했|함|완료)/.test(rest)) {
@@ -5878,23 +5944,24 @@ function localCommand(s) {
     for (const [v, re] of VK) if (re.test(rest)) { const d = VDOSES.find(x => x.v === v && (nn ? x.n === +nn[1] && vDate(x.from) <= now : open(x))); if (d) ids.push(d.id); }
     if (!ids.length && mo) ids = VDOSES.filter(x => (x.kind === "n" || x.id === "hepb2") && x.from[0] === +mo[1] && !x.from[1] && open(x)).map(x => x.id);
     if (!ids.length) return { reply: `아직 맞을 때가 안 됐거나 이미 체크된 접종이에요.${birthDate ? "" : " 지금은 예정일 기준이라, 태어났으면 설정에서 생일을 먼저 넣어 주세요."} 건강 → 예방접종에서 확인할 수 있어요.` };
-    if (ids.length) acts.push({ type: "vax", ids, date: today });
+    if (ids.length) acts.push({ type: "vax", ids, date: day });
   }
   if (/분유|수유|모유|유축|맘마|젖/.test(rest) && /유축/.test(rest) && !/먹였|먹임|먹었|수유|맘마|줬/.test(rest)) {
     // 유축 itself (엄마가 짠 것): "유축 100ml 기록해", "양쪽 유축 120ml 15분"
     const ml = rest.match(/(\d{1,3})\s*(ml|mL|ML|미리|cc|씨씨|밀리)/) || rest.match(/유축\D{0,4}(\d{2,3})(?!\s*분)/), mn = rest.match(/(\d{1,3})\s*분/);
-    acts.push({ type: "care", k: "pump", ml: ml ? +ml[1] : 0, min: mn ? +mn[1] : 0, side: /양쪽|양측/.test(rest) ? "b" : /왼/.test(rest) ? "l" : /오른/.test(rest) ? "r" : "", date: today, t });
+    acts.push({ type: "care", k: "pump", ml: ml ? +ml[1] : 0, min: mn ? +mn[1] : 0, side: /양쪽|양측/.test(rest) ? "b" : /왼/.test(rest) ? "l" : /오른/.test(rest) ? "r" : "", date: day, t });
   } else if (/분유|수유|모유|유축|맘마|젖/.test(rest)) {
     const ml = rest.match(/(\d{1,3})\s*(ml|mL|ML|미리|cc|씨씨|밀리)/) || rest.match(/(?:분유|유축|수유|맘마)\D{0,4}(\d{2,3})(?!\s*분)/);
     const mn = rest.match(/(\d{1,3})\s*분/);
     const ft = /유축/.test(rest) ? "pumped" : /분유/.test(rest) ? "formula" : /모유|젖|직접/.test(rest) && !ml ? "breast" : ml ? "formula" : "breast";
     if (!ml && !mn && ft !== "breast") return null;
-    acts.push({ type: "care", k: "feed", ft, ml: ml ? +ml[1] : 0, min: !ml && mn ? +mn[1] : 0, date: today, t });
+    acts.push({ type: "care", k: "feed", ft, ml: ml ? +ml[1] : 0, min: !ml && mn ? +mn[1] : 0, date: day, t });
   }
-  if (/소변|쉬야|오줌|쉬\s*(했|하|쌌|봤|함|1)|기저귀\s*쉬/.test(rest)) acts.push({ type: "care", k: "pee", date: today, t });
-  if (/대변|응가|똥/.test(rest)) acts.push({ type: "care", k: "poop", date: today, t });
-  if (!acts.length) return null;
-  return { reply: ["기록했어요.", note].filter(Boolean).join(" "), actions: acts };
+  if (/소변|쉬야|오줌|쉬\s*(했|하|쌌|봤|함|1)|기저귀\s*쉬/.test(rest)) acts.push({ type: "care", k: "pee", date: day, t });
+  if (/대변|응가|똥/.test(rest)) acts.push({ type: "care", k: "poop", date: day, t });
+  if (!acts.length || acts.some(a => a.ml > 400)) return null;
+  const reply = ["기록했어요.", clock?.guess && !acts.some(isMed) ? `${sayAt(at)}${at.getMinutes() ? "으" : ""}로 적었어요.` : "", note].filter(Boolean).join(" ");
+  return medCheck(acts, reply, clock?.guess) || { reply, actions: acts };
 }
 function botPrompt(text) {
   const now = new Date(), t0 = today0();
@@ -5910,7 +5977,11 @@ function botPrompt(text) {
 - 기록: {"type":"care","k":"feed|pump|pee|poop|sleep","ft":"formula|pumped|breast","ml":숫자,"min":숫자,"date":"YYYY-MM-DD","t":"HH:MM"}
   수유량은 ml, 직접 수유는 min(분). pump는 엄마가 유축한 것(ml, min, "side":"l|r|b"). 아기가 유축한 모유를 먹었으면 feed + ft "pumped".
 - 건강 기록: 체온 {"type":"care","k":"temp","v":37.8,"date","t"}, 투약 {"type":"care","k":"med","nm":"해열제 (아세트아미노펜)|해열제 (이부프로펜)|해열제 (덱시부프로펜)|약 이름","ds":"3ml 같은 양, 없으면 빈 문자열","date","t"}${medPresets().filter(p => !p.ended).length ? ` (약봉투로 등록한 약: ${medPresets().filter(p => !p.ended).map(p => `"${medRecNm(p)}"${p.ds ? ` 한 번에 ${p.ds}` : ""}`).join(", ")}. 이 약을 먹였다고 하면 nm은 이 이름 그대로, 양을 말하지 않으면 ds는 등록한 양)` : ""}, 병원 {"type":"care","k":"hosp","nm":"병원 이름","memo":"왜 갔는지·들은 말","date","t"}
-- 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"} 잠은 t=잠든 시각, min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
+- 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"}
+- 기록(care)은 이미 한 일만 넣어. 묻는 말("몇 번 했어?", "괜찮아?")이나 안 했다는 말("아직 안 했어"), 기억이 안 난다는 말은 기록하지 말고 답하거나 되물어.
+- 기록(care)의 시각에 오전/오후 말이 없고 1~12시면 지금보다 앞선 시각 중 가장 가까운 것으로 정해 (오후 4시의 "3시"는 15:00, 자정 직후의 "11시"는 어제 23:00이고 date도 어제). 앞으로 있을 일정(event)에는 이 규칙을 쓰지 마.
+- 해열제인데 약 이름을 모르면 nm은 "해열제"라고만 적어. 성분을 짐작하지 마. 부모가 먹은 약은 기록하지 마.
+- min=잔 시간(분), date=잠든 날짜(밤 11시에 자서 아침에 깼으면 전날 날짜). 시간 말이 없으면 지금 시각.
 - 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"이어진 여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
   날짜가 띄엄띄엄이면 덩어리마다 event를 따로 만들어. 이어진 날(예: 11-15, 11~15일)만 date~date2로 묶고, 쉼표로 나열한 날(예: 5,8일)은 날마다 하나씩.
   예) "1월5,8일 11-15 18일 산후조리사" → event 4개: 1/5, 1/8, 1/11~1/15, 1/18. 사이에 빈 날(6·7·9·10·16·17일)을 절대 채우지 마.
@@ -6003,8 +6074,14 @@ function execActions(acts, said) {
   }
   // After a fever reducer is saved, add the next-dose time and any age / per-day warning to the reply.
   let note = "";
-  if ((Array.isArray(acts) ? acts : []).some(a => a?.type === "care" && a.k === "med" && medClass(a.nm))) { const ms = medStatus(); note = [...ms.warns, ms.nx ? ms.nx + "." : ""].filter(Boolean).join(" "); }
+  if ((Array.isArray(acts) ? acts : []).some(a => a?.type === "care" && a.k === "med" && (medClass(a.nm) || feverAny(a.nm)))) { const ms = medStatus(); note = [...ms.warns, ms.nx ? ms.nx + "." : ""].filter(Boolean).join(" "); }
   return { done, undo: undos.length ? () => undos.forEach(f => f()) : null, note };
+}
+// 제미나이가 아직 오지 않은 시각으로 기록하려 하면, 12시간 앞(오전/오후를 바꾼 시각)이 지난 때면 그걸로 바로잡아요. 잠은 execActions 가 따로 봐요.
+function careNotAhead(a) {
+  if (a?.type !== "care" || a.k === "sleep" || !/^\d{2}:\d{2}$/.test(a.t || "")) return a;
+  const d = atOf(a); if (d <= Date.now() + 10 * 6e4) return a;
+  const b = new Date(d - 12 * 36e5); return b <= Date.now() ? { ...a, date: ymd(b), t: hm(b) } : a;
 }
 // Stop waiting for Gemini: the answer, if it still comes, is ignored.
 function botCancel(say) {
@@ -6040,6 +6117,7 @@ async function runBot(text) {
   if (q?.ask && !att) {
     const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
     if (o) { botLog.pop(); askPick(q, o); return; }
+    if (q.ask.some(o => o === NO_REC)) q.x += "\n(답을 고르지 않아서 이 약은 기록하지 않았어요.)";
     q.ask = null;   // something else was said: the question is dropped
   }
   const local = att ? null : localCommand(text);
@@ -6064,7 +6142,16 @@ async function runBot(text) {
     const ask = Array.isArray(out?.ask) ? out.ask.filter(o => str(o?.label, 20) && Array.isArray(o.actions)).slice(0, 4)
       .map(o => ({ label: str(o.label, 20), reply: str(o.reply, 200), actions: o.actions.slice(0, 31) })) : [];
     if (ask.length >= 2 && !(Array.isArray(out?.actions) && out.actions.length)) { botLog.push({ r: "a", x: str(out?.reply, 800) || "어떻게 할까요?", ask }); return; }
+    const kind = WOONG.sayKind(text); let dropped = false;
+    if (Array.isArray(out?.actions)) {
+      // 묻는 말이나 모르겠다는 말은 제미나이가 기록하려 해도 저장하지 않아요.
+      if (!att && (kind.ask || kind.unsure)) { const n = out.actions.length; out.actions = out.actions.filter(a => a?.type !== "care"); dropped = n > out.actions.length; }
+      out.actions = out.actions.map(careNotAhead);
+      const c = medCheck(out.actions, str(out?.reply, 800) || "기록했어요.", !att && WOONG.sayClock(text, new Date())?.guess);
+      if (c) { botLog.push({ r: "a", x: c.reply, ask: c.ask }); return; }
+    }
     const r = execActions(out?.actions, text);
+    if (dropped) r.note = [r.note, "(묻는 말로 들어서 기록은 하지 않았어요. 기록하려면 '대변 봤어'처럼 말해 주세요.)"].filter(Boolean).join(" ");
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
   } catch (e) {
     if (run !== botRun) return;

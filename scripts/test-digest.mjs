@@ -16,7 +16,7 @@ const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
 
 t("앱과 알림 작업이 같은 계산을 써요", () => {
   const html = readFileSync(join(ROOT, "index.html"), "utf8"), job = readFileSync(join(ROOT, "scripts/morning-push.mjs"), "utf8");
-  assert.match(html, /<script src="woong-data\.js"><\/script>/);
+  assert.match(html, /<script src="woong-data\.js\?v=\d+"><\/script>/);
   assert.match(html, /function pushPreview\(\) \{\n\s+return WOONG\.digest\(/);
   for (const k of ["VAC", "CHECK_EV", "SHIFT_CYCLE", "SHIFT_ANCHOR"]) assert.match(html, new RegExp(`const ${k} = WOONG\\.${k};`));
   assert.match(html, /const VDOSES = WOONG\.VDOSES\.map/);
