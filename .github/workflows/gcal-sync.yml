@@ -1,7 +1,8 @@
-# 가족 구글 캘린더 '지한이' ↔ 앱 자동 동기화 (scripts/gcal-sync.mjs). 한 번 돌면 5시간 40분 동안 2분마다 확인하고,
-# 매시간 새로 줄을 서요 (GitHub 예약 실행이 자주 늦어서, 길게 돌면서 빈틈을 줄여요).
-# 필요한 것: 저장소 Settings → Secrets and variables → Actions
-#   WOONG_FAMILY = 앱 설정의 가족 코드 (이미 있음), GCAL_SA = 구글 클라우드 서비스 계정 키 JSON 파일 내용 전체
+# 가족 구글 캘린더 '지한이' ↔ 앱 자동 동기화 (scripts/gcal-sync.mjs). 한 시간에 한 번 확인하고 바로 끝나요 (보통 1분 안).
+# 길게 돌리지 마세요: GitHub 약관은 Actions 를 서버처럼 쓰거나 지나친 부담을 주는 것을 금지해요 (작업 중단·계정 정지까지).
+# 지금은 꺼져 있어요. 켜려면 저장소 Settings → Secrets and variables → Actions 에서
+#   Variables 탭: GCAL_SYNC = on      (없거나 다른 값이면 실행 기록에 '건너뜀'으로 남고 아무것도 안 돌아요)
+#   Secrets 탭: WOONG_FAMILY = 가족 코드 (이미 있음), GCAL_SA = 구글 클라우드 서비스 계정 키 JSON 파일 내용 전체
 # 그리고 구글 캘린더 '지한이' → 설정 및 공유 → 특정 사용자와 공유 → 서비스 계정 이메일을 '일정 변경'으로 추가.
 name: 구글 캘린더 자동 동기화
 
@@ -19,8 +20,9 @@ concurrency:
 
 jobs:
   sync:
+    if: vars.GCAL_SYNC == 'on' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -31,3 +33,4 @@ jobs:
         env:
           WOONG_FAMILY: ${{ secrets.WOONG_FAMILY }}
           GCAL_SA: ${{ secrets.GCAL_SA }}
+          ONCE: "1"

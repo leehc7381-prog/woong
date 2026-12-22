@@ -124,10 +124,17 @@ t("지원사업 신청 마감 알림", () => {
   const days = Object.fromEntries(sup.stages.flatMap(s => s.sections.flatMap(x => x.items)).filter(i => i.todo?.days).map(i => [i.id, i.todo.days]));
   assert.deepEqual(Object.fromEntries(Object.entries(W.SUP_DUE).map(([k, v]) => [k, v[0]])), days, "seogu-support.json 의 todo.days 와 SUP_DUE 가 달라요");
   const base = { birthDate: "2026-12-15", events: { todo: {} }, growth: { sup: { b06: "y", r21: "y", b05: "n" }, supDone: {} } };
-  // b06: 12/15 + 29일 = 1/13 마감. 1/6 은 D-7, 1/5 는 아직.
-  assert.match(W.digest(base, "2027-01-06").body, /📌 첫만남이용권·광주 출산축하금 신청 마감 D-7/);
+  const soft = sup.stages.flatMap(s => s.sections.flatMap(x => x.items)).filter(i => i.todo?.soft).map(i => i.id).sort().join();
+  assert.equal(soft, "b06,r19,r21"); assert.equal(Object.entries(W.SUP_DUE).filter(([, v]) => v[2]).map(([k]) => k).sort().join(), soft);
+  // b06(권장 날짜): 12/15 + 29일 = 1/13. 1/6 부터, 1/5 는 아직. "마감"이라고 하지 않아요.
+  assert.match(W.digest(base, "2027-01-06").body, /📌 첫만남이용권·광주 출산축하금 신청: 1\/13까지 하면 좋아요/);
+  assert.doesNotMatch(W.digest(base, "2027-01-06").body, /마감|지남/);
   assert.doesNotMatch(W.digest(base, "2027-01-05").body, /📌/);
-  assert.match(W.digest(base, "2027-01-13").body, /첫만남이용권·광주 출산축하금 신청 오늘 마감/);
+  assert.match(W.digest(base, "2027-01-13").body, /첫만남이용권·광주 출산축하금 신청: 1\/13까지/);
+  assert.match(W.digest(base, "2027-01-20").body, /첫만남이용권·광주 출산축하금: 아직 신청할 수 있어요 \(늦으면 일부 못 받을 수 있어요\)/);   // 지난 뒤 일주일마다
+  assert.doesNotMatch(W.digest(base, "2027-04-07").body, /첫만남/);
+  const hard = { ...base, growth: { sup: { b05: "y" } } };   // 진짜 기한은 그대로
+  assert.match(W.digest(hard, "2027-01-06").body, /희망아이 산모산후관리비 신청 마감 D-7/); assert.match(W.digest(hard, "2027-01-13").body, /오늘 마감/); assert.doesNotMatch(W.digest(hard, "2027-01-20").body, /희망아이/);
   assert.doesNotMatch(W.digest(base, "2027-01-14").body, /첫만남/);
   // 신청 완료했거나, 오늘 날짜 홈 할 일로 이미 나오면 빼요. 미해당은 안 나와요.
   assert.doesNotMatch(W.digest({ ...base, growth: { ...base.growth, supDone: { b06: "2026-12-20" } } }, "2027-01-10").body, /첫만남/);
@@ -136,6 +143,20 @@ t("지원사업 신청 마감 알림", () => {
   assert.match(W.digest(withTodo, "2027-01-10").body, /☐ 첫만남 신청/);
   assert.doesNotMatch(W.digest(base, "2027-01-12").body, /희망아이/);
   // 생일을 안 넣었으면 예정일 기준이라고 붙여요.
-  assert.match(W.digest({ ...base, birthDate: undefined }, "2027-01-06").body, /D-7 \(예정일 기준\)/);
+  assert.match(W.digest({ ...base, birthDate: undefined }, "2027-01-06").body, /하면 좋아요 \(예정일 기준\)/);
+});
+
+t("구글에서 지운 일정: 휴지통으로, 많으면 먼저 물어봐요", () => {
+  const ev = Object.fromEntries([..."abcdefg"].map(c => ["e" + c, { d: "2026-12-25", t: "", title: "일정 " + c, who: "all", m: "메모 " + c, g: W.gidOf("e" + c) }]));
+  const gone = l => l.map(c => ({ id: W.gidOf("e" + c), status: "cancelled" }));
+  const p = W.gcalPullPlan(gone(["a", "b"]), ev, 1000);
+  assert.equal(p.del.join(), "ea,eb"); assert.equal(p.gone, 2); assert.equal(p.trash.ea.m, "메모 a"); assert.equal(p.trash.ea.by, "g"); assert.equal(p.trash.ea.g, undefined);
+  const q = W.gcalPullPlan(gone([..."abcdef"]), ev); assert.equal(q.del.length, 0); assert.equal(q.hold.length, 6);
+  assert.equal(W.gcalPullPlan(gone([..."abcde"]), ev).del.length, 5);
+  // 물어보는 중에 더 지워지면 그것도 물어봐요
+  assert.equal(W.gcalPullPlan(gone(["a"]), { ...ev, gcal: { hold: { eb: 1, ec: 1, ed: 1, ee: 1, ef: 1 } } }).hold.join(), "ea");
+  const id = W.backId("ea", 1000); assert.match(id, /^r[a-z0-9]+$/); assert.equal(W.appIdOf(W.gidOf(id)), id);
+  assert.equal(W.gcalPullPlan(gone(["a"]), { [id]: { ...ev.ea, g: W.gidOf(id) } }).del.length, 0);   // 되돌린 일정은 다시 안 지워져요
+  assert.equal(W.trashOld({ a: { x: 0 }, b: { x: 29 * 864e5 } }, 31 * 864e5).join(), "a");
 });
 console.log(`\n${n}개 모두 통과`);
