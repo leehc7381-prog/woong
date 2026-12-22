@@ -121,6 +121,58 @@ globalThis.WOONG = (() => {
   }
 
 
+  // ---------- 비서에게 한 말 읽기 (앱의 localCommand 가 써요. 시험: scripts/test-digest.mjs, scripts/test-app.mjs) ----------
+  const NUM_H = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 열한: 11, 열두: 12 };
+  const HW = "열한|열두|다섯|여섯|일곱|여덟|아홉|한|두|세|네|열";
+  const CLOCK_SRC = `(?:(오전|오후|아침|점심|낮|저녁|밤|새벽)에?\\s*|(?<![가-힣\\d.:]))(?:(\\d{1,2})\\s*:\\s*(\\d{2})(?!\\d)|(\\d{1,2}|${HW})\\s*시(?!\\s*간|[럽작름])(?:\\s*(\\d{1,2})\\s*분(?!\\s*(?:동안|간|정도\\s*먹))|\\s*(반)(?![찬복응]))?)`;
+  const AGO_SRC = `(?<![가-힣\\d.])(?:(\\d{1,2}|${HW})\\s*시간\\s*(?:(\\d{1,2})\\s*분|(반))?|(\\d{1,3})\\s*분)\\s*전(?:에|쯤에?|이야|이에요)?`;
+  const CLOCK_SLACK = 10;   // 2시 55분에 "3시에 먹였어"는 새벽 3시가 아니라 방금이에요
+  // 지난 일을 말한 시각. now = Date. 오전/오후 말이 없는 1~12시는 지금보다 앞선 시각 중 가장 가까운 것 (자정 뒤 "11시" = 어제 23:00).
+  // null = 시각 말이 없음, { bad } = 이 휴대폰에서 정하기 어려움(시각이 여러 개, 앞으로 올 시각), 아니면 { at: Date, raw, guess: 오전/오후를 앱이 정했는지 }
+  function sayClock(s, now) {
+    const cl = [...s.matchAll(new RegExp(CLOCK_SRC, "g"))], ag = [...s.matchAll(new RegExp(AGO_SRC, "g"))];
+    if (!cl.length && !ag.length) return null;
+    const num = v => NUM_H[v] || +v, vague = m => !m[1] && !/^0/.test(m[2] || m[4]) && num(m[2] || m[4]) >= 1 && num(m[2] || m[4]) <= 12;
+    if (cl.length + ag.length > 1) return { bad: 1, guess: cl.some(vague) };
+    if (ag.length) {
+      const m = ag[0], mins = m[4] ? +m[4] : num(m[1]) * 60 + (m[2] ? +m[2] : m[3] ? 30 : 0);
+      return mins > 1440 ? { bad: 1 } : { at: new Date(+now - mins * 6e4), raw: m[0], guess: false };
+    }
+    const m = cl[0], ap = m[1] || "", hs = m[2] || m[4], mi = m[3] ? +m[3] : m[5] ? +m[5] : m[6] ? 30 : 0;
+    let h = num(hs);
+    if (h > 24 || mi > 59) return { bad: 1 };
+    const at = (hh, back) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, hh, mi), lim = +now + CLOCK_SLACK * 6e4;
+    const fit = d => d > now ? new Date(now) : d;
+    if (vague(m)) {
+      const c = [at(h % 12, 0), at(h % 12 + 12, 0), at(h % 12, 1), at(h % 12 + 12, 1)].filter(d => +d <= lim).sort((a, b) => b - a)[0];
+      return { at: fit(c), raw: m[0], guess: true };
+    }
+    if (/오후|저녁/.test(ap)) { if (h < 12) h += 12; else if (ap === "저녁") h = 0; }
+    else if (/낮|점심/.test(ap)) { if (h < 7) h += 12; }
+    else if (ap === "밤") h = h === 12 ? 0 : h >= 6 && h < 12 ? h + 12 : h;
+    else if (/오전|새벽/.test(ap) && h === 12) h = 0;
+    if (h === 24) h = 0;
+    const d = at(h, 0), y = at(h, 1);
+    if (+d <= lim) return { at: fit(d), raw: m[0], guess: false };
+    return now - y <= 12 * 36e5 ? { at: y, raw: m[0], guess: false } : { bad: 1 };   // 자정 뒤의 "밤 11시"는 어제, 낮의 "오후 11시"는 앞으로 올 시각
+  }
+  const PAST = "였|었|했|봤|쌌|눴|줬|갔|왔|쟀|짰|갈았|맞았|받았";
+  const ASK_RE = new RegExp(`[?？]|몇|언제|얼마|어때|어떠|어떤|어떻|어디|무슨|무엇|뭐|뭘|왜|괜찮(?!대|다|았|아졌|음)|정상|알려|보여|궁금|될까|[해여]도\\s*(?:돼|되|될|괜)|(?:${PAST}|되)나|(?:(?<!열\\s?)나요|까|까요|는지|은지|던가|인가|던가요|가요|냐|(?:${PAST})니|죠|지요)\\s*[.~!ㅠㅜ]*$`);
+  const NOT_RE = /못|않|말고|아직|(?<!동)안\s*(?:나(?=\s|$|요)|먹|했|하|해|함|봤|보|봄|쌌|싸|쌈|나[오왔와옴]|줬|주|줌|갔|가|감|눴|누|재|쟀|맞|돼|됐|되|받|왔|오|썼|쓰|샀|사(?=\s|$)|짰|짜|갈|넣|챙)|(?:^|\s)안\s/;
+  const UNSURE_RE = /기억(?:이|은|도)?\s*(?:안|못|잘|이|가물)|모르|몰라|헷갈|헛갈|글쎄|아마|[것거]\s*같|듯/;
+  // 했다고 볼 수 없는 말: 없음·취소·지우기, 앞으로 할 일, 만약, 사고 온 것
+  const HOLD_RE = /없|아니|빼먹|깜빡|까먹|취소|지워|삭제|잘못|건너|뻔|[으려하]면|려고|려구|야\s*(?:했|하|해|돼|되)|토했|토하|게워|게웠|남겼|남김|말했|얘기|이야기|걱정|생각|물어|통화|을게|일게|할게|줄게|을래|일래|을\s*거|일\s*거|할\s*거|을\s*꺼|일\s*꺼|예정|주문|샀|구매|사야|사러|사\s*[오왔와]|결제|배송/;
+  const DONE_RE = new RegExp(`(?:${PAST}|됐|났|나왔|올랐|내렸)(?!으면|나|던|을|어야)|먹임|먹음|했음|[가-힣\\s]함(?=\\s|$|[.!~])|(?:^|\\s)[봄쌈줌잼](?=\\s|$|[.!~])|봄(?=\\s|$)|기록|적어|적자|추가|입력|저장|완료`);
+  // 비서에게 한 말이 물음 / 부정 / 모르겠음 / 이미 한 일 중 무엇인지. req = "기록해 줄래?"처럼 물음 모양의 부탁.
+  function sayKind(s) {
+    const req = /(?:기록|적어|추가|넣어|입력|저장)\s*(?:좀\s*)?(?:해\s*)?(?:줘|줄래|줄\s*수|주세요|주실|줄까|해\s*$)/.test(s) && !/몇|언제|얼마|괜찮|보여|알려/.test(s);
+    const ask = !req && ASK_RE.test(s), unsure = UNSURE_RE.test(s), no = NOT_RE.test(s), hold = HOLD_RE.test(s);
+    return { ask, unsure, no, hold, done: !ask && !unsure && !no && !hold && DONE_RE.test(s) };
+  }
+  // "대변", "분유 80", "열 38.2"처럼 기록할 말만 짧게 적었는지 (다른 말이 하나라도 섞이면 false)
+  const SHORT_W = /분유|수유|모유|유축|맘마|젖|직접|소변|쉬야|오줌|쉬|대변|응가|똥|기저귀|체온|열|나요|나|양쪽|양측|왼쪽|오른쪽|왼|오른|오늘|지금|방금|또|한\s*번|번|회|밀리|미리|리터|씨씨|ml|cc|도|℃|°|분|동안|이랑|하고|랑|와|과|에|은|는|이|가|을|를|요|야|쯤|정도|총/gi;
+  const sayShort = s => /[가-힣]/.test(s) && !s.replace(SHORT_W, "").replace(/[\d\s.,·+/~!:]/g, "");
+
   // ---------- 가족 구글 캘린더 '지한이' (앱과 서버 동기화 작업 scripts/gcal-sync.mjs 가 같이 써요) ----------
   // 구글 일정 id 는 0-9 a-v 만 돼요. 앱 일정 id → "a0" + UTF-8 16진수. 구글에서 먼저 만든 일정은 앱 id 가 "gg" + 구글 id.
   const GAPP_URL = "https://leehc7381-prog.github.io/woong/";
@@ -296,5 +348,6 @@ globalThis.WOONG = (() => {
   }
 
   return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, digest, shiftLabel, addMD, dayDiff,
+    sayClock, sayKind, sayShort,
     GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, gcalAuto, gToApp, gcalPullPlan, kstParts };
 })();
