@@ -467,32 +467,34 @@ body { overflow-x: clip; }
 .vx .acts button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .vx .acts input[type=date] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
 .vx.skip .nm { color: var(--muted); text-decoration: line-through; }
-/* 한눈에 표: 접종·검진을 한 장에. 옆으로 밀지 않아도 휴대폰 폭에 다 들어가게 칸에는 차수만 적어요. */
-.vxtbl { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 6px 12px; }
-.vxtbl table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 1px 3px; font-size: .72rem; }
-.vxtbl col.nm { width: 60px; }
+/* 한눈에 표: 접종·검진을 한 장에. 칸을 넉넉히 두고 표만 옆으로 밀어요. 이름 칸은 왼쪽에 고정. */
+.vxtbl { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 10px 0 12px; overflow: hidden; }
+.vxscr { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding-right: 8px; }
+.vxtbl table { width: 854px; table-layout: fixed; border-collapse: separate; border-spacing: 2px 4px; font-size: .84rem; }
+.vxtbl col.nm { width: 80px; }
+.vxtbl tr > th:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface); }
+.vxtbl .c span { position: sticky; left: 90px; right: 8px; display: inline-block; padding: 0 4px; }
 .vxtbl th, .vxtbl td { padding: 0; text-align: center; font-weight: 700; }
-.vxtbl thead th { color: var(--muted); font-size: .68rem; line-height: 1.7; white-space: nowrap; letter-spacing: -.05em; }
-.vxtbl thead .grp { background: var(--surface-2); border-radius: 6px; }
+.vxtbl thead th { color: var(--muted); font-size: .8rem; line-height: 1.4; padding: 3px 0; white-space: nowrap; }
+.vxtbl thead small { display: block; font-size: .68rem; font-weight: 500; opacity: .85; }
 .vxtbl thead .cur { background: var(--accent); color: var(--accent-ink); border-radius: 6px; }
-.vxtbl .vtsec th { text-align: left; color: var(--muted); font-size: .72rem; padding: 6px 2px 0; }
+.vxtbl .vtsec th { text-align: left; color: var(--muted); font-size: .78rem; padding: 6px 0 0 10px; white-space: nowrap; }
 .vxtbl tbody tr[data-row] { cursor: pointer; }
-.vxtbl tbody th button { width: 100%; height: 32px; border: 0; background: none; padding: 0 0 0 2px; text-align: left; font: inherit; font-size: .74rem; font-weight: 700; color: var(--ink); white-space: nowrap; letter-spacing: -.03em; }
-.vxtbl td { height: 32px; border-radius: 6px; background: var(--surface-2); }
+.vxtbl tbody th button { width: 100%; height: 38px; border: 0; background: none; padding: 0 0 0 10px; text-align: left; font: inherit; font-size: .84rem; font-weight: 700; color: var(--ink); white-space: nowrap; letter-spacing: -.03em; }
+.vxtbl td { height: 38px; border-radius: 6px; background: var(--surface-2); }
+.vxtbl td.none { height: auto; background: none; }
 .vxtbl td.cur { background: var(--accent-soft); }
-.vxtbl .c { border: 1px solid var(--muted); color: var(--ink); background: var(--surface); white-space: nowrap; letter-spacing: -.06em; }
+.vxtbl .c { border: 1px solid var(--muted); color: var(--ink); background: var(--surface); white-space: nowrap; }
 .vxtbl .c.opt { border-style: dashed; }
-.vxtbl .c.tight { font-size: .58rem; letter-spacing: -.02em; }
 .vxtbl .c.done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .vxtbl .c.now { background: var(--yolk); border-color: var(--yolk); color: #1D2925; }
 .vxtbl .c.now.opt { border-color: var(--ink); }
 .vxtbl .c.soon { background: var(--yolk-soft); border-color: var(--yolk); }
 .vxtbl .c.late { background: var(--danger); border-color: var(--danger); color: var(--surface); }
 .vxtbl .c.skip { background: none; border-color: var(--line); color: var(--muted); }
-.vxtbl .lg { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 4px 0; font-size: .74rem; color: var(--muted); }
+.vxtbl .lg { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px 0; font-size: .76rem; color: var(--muted); }
 .vxtbl .lg span { display: inline-flex; align-items: center; gap: 4px; }
 .vxtbl .lg i { width: 16px; height: 16px; border-radius: 5px; box-sizing: border-box; }
-@media (min-width: 560px) { .vxtbl col.nm { width: 92px; } .vxtbl table, .vxtbl tbody th button { font-size: .84rem; } .vxtbl thead th { font-size: .78rem; } }
 .vxsheet { display: grid; gap: 10px; }
 .vxsheet .vxmon { box-shadow: none; border: 1px solid var(--line); }
 .vxsheet .vxmon > .vx:first-child { border-top: 0; }
@@ -1246,7 +1248,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <section class="gcard">
         <div class="gcard-h"><h3 id="vxHead">💉 예방접종</h3><small id="vxCount"></small></div>
         <div class="mtabs" role="tablist" aria-label="접종·검진 보기">
-          <button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">목록</button><button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button>
+          <button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button><button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">목록</button>
         </div>
         <p class="note" id="vxIntro"></p>
       </section>
@@ -4343,7 +4345,7 @@ let vxMode = "date", vxPick = null, vxAll = false;
 const VAX_SRCS = [["질병관리청 예방접종도우미 · 표준예방접종일정", "https://nip.kdca.go.kr/irhp/infm/goVcntInfo.do?menuLv=1&menuCd=1101"],
   ["질병관리청 · 12세 남자아이 HPV 무료접종 (2026년 5월)", "https://www.kdca.go.kr/bbs/kdca/42/310947/artclView.do"],
   ["국민건강보험공단 · 영유아 건강검진", "https://www.nhis.or.kr/"]];
-let vxTbl = false;          // 📋 한눈에 표 (접종·검진 탭이 같이 써요)
+let vxTbl = true;           // 📋 한눈에 표 (접종·검진 탭이 같이 써요)
 let vxSheetDraw = null;     // 표에서 연 창이 떠 있을 때 다시 그리기
 function vxDraw() { renderGrow(); if (vxSheetDraw) vxSheetDraw(); }
 function renderVax(born) {
@@ -4452,10 +4454,10 @@ function renderChecks() {
 // ---------- 📋 한눈에 표: 접종 + 검진을 나이 칸에 맞춰 한 장으로 ----------
 // 칸이 시작하는 나이(개월). 36 부터는 만 나이로 적어요.
 const VT_COLS = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36, 48, 60, 72, 132];
-const VT_HEAD = ["0", "1", "2", "4", "6", "9", "12", "15", "18", "24", "30", "3", "4", "5", "6", "11~"];
+const vtHead = m => !m ? "출생" : m < 36 ? `${m}개월` : m < 132 ? `만 ${m / 12}세` : "만 11세~";
 // 앱이 날짜를 챙기지 않는 먼 뒤의 접종. 표에만 보여요. [첫 칸, 끝 칸, 글자]
 const VT_LATER = {
-  flu: [[6, 15, "매년 가을"]], dtap: [[15, 15, "6"]], je: [[15, 15, "5"]], hpv: [[15, 15, "1·2"]],
+  flu: [[6, 15, "매년 가을"]], dtap: [[15, 15, "6차"]], je: [[15, 15, "5차"]], hpv: [[15, 15, "1·2차"]],
 };
 const VT_LATER_NOTE = {
   flu: "첫해에 두 번 맞은 뒤에는 만 13세까지 해마다 가을에 한 번씩 무료로 맞아요.",
@@ -4492,29 +4494,33 @@ function renderVaxTable() {
   const nat = VDOSES.filter(d => d.kind !== "o" && vaxDone[d.id] !== "skip"), nd = nat.filter(d => ymdOk(vaxDone[d.id])).length;
   $("#vxHead").textContent = "📋 접종·검진 한눈에";
   $("#vxCount").textContent = `접종 ${nd}/${nat.length} · 검진 ${CHECK_EV.filter(c => ymdOk(vaxDone[c[0]])).length}/${CHECK_EV.length}`;
-  $("#vxIntro").textContent = "칸 안 숫자는 몇 차인지예요. 줄을 누르면 날짜가 나오고, 거기서 바로 체크할 수 있어요.";
+  $("#vxIntro").textContent = "표를 옆으로 밀면 다음 나이가 나와요. 줄을 누르면 날짜가 나오고, 거기서 바로 체크할 수 있어요.";
   const ST = { done: "완료", skip: "해당 없음", late: "시기 지남", now: "지금", soon: "곧", later: "예정" };
   const row = r => {
     const tds = [];
     for (let i = 0; i < VT_COLS.length; i++) {
       const c = r.cells.find(c => c.c0 === i);
       if (!c) { tds.push(el("td", { class: i === cur ? "cur" : "" })); continue; }
-      const wide = c.c1 > c.c0, tx = c.s === "done" ? "✓" : c.s === "skip" ? "–" : c.tx || (wide ? c.one || `${c.n}차` : String(c.n));
-      tds.push(el("td", { class: `c ${c.s}${c.opt ? " opt" : ""}${!wide && tx.length > 2 ? " tight" : ""}`, colspan: String(c.c1 - c.c0 + 1), title: `${c.nm} · ${ST[c.s]}`, "aria-label": `${c.nm} ${ST[c.s]}`, text: tx }));
+      const nm = c.tx || c.one || `${c.n}차`, tx = c.s === "done" ? `✓ ${nm}` : c.s === "skip" ? "–" : nm;
+      tds.push(el("td", { class: `c ${c.s}${c.opt ? " opt" : ""}`, colspan: String(c.c1 - c.c0 + 1), title: `${c.nm} · ${ST[c.s]}`, "aria-label": `${c.nm} ${ST[c.s]}` }, el("span", { text: tx })));
       i = c.c1;
     }
     return el("tr", { "data-row": r.id, onclick: () => vtSheet(r) }, el("th", { scope: "row" }, el("button", { type: "button", text: r.nm })), ...tds);
   };
-  const sec = x => el("tr", { class: "vtsec" }, el("th", { colspan: String(VT_COLS.length + 1), text: x }));
+  const sec = x => el("tr", { class: "vtsec" }, el("th", { text: x }), el("td", { class: "none", colspan: String(VT_COLS.length) }));
   const lg = (cls, x) => el("span", {}, el("i", { class: "c " + cls }), x);
-  $("#vxList").replaceChildren(el("section", { class: "vxtbl" },
+  const old = $("#vxList .vxscr"), at = old ? old.scrollLeft : null;   // 체크해서 다시 그려도 보던 자리 그대로
+  const ym = m => { const d = babyDate(m, 0); return `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}월`; };
+  const scr = el("div", { class: "vxscr", "data-noswipe": true },
     el("table", { "aria-label": "예방접종과 영유아검진 한눈에 표" },
       el("colgroup", {}, el("col", { class: "nm" }), ...VT_COLS.map(() => el("col", {}))),
-      el("thead", {},
-        el("tr", {}, el("th", {}), el("th", { class: "grp", colspan: "11", text: "개월" }), el("th", { class: "grp", colspan: "5", text: "만 나이" })),
-        el("tr", {}, el("th", {}), ...VT_HEAD.map((h, i) => el("th", { scope: "col", class: i === cur ? "cur" : "", "aria-label": i < 11 ? `${h}개월` : `만 ${h}세`, text: h })))),
-      el("tbody", {}, sec("💉 예방접종"), ...vac.map(row), sec("🩺 검진"), ...chk.map(row))),
+      el("thead", {}, el("tr", {}, el("th", {}), ...VT_COLS.map((m, i) => el("th", { scope: "col", class: i === cur ? "cur" : "" }, vtHead(m), el("small", { text: ym(m) }))))),
+      el("tbody", {}, sec("💉 예방접종"), ...vac.map(row), sec("🩺 검진"), ...chk.map(row))));
+  $("#vxList").replaceChildren(el("section", { class: "vxtbl" }, scr,
     el("div", { class: "lg" }, lg("done", "했어요"), lg("now", "지금"), lg("soon", "한 달 안"), lg("late", "시기 지남"), lg("later", "예정"), lg("later opt", "선택·해당할 때만"))));
+  // 처음 열면 지금 나이 칸이 이름 칸 바로 옆 (지난 칸 하나는 보이게)
+  const w = scr.querySelector("thead th:last-child").offsetWidth + 2;
+  scr.scrollLeft = at ?? Math.max(0, cur - 1) * w;
 }
 // 표의 한 줄을 누르면: 그 백신(검진)의 차수별 날짜와 체크 버튼.
 function vtSheet(r) {
@@ -5117,7 +5123,7 @@ function bookSheet(b) {
         : el("li", { text: "아기 컨디션이 좋은 오전으로 잡고, 열이 나면 미뤄요." }),
       b.tip ? el("li", { text: b.tip }) : null),
     el("button", { type: "button", class: "btn", text: b.booked ? "예약 체크 취소" : "예약했어요", onclick: () => { closeSheet(); vaxSet([b.id], b.booked ? "" : ymd(today0())); } }),
-    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxTbl = false; vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } })));
+    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxTbl = true; vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } })));
 }
 function bookItem(b) {
   const key = "b:" + b.id, asking = todoOkAsk === key, done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉";
