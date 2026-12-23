@@ -122,6 +122,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .tcell .v.evs .dt { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tcell { display: grid; gap: 4px; align-content: start; text-align: left; border: 0; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; color: var(--ink); text-decoration: none; min-width: 0; }
 .tcell .k { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.tcell .k .more { float: right; font-weight: 400; }
 .tcell .v { font-size: .86rem; line-height: 1.45; }
 .tcell .v div { word-break: keep-all; overflow-wrap: anywhere; }
 .tcell .v div + div { margin-top: 2px; }
@@ -6037,7 +6038,6 @@ function careSummary(d) {
 // While this month's records are still coming, the home summary shows "…" instead of numbers that may be too low.
 // After 3 seconds it shows what this phone has, and says so.
 let todayWait = 0, todayWaitT = null;
-const UP_MIN = 5;   // 다가오는 일정: always show at least this many
 function renderToday() {
   const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
@@ -6055,12 +6055,13 @@ function renderToday() {
   // A multi-day event takes the whole row (its long date would push every title right).
   const upRow = e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
     return e.d2 ? [el("div", { class: "rg" }, el("span", { class: "dt", text: evRangeDow(e) }), " " + ti)] : [el("div", { class: "dt", text: evRangeDow(e) }), el("div", { text: ti })]; };
-  const upMore = el("div", { class: "sh sub" }), upMoreText = n => { upMore.textContent = `+ ${up.length - n}개 더 보기 ›`; upMore.hidden = n >= up.length; };
-  let upN = Math.min(UP_MIN, up.length); upMoreText(upN);
+  // How many events do not fit goes in the card title, so every line below is left for events.
+  const upMore = el("span", { class: "more" }), upMoreText = n => { upMore.textContent = `+${up.length - n}개 ›`; upMore.hidden = n >= up.length; };
+  let upN = Math.min(1, up.length); upMoreText(upN);
   box.replaceChildren(
-    el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k", text: "다가오는 일정" }),
+    el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k" }, "다가오는 일정", upMore),
       el("span", { class: "v evs" }, ...(() => { const a = shiftOn(ymd(t0)), b = shiftOn(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1))); return a ? [el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l }))] : []; })(),
-        ...(up.length ? [...up.slice(0, upN).flatMap(upRow), upMore] : [el("div", { class: "sh", text: "일정이 없어요" })]))),
+        ...(up.length ? up.slice(0, upN).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))),
     el("a", { class: "tcell", href: "#grow" }, el("span", { class: "k", text: "오늘 기록" }),
       // One item per line so this card stays narrow.
       dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변", "잠"].map(k => el("div", { text: `${k} …` }))) :
@@ -6069,12 +6070,12 @@ function renderToday() {
         (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
         ago ? el("div", { class: "sub", text: ago }) : null,
         slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
-  // 오늘 기록 is often the taller card: use the space left under the schedule for more events.
-  const [upCell, recCell] = box.children;
+  // 오늘 기록 sets the height: show as many events as fit beside it, so the schedule never stretches the row.
+  const [upCell, recCell] = box.children, upList = upCell.querySelector(".evs");
   box.style.alignItems = "start";
   const room = recCell.offsetHeight;
   while (upN < up.length) {
-    const row = upRow(up[upN]); upMore.before(...row); upMoreText(upN + 1);
+    const row = upRow(up[upN]); upList.append(...row); upMoreText(upN + 1);
     if (upCell.offsetHeight > room) { row.forEach(x => x.remove()); upMoreText(upN); break; }
     upN++;
   }
