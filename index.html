@@ -6191,10 +6191,86 @@ function notDoneAnswer(s, kind) {
   if (!/아직|(?:안|못)\s*\S*(?:었|였|했|봤|쌌|갔|왔|줬|함|봄)/.test(s) || /지만|는데|은데|했고|하고|대신|말고|잘못|취소|지워|해야|일째|며칠|계속|요즘|자꾸|잘\s|\d/.test(s)) return null;
   return { reply: "네, 안 한 걸로 알고 기록하지 않았어요. 하고 나면 말해 주세요." };
 }
+// "1월 5일 화요일 bcg 접종 캘박해줘", "내일 3시 소아과 일정 박아줘", "달력에 적어줘"는 제미나이 없이 바로 일정으로 넣어요. (캘박 = 캘린더에 박제)
+// 날짜·시각이 하나로 딱 읽힐 때만 해요. 날짜가 여러 개거나 "그거 캘박해줘"처럼 앞말을 봐야 하면 null (제미나이가 봐요).
+const EV_ADD = /(?:(?:캘린더|달력|일정|스케줄)\s*(?:에다가|에다|에|으로|로|을|를)?\s*)?(?:캘\s*박(?!사)|(?<=(?:캘린더|달력|일정|스케줄)\s*(?:에다가|에다|에|으로|로|을|를)?\s*(?:좀\s*)?)(?:좀\s*)?(?:추가|등록|저장|표시|기록|박제|넣어|넣자|적어|적자|잡아|잡자|박아|박자|올려))(?:\s*(?:해\s*놔|해\s*둬|해|하자|좀|놔|둬|고고|ㄱㄱ*|부탁\S*|줄래|줄\s*수\s*있어|주세요|주라|줘|요))*(?=[\s.,!?~ㅎㅋ]|$)[.,!?~ㅎㅋ]*/;
+const EV_DAY = "(?:(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일|(?<![\\d/])(\\d{1,2})\\s*\\/\\s*(\\d{1,2})(?![\\d/])|(이번\\s*달|다음\\s*달)\\s*(\\d{1,2})\\s*일|(?<!\\d)(\\d{1,2})\\s*일(?!\\s*(?:째|동안|간|뒤|후|분|치|차|촬영|잔치|기념|사진|[가-힣]*요일))|(오늘|내일|모레|글피)|(?:(이번\\s*주|다음\\s*주|담주)\\s*)?([월화수목금토일])요일)";
+const EV_CLOCK = "(?:(오전|오후|아침|점심|낮|저녁|밤|새벽)에?\\s*|(?<![가-힣\\d.:]))(?:(\\d{1,2})\\s*:\\s*(\\d{2})(?!\\d)|(\\d{1,2}|열한|열두|다섯|여섯|일곱|여덟|아홉|한|두|세|네|열)\\s*시(?!\\s*간|[럽작름])(?:\\s*(\\d{1,2})\\s*분|\\s*(반)(?![찬복응]))?)";
+// 앞으로 올 일정의 시각. 오전/오후 말이 없으면 1~6시는 오후, 7~11시는 오전, 12시는 낮으로 봐요. null = 시각 말 없음, { bad } = 정하기 어려움
+function evClock(s) {
+  const l = [...s.matchAll(new RegExp(EV_CLOCK, "g"))]; if (!l.length) return null;
+  const [raw, ap = "", h1, m1, h2, m2, half] = l[0], H = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 열한: 11, 열두: 12 };
+  let h = H[h2] || +(h1 || h2); const mi = m1 ? +m1 : m2 ? +m2 : half ? 30 : 0;
+  if (l.length > 1 || h > 23 || mi > 59 || (ap === "밤" && (h < 6 || h === 12))) return { bad: 1 };
+  const guess = !ap && h >= 1 && h <= 12 && !/^0/.test(h1 || h2);
+  if (/오후|저녁|밤/.test(ap) || (/낮|점심/.test(ap) && h < 7)) { if (h < 12) h += 12; }
+  else if (/오전|새벽/.test(ap) && h === 12) h = 0;
+  else if (guess && h < 7) h += 12;
+  return { raw, guess, t: `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}` };
+}
+// EV_DAY 로 찾은 날짜 → "YYYY-MM-DD". 지난 달이면 내년, 없는 날짜거나 이미 지난 날이면 ""
+function evDay(m) {
+  const t0 = today0(), Y = t0.getFullYear(), M = t0.getMonth(), D = t0.getDate(), now = (t0.getDay() + 6) % 7;   // 한 주는 월요일부터
+  const mk = (y, mo, d) => { const x = new Date(y, mo, d); return x.getDate() === d ? x : null; };
+  const mo = m[1] || m[3], dd = +(m[2] || m[4]); let x;
+  if (mo) x = +mo >= 1 && +mo <= 12 ? mk(+mo - 1 < M ? Y + 1 : Y, +mo - 1, dd) : null;
+  else if (m[5]) x = mk(Y, M + (/다음/.test(m[5]) ? 1 : 0), +m[6]);
+  else if (m[7]) x = mk(Y, M + (+m[7] < D ? 1 : 0), +m[7]);
+  else if (m[8]) x = new Date(Y, M, D + { 오늘: 0, 내일: 1, 모레: 2, 글피: 3 }[m[8]]);
+  else { const w = "월화수목금토일".indexOf(m[10]); x = new Date(Y, M, D + (!m[9] ? (w - now + 7) % 7 : w - now + (/이번/.test(m[9]) ? 0 : 7))); }
+  return x && x >= t0 ? ymd(x) : "";
+}
+const evWho = s => { const mom = /엄마|산모|아내|와이프|산부인과/.test(s), dad = /아빠|남편/.test(s);
+  return mom !== dad ? (mom ? "mom" : "dad") : !mom && /지한|아기|접종|소아|검진|BCG|간염|RSV|로타|백신|어린이집/i.test(s) ? "baby" : "all"; };
+function eventCommand(s) {
+  const add = s.match(EV_ADD); if (!add || /\n/.test(s)) return null;
+  const CUT = "\u0001", DOWS = "일월화수목금토";
+  let x = s.slice(0, add.index) + " " + s.slice(add.index + add[0].length);
+  const k = WOONG.sayKind(x);
+  if (k.ask || k.no || k.unsure || /할\s*일|투두|지워|지우|삭제|취소|빼\s*줘|바꿔|바꾸|옮겨|변경|수정|미뤄|맞았|맞음|맞혔|까지|매주|매일|매달|매월|마다|다다음|지난|어제|그제|그저께|내년|\d\s*년|(?:일|주|달|개월)\s*(?:뒤|후)/.test(x)) return null;
+  const ck = evClock(x); if (ck?.bad) return null;
+  if (ck) x = x.replace(new RegExp(ck.raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:에|쯤에?)?(?=\\s|$|[.,])|" + ck.raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), CUT);
+  const re = new RegExp(EV_DAY), m = x.match(re);
+  let date = "", date2 = "", note = "";
+  if (m) {
+    date = evDay(m); if (!date) return null;
+    let tail = x.slice(m.index + m[0].length);
+    // "4일~9일", "4~9일"의 뒤쪽 날짜
+    const rg = tail.match(/^\s*(?:\([월화수목금토일]\)\s*)?[~-]\s*(?:(\d{1,2})\s*(?:월|\/)\s*)?(\d{1,2})\s*일?(?!\d)/);
+    if (rg) {
+      const a = parseYmd(date), mo = rg[1] ? +rg[1] - 1 : a.getMonth(), b = new Date(a.getFullYear() + (mo < a.getMonth() ? 1 : 0), mo, +rg[2]);
+      if (b.getDate() !== +rg[2] || b <= a || b - a > 90 * 864e5 || ck) return null;
+      date2 = ymd(b); tail = tail.slice(rg[0].length);
+    }
+    const dw = tail.match(/^\s*(?:\(([월화수목금토일])(?:요일)?\)|([월화수목금토일])요일)/);
+    if (dw) { const w = dw[1] || dw[2], real = DOW[parseYmd(date2 || date).getDay()]; if (w !== real) note = `말한 날은 ${w}요일이 아니라 ${real}요일이에요. 날짜를 확인해 주세요.`; tail = tail.slice(dw[0].length); }
+    x = x.slice(0, m.index) + CUT + tail.replace(/^\s*(?:에는|에|엔|날)(?=\s|$)/, "");
+  } else if (/\d|요일|다음|담\s*주|이번|주말|연말|월말|크리스마스|설날|추석/.test(x)) return null;
+  // 날짜·시각이 더 남았거나 "5, 8일", "3-5시"처럼 이어진 숫자면 여러 개라는 말이에요
+  if (re.test(x) || /\d\s*월|\d\s*[,、~-]\s*\u0001|\u0001\s*[,、~-]\s*\d|\d\s*(?:과|와|랑)?\s*\u0001\s*일/.test(x)) return null;
+  let title = x.replace(/\u0001/g, " ").replace(/\s+/g, " ").replace(/^[\s.,·:~-]+|[\s.,·:~-]+$/g, "")
+    .replace(/\s*(?:이라고|라고)$/, "").replace(/(예약|약속)\s*(?:했(?:어|음|는데|으니까?)|잡(?:았|혔)(?:어|음|는데)|있(?:어|음|는데))요?$/, "$1").replace(/(?:이|가)?\s+있(?:어|음|는데)요?$/, "")
+    .replace(/([가-힣])([을를])$/, (a, c, j) => ((c.charCodeAt(0) - 44032) % 28 > 0) === (j === "을") ? c : a).replace(/\bbcg\b/gi, "BCG").replace(/\brsv\b/gi, "RSV").trim();
+  if (!title || title.length > 40 || /^(?:이거|그거|저거|이것|그것|저것|이걸|그걸|저걸|이날|그날|위에|방금|아까|이대로|그대로|다시|전부|모두|다)(?:도|만|은|는|들|\s|$)/.test(title)) return null;
+  // "연차 캘박"처럼 근무 말뿐이면 아빠 근무 바꾸기예요 (localCommand 의 다음 줄)
+  if (!shift.off && SHIFT_SAY.test(title) && !title.replace(/아빠|근무|연차|월차|동행|출산|육아|배우자|여름|특별|휴가|병가|비번|휴무|주간|야간|초과|지정|\s|\)/g, "")) return null;
+  const who = evWho(title), act = (d, t) => [{ type: "event", date: d, date2, t, title, who }];
+  const said = c => c?.guess ? ` 시각은 ${sayAt(atOf({ t: c.t }))}로 적었어요.` : "";
+  if (!date) {
+    const t0 = today0(), tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), reply = "캘린더에 넣었어요." + said(ck);
+    return { reply: `'${title}' 언제로 넣을까요?`, ask: [
+      { label: "오늘", say: /^\s*오늘\s*(?:이야|이에요|로|요)?[.!]?\s*$/, actions: act(ymd(t0), ck?.t || ""), reply }, { label: "내일", say: /^\s*내일\s*(?:이야|이에요|로|요)?[.!]?\s*$/, actions: act(tmr, ck?.t || ""), reply },
+      { label: "날짜 고르기", date: true, make: (d, txt) => { const c = (txt && evClock(txt)) || ck, ok = c && !c.bad ? c : null; return { actions: act(d, ok?.t || ""), reply: "캘린더에 넣었어요." + said(ok) }; } }] };
+  }
+  const t = ck?.t || "", same = Object.values(events).some(e => e.d === date && (e.d2 || "") === date2 && (e.t || "") === t && e.title === title);
+  if (same) return { reply: `${fmtDay(parseYmd(date))} '${title}' 일정은 이미 캘린더에 있어요.` };
+  return { reply: ["캘린더에 넣었어요." + said(ck), note].filter(Boolean).join(" "), actions: act(date, t) };
+}
 // Common commands are handled on the phone, so they cost no Gemini requests.
 function localCommand(s) {
   const kind = WOONG.sayKind(s);
   const td = todoCommand(s); if (td) return td;
+  const ec = eventCommand(s); if (ec) return ec;
   const now = new Date(), today = ymd(now), all = allEvents().sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
   let m;
   // 아빠 교대근무: "12월 5일 연차", "내일 초과 야간", "5일~7일 휴가", "12월 5일 원래대로", "이번 주 근무 알려줘"
@@ -6300,7 +6376,7 @@ function localCommand(s) {
 }
 // 비서가 제미나이에 보내는 글은 질문에 필요한 칸만 넣어요 (무료 키는 구글이 내용을 볼 수 있어서).
 const BOT_TOPICS = {
-  cal: /일정|스케줄|예약|약속|캘린더|달력|방문|내일|모레|글피|이번\s*주|다음\s*주|다음\s*달|이번\s*달\s*(?:에\s*)?(?:뭐|일)|\d\s*월|\d{1,2}\s*일(?!째|동안)|\d\s*\/\s*\d|요일|뭐\s*(?:해|하지|있)/,
+  cal: /일정|스케줄|캘\s*박|박제|예약|약속|캘린더|달력|방문|내일|모레|글피|이번\s*주|다음\s*주|다음\s*달|이번\s*달\s*(?:에\s*)?(?:뭐|일)|\d\s*월|\d{1,2}\s*일(?!째|동안)|\d\s*\/\s*\d|요일|뭐\s*(?:해|하지|있)/,
   care: /수유|분유|모유|유축|맘마|젖|소변|쉬야|쉬\s*(?:했|하|쌌)|오줌|대변|응가|똥|기저귀(?!.*(?:샀|원|사기))|잠|잤|잔\s|재웠|재운|낮잠|깼|(?:먹|마시)(?:였|었|는|인)|트림|기록/,
   health: /체온|열(?!쇠|심|어)|해열|타이레놀|세토펜|부루펜|이부|아세트|맥시부|덱시|챔프|콜대원|(?<![예계])약(?![속국간])|투약|유산균|비타민|철분|아파|아픈|아프|기침|콧물|토했|토하|게워|설사|혈변|발진|응급/,
   hosp: /병원|소아과|소아청소년과|의원|응급실|진료|다녀왔/,
@@ -6350,6 +6426,7 @@ function botPrompt(text, att) {
   if (can("hosp", "health")) how.push(`- 병원 다녀온 기록: {"type":"care","k":"hosp","nm":"병원 이름","memo":"왜 갔는지·들은 말","date","t"}`);
   if (can("vax")) how.push(`- 예방접종 맞음: {"type":"vax","ids":["아래 목록의 id"],"date":"YYYY-MM-DD"}`);
   if (can("cal", "hosp")) how.push(`- 일정 추가: {"type":"event","date":"YYYY-MM-DD","date2":"이어진 여러 날이면 마지막 날 YYYY-MM-DD, 하루면 빈 문자열","t":"HH:MM 또는 빈 문자열","title":"짧은 제목","who":"mom|dad|baby|all"}
+  "캘박"은 "캘린더에 박제"의 줄임말이라 일정에 넣어 달라는 뜻이야. "일정 박아줘", "달력에 적어줘"도 같아.
   날짜가 띄엄띄엄이면 덩어리마다 event를 따로 만들어. 이어진 날(예: 11-15, 11~15일)만 date~date2로 묶고, 쉼표로 나열한 날(예: 5,8일)은 날마다 하나씩.
   예) "1월5,8일 11-15 18일 산후조리사" → event 4개: 1/5, 1/8, 1/11~1/15, 1/18. 사이에 빈 날(6·7·9·10·16·17일)을 절대 채우지 마.
   월을 한 번만 말하면 뒤의 날짜도 같은 달. 오늘보다 앞선 달이면 내년이야.
@@ -6478,7 +6555,7 @@ async function runBot(text) {
   // A question is waiting ("어디에 넣을까요?") and the answer was typed instead of tapped: "오늘", "나중에", "내일".
   const q = [...botLog].reverse().find(m => m.r === "a");
   if (q?.ask && !att) {
-    const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d), label: "" } : null; })();
+    const o = q.ask.find(o => o.say && o.say.test(text)) || (() => { const d = todoDueFrom(text).due; const pick = q.ask.find(o => o.date); return d && pick ? { ...pick.make(d, text), label: "" } : null; })();
     if (o) { botLog.pop(); askPick(q, o); return; }
     if (q.ask.some(o => o === NO_REC)) q.x += "\n(답을 고르지 않아서 이 약은 기록하지 않았어요.)";
     q.ask = null;   // something else was said: the question is dropped
