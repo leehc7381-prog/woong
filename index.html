@@ -6037,6 +6037,7 @@ function careSummary(d) {
 // While this month's records are still coming, the home summary shows "…" instead of numbers that may be too low.
 // After 3 seconds it shows what this phone has, and says so.
 let todayWait = 0, todayWaitT = null;
+const UP_MIN = 5;   // 다가오는 일정: always show at least this many
 function renderToday() {
   const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
@@ -6049,14 +6050,17 @@ function renderToday() {
   let ago = "";
   const lf = lastFeedAt();
   if (lf) { const mins = Math.round((Date.now() - lf) / 6e4); ago = `마지막 수유 ${mins >= 60 ? Math.floor(mins / 60) + "시간 " : ""}${mins % 60}분 전`; }
-  const up = allEvents().filter(e => evEnd(e) >= ymd(t0) && !(e.vax && e.done)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99"))).slice(0, 3);
+  const up = allEvents().filter(e => evEnd(e) >= ymd(t0) && !(e.vax && e.done)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
+  // Date in its own column, so a long title wraps under the title, not under the date.
+  // A multi-day event takes the whole row (its long date would push every title right).
+  const upRow = e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
+    return e.d2 ? [el("div", { class: "rg" }, el("span", { class: "dt", text: evRangeDow(e) }), " " + ti)] : [el("div", { class: "dt", text: evRangeDow(e) }), el("div", { text: ti })]; };
+  const upMore = el("div", { class: "sh sub" }), upMoreText = n => { upMore.textContent = `+ ${up.length - n}개 더 보기 ›`; upMore.hidden = n >= up.length; };
+  let upN = Math.min(UP_MIN, up.length); upMoreText(upN);
   box.replaceChildren(
     el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k", text: "다가오는 일정" }),
       el("span", { class: "v evs" }, ...(() => { const a = shiftOn(ymd(t0)), b = shiftOn(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1))); return a ? [el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l }))] : []; })(),
-        // Date in its own column, so a long title wraps under the title, not under the date.
-        // A multi-day event takes the whole row (its long date would push every title right).
-        ...(up.length ? up.flatMap(e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
-          return e.d2 ? [el("div", { class: "rg" }, el("span", { class: "dt", text: evRangeDow(e) }), " " + ti)] : [el("div", { class: "dt", text: evRangeDow(e) }), el("div", { text: ti })]; }) : [el("div", { class: "sh", text: "일정이 없어요" })]))),
+        ...(up.length ? [...up.slice(0, upN).flatMap(upRow), upMore] : [el("div", { class: "sh", text: "일정이 없어요" })]))),
     el("a", { class: "tcell", href: "#grow" }, el("span", { class: "k", text: "오늘 기록" }),
       // One item per line so this card stays narrow.
       dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변", "잠"].map(k => el("div", { text: `${k} …` }))) :
@@ -6065,6 +6069,16 @@ function renderToday() {
         (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
         ago ? el("div", { class: "sub", text: ago }) : null,
         slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
+  // 오늘 기록 is often the taller card: use the space left under the schedule for more events.
+  const [upCell, recCell] = box.children;
+  box.style.alignItems = "start";
+  const room = recCell.offsetHeight;
+  while (upN < up.length) {
+    const row = upRow(up[upN]); upMore.before(...row); upMoreText(upN + 1);
+    if (upCell.offsetHeight > room) { row.forEach(x => x.remove()); upMoreText(upN); break; }
+    upN++;
+  }
+  box.style.alignItems = "";
 }
 
 let botLog = [], botBusy = false, botRun = 0, botLast = { t: "", at: 0 };
