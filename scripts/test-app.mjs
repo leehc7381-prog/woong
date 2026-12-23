@@ -316,6 +316,17 @@ await t("캘박: 일정 넣기 말은 제미나이 없이 바로 넣어요", asy
   assert.equal((await evs()).length, seen); assert.match(a.sent.at(-1), /캘린더에 박제/); await a.close();
 });
 
+await t("홈 다가오는 일정: 5개는 늘 보이고, 자리가 남으면 더, 못 보인 건 몇 개인지", async () => {
+  const ev = (n, title) => Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: title + i, who: "all" }]));
+  let total;
+  for (const [title, care] of [["일정", {}], ["아주 길어서 두 줄로 넘어가는 산후조리원 일정 이름", {}], ["일정", { d20261223: { a: { k: "feed", t: "01:00", ml: 80 }, b: { k: "pump", t: "02:00", ml: 90 }, c: { k: "temp", t: "03:00", v: 37.2 } } }]]) {
+    const a = await open("2026-12-23T12:30", { ls: { "yw.events": JSON.stringify({ events: ev(7, title) }), "yw.care": JSON.stringify(care) } });
+    const r = await a.page.evaluate(() => { const [u, c] = document.querySelector("#today").children, m = u.querySelector(".sub"); return { shown: u.querySelectorAll(".dt").length, more: m.hidden ? 0 : parseInt(m.textContent.slice(2)), gap: Math.max(...[...u.querySelector(".v").children].map(x => x.getBoundingClientRect().bottom)) - c.getBoundingClientRect().bottom }; });
+    assert.ok(r.shown >= 5, JSON.stringify(r)); total ??= r.shown + r.more; assert.ok(total > 7); assert.equal(r.shown + r.more, total); assert.ok(r.shown === 5 || r.gap < 0, JSON.stringify(r)); await a.close();
+  }
+  const b = await open("2026-12-23T12:30", { birth: "2010-01-01", ls: { "yw.events": JSON.stringify({ events: ev(2, "일정") }) } });
+  assert.equal(await b.page.locator("#today .evs .dt").count(), 2); assert.equal(await b.page.locator("#today .evs .sub").isVisible(), false); await b.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
