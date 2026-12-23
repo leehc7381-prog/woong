@@ -208,6 +208,44 @@ await t("9. 일기: 바깥을 눌러도 쓰던 글이 남아요", async () => {
   await p.click(".diaryform button[type=submit]"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("yw.growth")).diary.d20261222.t), "오늘 처음 웃었다"); assert.doesNotMatch(await p.innerText("button.diary"), /저장 안 됨/); await a.close();
 });
+const bkRow = p => p.locator(".todos li", { hasText: "BCG 접종" }).first();
+const evLs = p => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")));
+await t("예약하기: 메모와 병원 가는 날, 그날 캘린더·할 일", async () => {
+  const a = await open("2026-12-23T05:30"), p = a.page, openRow = () => p.click(".todos button.tx:has-text('BCG 접종')");
+  await openRow(); await p.fill("#sheet textarea", "보건소에 전화"); await p.click("#scrim", { position: { x: 10, y: 10 } });   // 저장을 안 눌러도 남아요
+  assert.equal((await evLs(p)).bkm.bk_bcg1.m, "보건소에 전화"); assert.match(await bkRow(p).innerText(), /📝/);
+  await bkRow(p).locator("input").click();   // 체크하면 창이 열리고 아직 예약 표시는 안 돼요
+  assert.equal((await evLs(p)).vax.bk_bcg1, undefined); assert.equal(await p.inputValue("#sheet textarea"), "보건소에 전화"); assert.equal(await bkRow(p).locator("input").isChecked(), false);
+  await p.fill("#sheet input[type=date]", "2027-01-06"); await p.click("#sheet button:has-text('+ 시각 넣기')"); await p.click("#sheet button[type=submit]");
+  let l = await evLs(p), id = l.bkm.bk_bcg1.e;
+  assert.deepEqual([l.events[id].d, l.events[id].t, l.events[id].title, l.events[id].m, l.vax.bk_bcg1], ["2027-01-06", "10:00", "BCG 접종 (예약)", "보건소에 전화", "2026-12-23"]);
+  // 고치기: 날짜를 옮겨도 일정은 하나
+  await p.click("button:has-text('끝낸 일')"); assert.match(await bkRow(p).innerText(), /1\/6\(수\) 10:00/);
+  await openRow(); assert.match(await p.innerText("#sheet"), /2027\.0?1\.0?6\(수\) 10:00에 가요[\s\S]*12\/23에 예약 체크/);
+  await p.fill("#sheet input[type=date]", "2027-01-13"); await p.fill("#sheet textarea", "아기수첩"); await p.click("#sheet button[type=submit]");
+  l = await evLs(p); assert.deepEqual(Object.values(l.events).map(e => [e.d, e.t, e.m]), [["2027-01-13", "10:00", "아기수첩"]]);
+  // 체크를 풀면 바로 지우지 않고 창에서 두 번 눌러 취소해요. 메모는 남고 일정은 휴지통으로
+  await bkRow(p).locator("input").click(); assert.equal(Object.keys((await evLs(p)).events).length, 1);
+  await p.click("#sheet button:has-text('예약 취소')"); await p.click("#sheet button:has-text('한 번 더')");
+  l = await evLs(p); assert.deepEqual([Object.keys(l.events).length, Object.keys(l.trash).length, l.vax.bk_bcg1, l.bkm.bk_bcg1], [0, 1, undefined, { m: "아기수첩" }]);
+  await a.close();
+  // 병원 가는 날이 되면 오늘 할 일에
+  const b = await open("2027-01-06T08:00", { ls: { "yw.events": JSON.stringify({ events: { bkx: { d: "2027-01-06", t: "10:00", title: "BCG 접종 (예약)", who: "baby", m: "아기수첩" } }, vax: { bk_bcg1: "2026-12-23", bk_c1: "2026-12-23" }, bkm: { bk_bcg1: { m: "아기수첩", e: "bkx" } } }) } });
+  assert.match(await b.page.innerText(".todos"), /10:00 BCG 접종 \(예약\)/);
+  await b.page.goto(URL0 + "#health/chk"); await b.close();
+});
+if (EMU) await t("예약하기: 두 폰이 메모와 날짜를 같이 봐요", async () => {
+  const fam = "demo-book"; await famPut(fam, { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: {}, vax: {} });
+  const a = await open("2026-12-23T05:30", { fam }), b = await open("2026-12-23T05:30", { fam });
+  const row = ".todos button.tx:has-text('BCG 접종')";
+  await a.page.click(row); await a.page.fill("#sheet textarea", "서구보건소"); await a.page.fill("#sheet input[type=date]", "2027-01-06"); await a.page.click("#sheet button[type=submit]");
+  await b.page.click("button:has-text('끝낸 일')"); await b.page.waitForFunction(() => /BCG 접종 예약[\s\S]*1\/6\(수\)/.test(document.querySelector(".todos").innerText)); await b.page.click(row);
+  assert.equal(await b.page.inputValue("#sheet textarea"), "서구보건소");
+  await b.page.fill("#sheet textarea", "서구보건소 10시"); await b.page.click("#sheet button[type=submit]");
+  await a.page.click("button:has-text('끝낸 일')"); await a.page.waitForSelector(".todos .memo[title='서구보건소 10시']");
+  const d = await famGet(fam), id = d.events.bkm.bk_bcg1.e; assert.equal(d.events[id].m, "서구보건소 10시"); assert.equal(d.vax.bk_bcg1, "2026-12-23");
+  await a.close(); await b.close();
+});
 const backup = o => ({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "yeongwoong-notes", version: 3, exportedAt: "2026-12-21T03:00:00.000Z", tips: [], categories: [], ...o })) });
 await t("10. 백업: 기본은 없는 것만, 일기·가계부도 들어와요 (한 폰)", async () => {
   const ls = { "yw.care": JSON.stringify({ d20261221: { e1: { k: "feed", t: "09:00", ft: "formula", ml: 100 } } }), "yw.growth": JSON.stringify({ diary: { d20261221: { t: "고친 일기", at: 2 } } }) };
