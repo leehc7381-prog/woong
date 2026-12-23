@@ -289,6 +289,33 @@ await t("11. '홈에 있음 · 빼기'는 거기서 넣은 할 일만, 되돌리
   const n2 = await td(); assert.equal(n2.tbbb.x, "부모급여는 내가 할게"); assert.equal(n2.tbbb.d, "2027-02-12"); assert.equal(n2.tccc.d, "2027-02-17"); assert.equal(n2.tccc.m, "메모"); await a.close();
 });
 
+await t("캘박: 일정 넣기 말은 제미나이 없이 바로 넣어요", async () => {
+  const a = await open("2026-12-23T10:00", { gemini: () => ({ reply: "제미나이 답", actions: [] }) });
+  const evs = () => a.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("yw.events") || "{}").events || {}).filter(e => e?.title).map(e => [e.d + (e.d2 ? "~" + e.d2 : ""), e.t, e.title, e.who].join("|")));
+  let seen = 0;
+  const yes = async (say, want) => { const r = await a.say(say), l = await evs(); assert.equal(l.length, ++seen, `${say} → ${r}`); assert.ok(l.includes(want), `${say} → ${l.join(" / ")}`); return r; };
+  await yes("1월 5일 화요일 bcg 접종 캘박해줘", "2027-01-05||BCG 접종|baby");
+  assert.match(await yes("내일 3시 소아과 일정 박아줘", "2026-12-24|15:00|소아과|baby"), /오후 3시/);
+  await yes("캘박 1/8 오전 10시 반 산부인과", "2027-01-08|10:30|산부인과|mom");
+  await yes("다음 주 화요일 어린이집 상담 달력에 적어줘", "2026-12-29||어린이집 상담|baby");
+  await yes("이번 주 일요일 할머니 방문을 캘린더에 넣어줄래?", "2026-12-27||할머니 방문|all");
+  await yes("1월 11일~15일 산후조리사 캘박 부탁해", "2027-01-11~2027-01-15||산후조리사|all");
+  await yes("1월 22일 야간 진료 상담 캘박", "2027-01-22||야간 진료 상담|all");
+  await yes("26일 소아과 예약했어 캘박해줘", "2026-12-26||소아과 예약|baby");
+  await yes("1월 20일 50일 촬영 캘박", "2027-01-20||50일 촬영|all");
+  assert.match(await yes("1월 6일 화요일 보건소 캘박", "2027-01-06||보건소|all"), /화요일이 아니라 수요일/);
+  assert.match(await a.say("1월 5일 BCG 접종 캘박"), /이미 캘린더에 있어요/); assert.equal((await evs()).length, seen);
+  // 날짜가 없으면 바로 물어봐요
+  assert.match(await a.say("사진관 캘박해줘"), /언제로 넣을까요/); await a.tap("내일"); seen++; assert.ok((await evs()).includes("2026-12-24||사진관|all"));
+  await a.say("미용실 캘박"); await a.say("1월 9일 오후 2시"); seen++; assert.ok((await evs()).includes("2027-01-09|14:00|미용실|all"), (await evs()).join(" / "));
+  // 근무 말뿐이면 아빠 근무로
+  assert.match(await a.say("1월 7일 연차 캘박"), /아빠 근무를 연차/); assert.equal((await evs()).length, seen); assert.equal(a.sent.length, 0);
+  // 여러 날·묻는 말·지우기·앞말을 봐야 하는 말은 바로 넣지 않고 제미나이로
+  const no = ["1월 5,8일 산후조리사 캘박", "1월 5일이랑 8일 마사지 캘박", "그거 캘박해줘", "1월 5일 bcg 캘박했어?", "1월 5일 마사지 캘박 취소해줘", "내일 3시~5시 마사지 캘박", "매주 화요일 마사지 캘박", "1월 5일까지 서류 제출 캘박", "2월 30일 마사지 캘박"];
+  for (const x of no) { const n0 = a.sent.length; assert.match(await a.say(x), /제미나이 답/, x); assert.equal(a.sent.length, n0 + 1, x); }
+  assert.equal((await evs()).length, seen); assert.match(a.sent.at(-1), /캘린더에 박제/); await a.close();
+});
+
 await t("홈 다가오는 일정: 5개는 늘 보이고, 자리가 남으면 더, 못 보인 건 몇 개인지", async () => {
   const ev = (n, title) => Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: title + i, who: "all" }]));
   let total;
