@@ -374,6 +374,16 @@ await t("홈 다가오는 일정: 옆 카드 크기에 맞는 만큼만, 못 보
   const b = await open("2026-12-23T12:30", { birth: "2010-01-01", ls: { "yw.events": JSON.stringify({ events: ev(2, "일정") }) } });
   assert.equal(await b.page.locator("#today .evs .dt").count(), 2); assert.equal(await b.page.locator("#today .more").isVisible(), false); await b.close();
 });
+await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바뀌고, 골라 둔 색은 안 지워져요", async () => {
+  const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
+  await a.say("분유 80"); await p.click("#setBtn");
+  assert.equal(await p.locator("#setView h4").first().innerText(), "화면 테마"); assert.equal(await root("data-theme"), "dark");
+  await p.click(".skin[data-v=clay]"); assert.deepEqual([await root("data-skin"), await root("data-theme")], ["clay", "light"]);
+  assert.equal(await p.locator(".skin[data-v=sage]").isVisible(), false);
+  await p.click("#tabHome"); await p.clock.runFor(1000); assert.equal(await p.innerText(".ring b"), "1번"); assert.match(await p.innerText(".hero"), /지한이 8일/);
+  await p.click("#setBtn"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme")], [null, "dark"]);
+  await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".ring") && document.querySelector("#today .tcell")); await a.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
