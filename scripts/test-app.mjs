@@ -241,7 +241,7 @@ await t("캘린더에서 접종 날짜·장소 바꾸기: 예약한 날이 권�
     while (await at() < y * 12 + m) await p.click("#calNext"); while (await at() > y * 12 + m) await p.click("#calPrev");
     await p.locator("#calGrid").getByRole("button", { name: new RegExp(`${m}월 ${dd}일`) }).first().click();
   };
-  await p.click("#tabCal"); await day("2026-12-22");
+  await p.click("#tabCal"); await p.waitForFunction(() => /월/.test(document.querySelector("#calLabel").innerText)); await day("2026-12-22");   // 탭은 누른 바로 뒤가 아니라 주소가 바뀐 다음에 그려져요
   await p.click("#calDay button:has-text('바꾸기')");
   await p.fill("#sheet input[type=date]", "2027-01-06"); await p.fill("#sheet input[type=text]", "서구보건소"); await p.click("#sheet button[type=submit]");
   let l = await evLs(p); const id = l.bkm.bk_bcg1.e;
