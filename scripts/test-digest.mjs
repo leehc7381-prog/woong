@@ -70,6 +70,13 @@ t("접종·검진 날", () => {
   assert.doesNotMatch(W.digest({ birthDate: "2026-12-10", vax: { dtap1: "2027-02-10", ipv1: "2027-02-10", hib1: "2027-02-10", pcv1: "2027-02-10", rv1: "skip" } }, "2027-02-10").body, /💉/);
   assert.match(W.digest({ birthDate: "2026-12-10" }, "2026-12-24").body, /🩺 1차 영유아검진/);
 });
+t("예약한 날이 권장일을 대신해요 (알림·구글)", () => {
+  const doc = { birthDate: "2026-12-15", vax: { bk_bcg1: "2026-12-20", bk_c1: "2026-12-20" }, events: { shift: { off: true }, b1: { d: "2027-01-06", t: "", title: "BCG 접종 (서구보건소)", who: "baby" }, bkm: { bk_bcg1: { p: "서구보건소", e: "b1" }, bk_c1: { e: "gone" } } } };
+  assert.doesNotMatch(W.digest(doc, "2026-12-22").body, /BCG/); assert.match(W.digest(doc, "2027-01-06").body, /BCG 접종 \(서구보건소\)/);
+  assert.doesNotMatch(W.digest({ ...doc, vax: { ...doc.vax, bcg1: "2027-01-06" } }, "2027-01-06").body, /BCG/);
+  const g = W.gcalAuto(doc); assert.equal(g[W.gidOf("auto.vg20261222")], undefined);
+  assert.ok(g[W.gidOf("auto.vg20270115")]); assert.ok(g[W.gidOf("auto.c1")]);   // 일정이 지워진 예약은 권장일 그대로
+});
 t("많으면 7줄까지", () => {
   const todo = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`t${i}`, { x: `일 ${i}`, d: "2027-01-05", at: i }]));
   const b = W.digest({ birthDate: "2026-12-10", vax: { bk_c1: "2026-12-11", bk_bcg1: "2026-12-11", bk_hepb2: "2026-12-11" }, events: { shift: { off: true }, todo } }, "2027-01-05").body.split("\n");

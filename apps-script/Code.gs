@@ -284,13 +284,14 @@ globalThis.WOONG = (() => {
   }
 
   // birth = 생일(없으면 예정일), vax = 가족 문서 vax. [{ id: "bk_c2", kind: chk|vac, title, sub, tip, d: 시작일, end: 마지막 날, booked }]
-  function bookings(birth, vax, today) {
+  // all = true 면 때와 상관없이 모두 (캘린더에서 날짜·장소를 바꿀 때 써요).
+  function bookings(birth, vax, today, all) {
     vax = obj(vax);
-    if (!ymdOk(birth) || today < birth) return [];
+    if (!ymdOk(birth) || (!all && today < birth)) return [];
     const out = [];
     const add = (key, kind, title, sub, tip, d, end, done) => {
       const from = addMD(d, 0, -BOOK_LEAD);
-      if (done || today > end || today < (from > birth ? from : birth)) return;
+      if (!all && (done || today > end || today < (from > birth ? from : birth))) return;
       const bk = vax["bk_" + key];
       out.push({ id: "bk_" + key, kind, title, sub, tip, d, end, booked: ymdOk(bk) ? bk : "" });
     };
@@ -401,8 +402,17 @@ globalThis.WOONG = (() => {
       for (const d of list) (byN[d.n] ||= []).push(VAC[d.v][0]);
       const title = Object.entries(byN).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ");
       const dates = list.map(d => vax[d.id]).filter(ymdOk).sort();
-      return { id: "vg" + ds.replace(/-/g, ""), d: ds, title, doses: list.map(d => d.id), note: vAge(list[0].cal) + " · 국가예방접종 무료", done: dates.length === list.length ? dates.pop() : undefined };
+      return { id: "vg" + ds.replace(/-/g, ""), bk: "bk_" + list[0].id, d: ds, title, doses: list.map(d => d.id), note: vAge(list[0].cal) + " · 국가예방접종 무료", done: dates.length === list.length ? dates.pop() : undefined };
     });
+  }
+  // 병원 가는 날을 캘린더에 넣은 접종·검진 → { 캘린더 일정 id: 접종 묶음이나 검진 { id, bk, note, doses, done } }.
+  // 예약한 날의 일정이 권장일을 대신해서, 권장일 쪽은 캘린더·알림·구글에 안 떠요. 그 일정을 지우면 권장일로 돌아와요. ev = 가족 문서의 events
+  function bookedEvents(birth, vax, ev) {
+    ev = obj(ev); vax = obj(vax); const bkm = obj(ev.bkm), out = {};
+    const add = x => { const e = obj(bkm[x.bk]).e; if (typeof e === "string" && ymdOk(obj(ev[e]).d) && str(ev[e].title, 60)) out[e] = x; };
+    for (const g of vaxGroups(birth, vax)) add(g);
+    for (const [id, , , , note] of CHECK_EV) add({ id, bk: "bk_" + id, note: note + " · 무료", doses: [], done: ymdOk(vax[id]) ? vax[id] : undefined });
+    return out;
   }
   const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
   // 앱이 스스로 만드는 일정(아빠 근무, 접종 날, 영유아검진) → { 구글 id: 구글 일정 }. doc 은 가족 문서 모양.
@@ -427,9 +437,11 @@ globalThis.WOONG = (() => {
     }
     if (cfg.noVax !== true) {
       const birthSet = ymdOk(doc.birthDate), birth = birthSet ? doc.birthDate : DUE, est = birthSet ? "" : " (예정일 기준)";
-      for (const g of vaxGroups(birth, vax))
+      const booked = new Set(Object.values(bookedEvents(birth, vax, ev)).map(x => x.id));
+      for (const g of vaxGroups(birth, vax)) if (!booked.has(g.id))
         w[gidOf("auto." + g.id)] = day(`${g.done ? "✅ " : ""}💉 지한이 ${g.title}`, g.d, `${g.note}${est}${g.done ? ` · ${dot(g.done)} 맞았어요` : ""}\n지한이 육아노트가 자동으로 넣은 접종 날이에요. 날짜는 권장일이라 병원과 맞춰 주세요.`, { reminders: { useDefault: true } });
       for (const [id, m, d, title, note, to] of CHECK_EV) {
+        if (booked.has(id)) continue;
         const a = addMD(birth, m, d), b = addMD(birth, ...to), done = vax[id];
         w[gidOf("auto." + id)] = day(`${ymdOk(done) ? "✅ " : ""}🩺 지한이 ${title}`, a, `받을 기간: ${dot(a)} ~ ${dot(b)} · ${note} · 무료${est}${ymdOk(done) ? ` · ${dot(done)} 받았어요` : ""}\n지한이 육아노트가 자동으로 넣은 검진 기간 시작일이에요.`, { reminders: { useDefault: true } });
       }
@@ -502,23 +514,23 @@ globalThis.WOONG = (() => {
 
     // 캘린더 일정 (오늘 걸친 것). 홈에서 이미 체크한 건 빼요.
     const mark = id => ("k" + today.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
-    const cal = [];
+    const cal = [], bkEv = bookedEvents(birth, vax, ev), bkIds = new Set(Object.values(bkEv).flatMap(x => [x.id, ...x.doses]));
     for (const [id, e] of Object.entries(ev)) {
       if (!e || typeof e !== "object" || !ymdOk(e.d) || !str(e.title, 60)) continue;
       const end = ymdOk(e.d2) && e.d2 > e.d ? e.d2 : e.d;
-      if (e.d > today || end < today || obj(todo[mark(id)]).done === true) continue;
+      if (e.d > today || end < today || obj(todo[mark(id)]).done === true || (bkEv[id] && bkEv[id].done)) continue;
       const tm = /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "";
       cal.push({ tm, s: `📅 ${tm ? tm + " " : ""}${str(e.title, 60)}${WHO[e.who] ? ` (${WHO[e.who]})` : ""}` });
     }
     cal.sort((a, b) => (a.tm || "99").localeCompare(b.tm || "99"));
 
-    // 예방접종·영유아검진: 그날이 접종일인 것 중 아직 안 맞은 것
+    // 예방접종·영유아검진: 그날이 접종일인 것 중 아직 안 맞은 것 (가는 날을 따로 정한 건 위의 일정으로)
     const est = birthSet ? "" : " (예정일 기준)", left = {};
     for (const [id, v, n, from, , kind, , calDay] of VDOSES)
-      if (kind !== "o" && vax[id] !== "skip" && !ymdOk(vax[id]) && addMD(birth, ...(calDay || from)) === today) (left[n] ||= []).push(VAC[v][0]);
+      if (kind !== "o" && vax[id] !== "skip" && !ymdOk(vax[id]) && !bkIds.has(id) && addMD(birth, ...(calDay || from)) === today) (left[n] ||= []).push(VAC[v][0]);
     if (Object.keys(left).length)
       cal.push({ s: "💉 " + Object.entries(left).sort((a, b) => +b[0] - +a[0]).map(([n, nm]) => `${nm.join("·")}${+n ? ` ${n}차` : ""}`).join(", ") + est });
-    for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id])) cal.push({ s: `🩺 ${title}${est}` });
+    for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id]) && !bkIds.has(id)) cal.push({ s: `🩺 ${title}${est}` });
 
     // 검진·접종 예약하기 (4주 전부터, 예약 체크 전까지) 한 줄로
     const bks = bookings(birth, vax, today).filter(b => !b.booked);
@@ -556,5 +568,5 @@ globalThis.WOONG = (() => {
 
   return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, shiftLabel, addMD, dayDiff,
     sayClock, sayKind, sayShort,
-    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
+    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
 })();
