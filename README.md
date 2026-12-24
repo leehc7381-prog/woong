@@ -4,6 +4,7 @@
 
 ## 구성
 - `index.html`: 앱 전체 (빌드 과정 없음)
+- `banksalad.js`: 가계부 '우리 집'의 뱅크샐러드 파일 읽기 (파일을 고를 때만 불러와요)
 - `firebase-config.js`: Firebase 웹 설정 (공개 값)
 - `firestore.rules`: Firestore 보안 규칙(2단계). Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요. 기록을 새 방식으로 옮긴 뒤 **예전 사본이 정리된 다음**(앱 설정 → 백업 아래 "예전 사본 정리 끝")에 게시해요. 그 전에는 `firestore-step1.rules`. 자세한 건 `docs/storage-plan.md`.
   - **새 가족 코드를 만들 때:** 평소에는 규칙이 새 가족 문서를 못 만들게 막아요(`create: if false`). 꼭 만들어야 하면 ① Firebase 콘솔 → Firestore → 규칙에서 `match /families/{code}` 안의 `allow create: if false;` 를 `allow create: if request.auth != null && request.resource.data.keys().hasOnly(famFields()) && famShapeOk(request.resource.data);` 로 바꿔 게시 → ② 앱에서 "새 가족 코드 만들기" → ③ **바로** `if false` 로 되돌려 게시해요. 꿀팁·기록 문서는 가족 문서가 있을 때만 쓸 수 있어요. 이미 쓰는 코드는 규칙을 바꿔도 그대로 돼요.
@@ -22,6 +23,13 @@
 - `families/{가족코드}/logs/{YYYY-MM}`: 달마다 육아 기록(`care`). `diary` 도 규칙은 허용하지만 아직 안 써요 (`docs/storage-plan.md`)
 - `families/{가족코드}/tips/{id}`: 꿀팁
 - `families/{가족코드}/categories/{id}`: AI가 새로 만든 카테고리
+
+## 가계부의 '우리 집' (공동통장·공동카드)
+
+- 월급날 두 사람이 공동통장에 옮길 돈 = 고정지출(통장 + 카드 + 개인카드 대납 정산 + 연납 ÷ 12) + 그 달 할부·한 번 나갈 돈 + 목표 생활비.
+- `banksalad.js` 가 뱅크샐러드 '파일로 받기' 파일(xlsx·zip·csv, 비밀번호 포함)을 휴대폰 안에서만 읽어요. 공동으로 고른 결제수단이 아닌 줄은 바로 버리고, 내역 하나하나는 저장하지 않아요. 저장하는 것은 고정지출 규칙, 달별 분류 합계, 겹친 내역을 찾는 짧은 지문뿐이에요.
+- 고정지출은 짐작하지 않아요. 내역에서 누른 줄의 거래처 + 통장/카드를 기억하고, 나머지는 모두 생활비예요. 공동통장에서 나간 카드대금은 정산이라 세지 않아요.
+- 시험용 파일은 `scripts/fixtures/` 의 지어낸 내역이에요. 진짜 가계부 파일은 저장소에 올리지 마세요.
 
 ## 아침 알림
 - `.github/workflows/morning-push.yml` 이 `scripts/morning-push.mjs` 를 돌려서 (한 시간마다 예약해요. GitHub 가 늦게 돌려도 3시간 안에 보낼 알림은 그 시각까지 기다렸다가 보내요), 휴대폰마다 고른 시간(오른쪽 위 톱니 설정, 기본 07:00)에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요. 보낸 날은 `sent` 에 적어서 하루 한 번만 가요.

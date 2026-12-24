@@ -5,7 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["woong-data.js", "index.html", "scripts/**", "*.rules", "apps-script/**", "firebase-config.js", "seogu-support.json", ".github/workflows/test.yml"]
+    paths: ["woong-data.js", "index.html", "banksalad.js", "scripts/**", "*.rules", "apps-script/**", "firebase-config.js", "seogu-support.json", ".github/workflows/test.yml"]
 
 permissions:
   contents: read
