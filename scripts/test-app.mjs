@@ -310,10 +310,10 @@ const putLed = async (p, f) => { await p.evaluate(() => document.querySelector("
 const moneyTab = (p, t) => p.click(`#moneySeg button:text-is('${t}')`);
 await t("네 탭 가계부: 정리 파일을 넣으면 요약·생활비·고정비·지한비로 나뉘고, 물어본 뒤에만 옮겨요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { faa1: { t: "냉장고", k: "i", a: 100000, tot: 1200000, n: 12, f: "2026-12", d: 28, p: "card" }, faa2: { t: "대출", k: "m", a: 850000, d: 25, p: "bank" } } }) } }), p = a.page, view = () => p.innerText("#moneyView"), tot = () => p.innerText("#ledTot"); await p.click("#tabMoney");
-  await putLed(p, ledFile(LTX, { goal: 100000 })); assert.match(await p.innerText("#ledToast"), /새 내역 9건/); assert.equal(await p.innerText("#ledOut"), "832,000원"); assert.equal(await p.innerText("#ledLeft"), "2,168,000원"); assert.match(await view(), /들어온 돈\s*3,000,000원[\s\S]*고정비\s*200,000원[\s\S]*생활비\s*120,000원[\s\S]*지한비\s*12,000원[\s\S]*넣은 돈 ?1건\s*100,000원[\s\S]*26년 11월\s*70,000원/);
+  await putLed(p, ledFile(LTX, { goal: 100000 })); assert.match(await p.innerText("#ledToast"), /새 내역 9건/); assert.equal(await p.innerText("#ledOut"), "932,000원"); assert.equal(await p.innerText("#ledLeft"), "2,068,000원"); assert.match(await view(), /들어온 돈\s*3,000,000원[\s\S]*고정비\s*200,000원[\s\S]*생활비\s*120,000원[\s\S]*할부\s*100,000원[\s\S]*지한비\s*12,000원[\s\S]*넣은 돈 ?1건\s*100,000원[\s\S]*26년 11월\s*70,000원/);
   // 같은 파일을 또 넣어도 그대로, 다음 파일은 이어 붙어요
   await putLed(p, ledFile(LTX)); assert.match(await p.innerText("#ledToast"), /새로 넣을 내역이 없어요/);
-  await putLed(p, ledFile([LTX[1], ["tbbbb1", "2026-12-20", "나무마트", "live", "장보기", 10000, "공동 카드", ""]])); assert.match(await p.innerText("#ledToast"), /새 내역 1건/); assert.equal(await p.innerText("#ledOut"), "842,000원");
+  await putLed(p, ledFile([LTX[1], ["tbbbb1", "2026-12-20", "나무마트", "live", "장보기", 10000, "공동 카드", ""]])); assert.match(await p.innerText("#ledToast"), /새 내역 1건/); assert.equal(await p.innerText("#ledOut"), "942,000원");
   // 생활비: 목표와 할부, 고정비로 옮기기 (취소 → 그대로, 되돌리기)
   await moneyTab(p, "생활비"); assert.equal(await tot(), "130,000원"); assert.match(await view(), /목표 100,000원 · 30,000원 넘었어요[\s\S]*냉장고[\s\S]*소비 목록/);
   await p.click(".lfold:has-text('공과금') summary"); const chip = p.locator("[aria-label='전기요금 고정비로 옮기기']"); await chip.click(); assert.match(await p.innerText("#sheet"), /고정비로 옮길까요\?[\s\S]*생활비에서 고정비로 옮겨요/); await p.click("#ledMove button:text-is('취소')"); assert.equal(await tot(), "130,000원");
@@ -322,8 +322,8 @@ await t("네 탭 가계부: 정리 파일을 넣으면 요약·생활비·고정
   await p.click(".lfold:has-text('장보기') summary"); await p.locator("[aria-label='나무마트 고정비로 옮기기']").first().click(); await p.check("#lmAll"); assert.match(await p.innerText("#ledMove"), /같은 이름 3건도 함께/); await p.click("#ledMove button:text-is('옮기기')"); assert.equal(await tot(), "40,000원");
   await moneyTab(p, "고정비"); assert.equal(await tot(), "290,000원"); assert.match(await view(), /직접 적어 둔 고정지출[\s\S]*대출/); await p.click(".lfold:has-text('장보기') summary"); await p.locator("[aria-label='나무마트 고정비에서 빼기']").first().click(); assert.match(await p.innerText("#sheet"), /고정비에서 뺄까요\?/); await p.click("#ledMove button:text-is('옮기기')"); assert.equal(await tot(), "280,000원");
   // 지한비에서 다른 곳으로
-  await moneyTab(p, "지한비"); await p.click(".lfold:has-text('병원') summary"); await p.click("[aria-label='튼튼소아과 다른 곳으로 옮기기']"); assert.equal(await p.locator("#ledMove button:text-is('옮기기')").isDisabled(), true); await p.click("#ledMove [data-c=out]"); await p.click("#ledMove button:text-is('옮기기')"); assert.equal(await tot(), "0원"); await moneyTab(p, "요약"); assert.match(await view(), /공동 지출에서 뺀 것/); assert.equal(await p.innerText("#ledOut"), "830,000원");
-  await p.reload(); await p.click("#tabMoney"); assert.equal(await p.innerText("#ledOut"), "830,000원"); await p.click("#tabHome"); assert.match(await a.say("이번 달 생활비 얼마야?"), /생활비는 5만원이에요. 목표 10만원에서 5만원 남았어요/);
+  await moneyTab(p, "지한비"); await p.click(".lfold:has-text('병원') summary"); await p.click("[aria-label='튼튼소아과 지한비에서 빼기']"); assert.match(await p.innerText("#sheet"), /지한비에서 뺄까요\?/); await p.click("button:text-is('생활비 말고 다른 곳으로 옮기기')"); assert.equal(await p.locator("#ledMove button:text-is('옮기기')").isDisabled(), true); await p.click("#ledMove [data-c=out]"); await p.click("#ledMove button:text-is('옮기기')"); assert.equal(await tot(), "0원"); await moneyTab(p, "요약"); assert.match(await view(), /공동 지출에서 뺀 것/); assert.equal(await p.innerText("#ledOut"), "930,000원");
+  await p.reload(); await p.click("#tabMoney"); assert.equal(await p.innerText("#ledOut"), "930,000원"); await p.click("#tabHome"); assert.match(await a.say("이번 달 생활비 얼마야?"), /생활비는 5만원이에요. 목표 10만원에서 5만원 남았어요/);
   await a.close();
 });
 await t("네 탭 가계부: 파일에 없는 것은 직접 넣고, 파일에 또 나오면 한 번만 세요", async () => {
@@ -356,6 +356,30 @@ await t("네 탭 가계부: 매달 나가던 고정비가 아직 안 나갔으�
   await moneyTab(p, "요약"); await putLed(p, ledFile([mk(10, "2026-12-31", "가스", "공과금", 14000)])); await moneyTab(p, "고정비"); assert.match(await view(), /아직 안 나간 것 1건/);
   await p.click(".lwait button"); await p.click("button:text-is('이제 안 나가요')"); assert.equal(await p.locator(".lwait").count(), 0); await p.click("#ledToast button"); assert.equal(await p.locator(".lwait").count(), 1);
   await p.click("#moneyView [aria-label='이전 달']"); assert.equal(await p.locator(".lwait").count(), 0); await a.close();
+});
+await t("네 탭 가계부: 손으로 넣은 것을 백업하고 비운 뒤 정리 파일을 넣고, 되돌릴 수 있어요", async () => {
+  const seed = { fix: { faa1: { t: "대출", k: "m", a: 850000, d: 25, p: "bank", c: { m202611: 1 } }, faa2: { t: "아이 적금", k: "m", a: 200000, d: 20, p: "bank", ct: "save", sb: 1000000, sd: "2026-10-20" }, faa3: { t: "냉장고", k: "i", a: 100000, tot: 1200000, n: 12, f: "2026-12", d: 28, p: "card" } }, money: { xaaaa2: { d: "2026-12-03", a: 35000, c: "diaper", t: "기저귀" } } };
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify(seed) } }), p = a.page, view = () => p.innerText("#moneyView"); await p.click("#tabMoney");
+  await p.click("button:text-is('손으로 넣은 것 백업하고 비우기')"); assert.match(await p.innerText("#ledMove"), /고정지출 1건[\s\S]*저축 1건[\s\S]*할부 1건[\s\S]*지한이에게 쓴 돈 1건/); assert.deepEqual(await p.locator("#ledMove input").evaluateAll(l => l.map(x => [x.dataset.k, x.checked])), [["fix", true], ["save", true], ["inst", false], ["money", false]]);
+  await p.check("#ledMove [data-k=money]"); await p.click("button:text-is('백업하고 비우기')"); await p.waitForSelector("text=3건을 백업해 두고 비웠어요"); let g = await GROW(p); assert.deepEqual([Object.keys(g.fix), Object.keys(g.money), Object.keys(g.lbk).length], [["faa3"], [], 1]);
+  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('이어서 정리 파일 넣기')")]); await c.setFiles(ledFile(LTX)); await p.waitForSelector("#ledToast"); assert.equal(await p.innerText("#ledOut"), "932,000원"); assert.match(await view(), /12\/22\S*에 비운 백업\s*고정지출 1건 · 저축 1건 · 지한이에게 쓴 돈 1건/);
+  await p.click(".lbak button"); await p.click("#ledMove button:text-is('되돌리기')"); await p.waitForSelector("#ledToast:has-text('비웠던 3건')"); g = await GROW(p); assert.deepEqual(g.fix.faa1, seed.fix.faa1); assert.deepEqual(g.money.xaaaa2, seed.money.xaaaa2); assert.equal(g.fix.faa2.sb, 1000000); assert.deepEqual(g.lbk, {}); assert.equal(await p.innerText("#ledOut"), "967,000원"); await a.close();
+});
+await t("네 탭 가계부: 소비 목록에서 고정비·할부·지한이로 고르면 생활비에서 빠져요", async () => {
+  const buy = [["tdddd1", "2026-11-14", "가전마트", "live", "쇼핑", 1200000, "공동 카드", ""], ["tdddd2", "2026-12-03", "티비가게", "live", "쇼핑", 600000, "공동 카드", ""], ["tdddd3", "2026-12-04", "아기옷집", "live", "쇼핑", 40000, "공동 카드", ""], ["tdddd4", "2026-12-05", "가구점", "live", "쇼핑", 90000, "공동 카드", ""]];
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { faa1: { t: "텔레비전", k: "i", a: 200000, tot: 600000, n: 3, f: "2026-12", d: 20, p: "card" } } }) } }), p = a.page, view = () => p.innerText("#moneyView"), tot = () => p.innerText("#ledTot"); await p.click("#tabMoney"); await putLed(p, ledFile(buy));
+  // 손으로 적어 둔 할부와 금액이 같은 내역은 한 번만 (전액 60만원은 안 세고 이번 달 20만원만 할부로)
+  assert.match(await view(), /생활비\s*130,000원[\s\S]*할부\s*200,000원/); assert.equal(await p.innerText("#ledOut"), "330,000원");
+  await moneyTab(p, "생활비"); assert.equal(await tot(), "130,000원"); await p.click(".lfold:has-text('쇼핑') summary");
+  await p.click("[aria-label='아기옷집 지한비로 옮기기']"); assert.match(await p.innerText("#sheet"), /지한비로 옮길까요\?/); await p.click("#ledMove button:text-is('옮기기')"); assert.equal(await tot(), "90,000원");
+  // 새 할부: 몇 개월인지 묻고, 다음 달부터 내면 이번 달은 '-'
+  await p.click("[aria-label='가구점 할부로 옮기기']"); assert.equal(await p.locator("#mForm button[type=submit]").isDisabled(), true); await p.click("#mForm button:text-is('3개월')"); assert.match(await p.innerText("#mForm"), /27년 1월부터 달마다 30,000원씩, 27년 3월에 끝나요/); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "0원"); assert.match(await p.innerText("#ledInst"), /가구점\s*12\/5에 산 90,000원 · 27년 1월부터 내요\s*-/);
+  // 지난달에 산 것은 이번 달 몫만
+  await p.click("#moneyView [aria-label='이전 달']"); assert.equal(await tot(), "1,200,000원"); await p.click("[aria-label='가전마트 할부로 옮기기']"); await p.fill("#liN", "12"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "0원"); await p.click("#moneyView [aria-label='다음 달']"); assert.match(await p.innerText("#ledInst"), /300,000원[\s\S]*가전마트\s*1\/12번째 · 11\/14에 산 1,200,000원\s*100,000원/);
+  // 풀면 전액이 생활비로 돌아가요. 손으로 적어 둔 할부는 목록에 남아요
+  await p.click("[aria-label='가구점 할부에서 빼기']"); await p.click("#ledMove button:text-is('할부에서 빼기')"); assert.equal(await tot(), "90,000원"); await p.click("[aria-label='텔레비전 할부에서 빼기']"); await p.click("#ledMove button:text-is('할부에서 빼기')"); assert.equal(await tot(), "690,000원"); assert.deepEqual(Object.values((await GROW(p)).fix).map(x => x.t).sort(), ["가전마트", "텔레비전"]);
+  await p.click("[aria-label='티비가게 할부로 옮기기']"); assert.equal(await p.innerText("#mForm .chips [aria-pressed=true]"), "텔레비전"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "90,000원"); await p.click(".hinst button:has-text('텔레비전')"); await p.fill("#fxN", "6"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "90,000원"); assert.match(await p.innerText("#ledInst"), /텔레비전\s*1\/6번째/);
+  await moneyTab(p, "요약"); assert.equal(await p.innerText("#ledOut"), "330,000원"); await a.close();
 });
 await t("우리 집: 카테고리와 은행·카드(로고 표시, 넣고 빼기), 대납은 카드인지 통장인지", async () => {
   const fix = { faa1: { t: "넷플릭스", k: "m", a: 17000, d: 17, p: "card" }, faa2: { t: "냉장고", k: "i", a: 100000, n: 12, f: "2026-10", d: 15, p: "card", b: "신한카드" }, faa3: { t: "원리금", k: "m", a: 300000, d: 25, p: "reimburse", w: "dad", m: "농협" }, faa4: { t: "챗봇", k: "m", a: 30000, d: 25, p: "reimburse", w: "dad", m: "네이버페이" }, faa5: { t: "용돈", k: "m", a: 1000, d: 28, p: "bank", ct: "etc" } };
@@ -622,6 +646,12 @@ if (EMU) {
     for (const [x, w] of [[a, "dad"], [b, "mom"]]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await x.page.evaluate(() => { location.hash = "#money"; }); await x.page.waitForSelector(".hpay"); await x.page.waitForFunction(() => /500,000원/.test(document.querySelector(".hpay").innerText)); await x.page.click(`.hpay [data-w=${w}]`); }
     await until(async () => Object.keys((await famGet("t-house")).growth.sent?.m202612 || {}).length === 2, "보냄 저장");
     await a.page.waitForFunction(() => document.querySelectorAll(".hpay .hck.on").length === 2); await a.close(); await b.close();
+  });
+  await t("두 폰: 가계부를 비우면 백업과 함께 두 폰에 똑같이 적용되고, 다른 폰에서 되돌려요", async () => {
+    await famPut("t-lbk", { ...base, growth: { fix: { faa1: { t: "통신비", k: "m", a: 100000, d: 10, p: "card" } } } }); const [a, b] = await two("t-lbk");
+    for (const x of [a, b]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await x.page.evaluate(() => { location.hash = "#money"; }); await x.page.waitForSelector("text=손으로 넣은 것 백업하고 비우기"); }
+    await a.page.click("button:text-is('손으로 넣은 것 백업하고 비우기')"); await a.page.click("button:text-is('백업하고 비우기')"); await a.page.waitForSelector("text=1건을 백업해 두고 비웠어요"); let g = (await famGet("t-lbk")).growth; assert.deepEqual([Object.keys(g.fix || {}).length, Object.keys(g.lbk).length], [0, 1]);
+    await b.page.click(".lbak button"); await b.page.click("#ledMove button:text-is('되돌리기')"); await until(async () => (await famGet("t-lbk")).growth.fix?.faa1?.a === 100000, "되돌리기"); g = (await famGet("t-lbk")).growth; assert.equal(Object.keys(g.lbk || {}).length, 0); await a.close(); await b.close();
   });
   await t("새 가족 코드 만들기는 막혔을 때 이유를 말해요", async () => {
     const a = await open("2026-12-22T14:30", { fam: "t-new", ls: { "yw.family": "" } }), p = a.page;
