@@ -290,7 +290,7 @@ await t("우리 집: 처음에는 고정지출과 할부만 넣어요. 뱅크샐
   await add("고정지출 넣기", "자동차 보험", 720000, async () => { await p.selectOption("#fxK", "y"); await p.selectOption("#fxD", "10"); await p.selectOption("#fxBm", "2"); });
   await add("할부 넣기", "냉장고", 1200000, async () => { assert.equal(await p.locator("#fxK").isVisible(), false); await p.fill("#fxN", "12"); await p.selectOption("#fxD", "28"); });
   // 옮길 돈·나누기 없이 이번 달 고정지출과 할부만. 1년에 한 번은 이번 달 합계에 안 넣고 아래에 펼쳐 보여요
-  assert.equal(await p.innerText("#hFix"), "850,000원"); assert.equal(await p.innerText("#hInst"), "100,000원"); assert.equal(await p.locator("#hOut, .hpay, #moneyView details").count(), 0); assert.doesNotMatch(await view(), /생활비|파일|옮길/); assert.match(await view(), /0\/12번 냄[\s\S]*120만원 남음/);
+  assert.equal(await p.innerText("#hFix"), "850,000원"); assert.equal(await p.innerText("#hInst"), "100,000원"); assert.equal(await p.innerText("#hAll"), "950,000원"); assert.equal(await p.locator("#hOut, .hpay, #moneyView details").count(), 0); assert.doesNotMatch(await view(), /생활비|파일|옮길/); assert.match(await view(), /0\/12번 냄[\s\S]*120만원 남음/);
   assert.equal(await p.locator(".hrow:has-text('냉장고')").count(), 0); assert.deepEqual(Object.values((await GROW(p)).fix).map(x => [x.k, x.p]), [["m", "bank"], ["y", "bank"], ["i", "card"]]);
   // 다른 달에 나가는 것도 체크. 해마다 따로 기억하고, 그 달에 가면 낸 것으로 보여요
   assert.match(await view(), /다른 달에 나가는 것 1건\s*720,000원[\s\S]*자동차 보험\s*26년 2월 10일/); const car = p.locator(".hrow:has-text('자동차 보험')"), on = () => car.locator("button").first().getAttribute("aria-pressed");
@@ -326,11 +326,15 @@ await t("우리 집: 저축은 따로 보이고, 모은 돈과 만기를 알아�
   const fix = { faa1: { t: "주택청약", k: "m", a: 100000, d: 5, p: "bank" }, faa2: { t: "통신비", k: "m", a: 50000, d: 10, p: "bank" }, faa3: { t: "아이 적금", k: "m", a: 200000, d: 20, p: "bank", ct: "save", sb: 1000000, sd: "2026-10-20", c: { m202611: 1, m202612: 1 }, mt: "2027-03" } };
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix }) } }), p = a.page, box = () => p.innerText("#saveBox"); await p.click("#tabMoney");
   // 전에 저축으로 넣은 것(이름만 있어도)은 저축 칸으로. 체크한 11·12월 40만원이 더해지고, 만기까지 두 번 더
-  assert.match(await box(), /모은 돈 140만원[\s\S]*주택청약[\s\S]*아이 적금[\s\S]*모은 돈 140만원 · 27년 3월 만기 때 180만원/); assert.equal(await p.innerText("#hFix"), "50,000원"); assert.equal(await p.innerText("#hSave"), "300,000원"); 
+  assert.match(await box(), /모은 돈 140만원[\s\S]*주택청약[\s\S]*아이 적금[\s\S]*모은 돈 140만원 · 27년 3월 만기 때 180만원/); assert.equal(await p.innerText("#hFix"), "50,000원"); assert.equal(await p.innerText("#hSave"), "300,000원"); assert.equal(await p.innerText("#hSaveSum"), "300,000원"); assert.equal(await p.innerText("#hAll"), "350,000원"); 
   assert.equal(await p.locator(".gcard:has(#fixGrp) .hrow:has-text('청약')").count(), 0);
   await p.click("#moneyView button:has-text('저축 넣기')"); assert.equal(await p.locator("#fxCt").isVisible(), false); await p.fill("#fxT", "비상금"); await p.fill("#fxA", "300000"); await p.selectOption("#fxD", "28"); await p.fill("#fxS", "500000"); assert.equal(await p.locator("#fxNt").isVisible(), false); await p.click("#fxBrow"); await p.click('#fxB [data-b="토스"]'); await p.click("#mForm button[type=submit]");
   assert.match(await box(), /모은 돈 190만원[\s\S]*비상금\s*28일 · 토스 통장 · 모은 돈 50만원/); assert.equal(await p.innerText("#hSave"), "600,000원");
   let f = Object.values((await GROW(p)).fix)[3]; assert.deepEqual([f.ct, f.sb, f.sd, f.nt, f.b], ["save", 500000, "2026-12-22", undefined, "토스"]);
+  // 제목 줄을 누르면 접히고, 다시 열어도 접힌 채로. 합계는 그대로 보여요
+  for (const k of ["fix", "inst", "save"]) { const c = p.locator(`[data-fold=${k}]`), n = () => c.evaluate(x => x.children.length); assert.ok(await n() > 1); await c.locator(".hfold").click(); assert.equal(await n(), 1); assert.equal(await c.locator(".hfold").getAttribute("aria-expanded"), "false"); }
+  assert.equal(await p.evaluate(() => localStorage.getItem("yw.hfold")), "fix,inst,save"); await p.reload(); await p.click("#tabMoney"); assert.equal(await p.locator("#saveBox .hrow").count(), 0); assert.equal(await p.innerText("#hAll"), "650,000원");
+  for (const k of ["fix", "inst", "save"]) await p.click(`[data-fold=${k}] .hfold`); assert.equal(await p.locator("#saveBox .hrow").count(), 3);
   // 먼저 넣었다고 누르면 모은 돈도 늘고, 안 넣었다고 하면 빠져요
   await p.click("#saveBox [aria-label='비상금 나감']"); assert.match(await box(), /비상금[^\n]*\s*28일 · 토스 통장 · 모은 돈 80만원/); await p.click("#saveBox [aria-label='아이 적금 나감']"); assert.match(await box(), /모은 돈 120만원 · 27년 3월 만기 때 180만원|모은 돈 120만원/);
   // 금액만 고치면 모은 돈은 그대로, 만기 달부터는 안 넣어요
