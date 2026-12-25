@@ -4158,15 +4158,15 @@ function ledCards(tab) {
   const plain = (t, a) => el("div", { class: "lgo", style: "cursor:default" }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i")), bal = (t, m, v, id) => el("button", { type: "button", class: "lgo", "data-bal": id, onclick: () => ledAccSheet(m) }, el("span", {}, t, v ? el("small", { class: "lcnt", text: `${+v.d.slice(5, 7)}/${+v.d.slice(8)}` }) : null), el("b", { text: v ? wonFmt(v.a) : "잔액 적기" }), el("i", { "aria-hidden": "true", text: "›" }));
   const save = fold("save", "적금", of("save"), "mv"); save.querySelector("summary span").className = "mdot"; save.style.setProperty("--mc", "var(--m-save)");
   const go = c => el("button", { type: "button", class: "lgo", "data-go": c, onclick: () => { moneyGo(c === "inst" ? "live" : c, true); if (c === "inst" && $("#ledInst")) $("#ledInst").scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); } }, el("span", c === "in" ? { text: "입금" } : { class: "mdot", style: `--mc:var(--m-${c})`, text: c === "inst" ? "할부" : LED_ALL[c] }), el("b", { text: wonFmt(ledSum(of(c))) }), el("i", { "aria-hidden": "true", text: "›" }));
-  return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["fix", "live", "inst", "baby", "save"].map(c => [c, ledSum(of(c))]), real?.left), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), go("fix"), go("live"), ledSum(of("inst")) ? go("inst") : null, go("baby"), save, real?.move ? plain("창고·상품권", real.move) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, "live")), hFlash()),
+  return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["fix", "live", "inst", "baby", "save"].map(c => [c, ledSum(of(c))]), real?.left), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), real?.take ? plain("밝은미래에서 꺼낸 돈", real.take) : null, go("fix"), go("live"), ledSum(of("inst")) ? go("inst") : null, go("baby"), save, real?.put ? plain("밝은미래로 보낸 돈", real.put) : null, real?.card ? plain("상품권 (충전 − 쓴 돈)", real.card) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, "live")), hFlash()),
     el("section", { class: "gcard", id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store(), ...Object.entries(LED_CH).map(([k, t]) => wallet(k, t)))),
     out.length ? el("section", { class: "gcard" }, fold("out", "공동 지출에서 뺀 것", out, "mv")) : null,
     bars("달마다 쓴 돈", spent),
     ...(fixAll().some(isSave) ? housePay("save") : []), ledTools()].filter(Boolean);
 }
-// 2027년 1월부터 남은 돈은 두 통장의 실제 잔액 합이에요. 공동통장(toss, 월급을 모으는 토스 모임통장)과 농협 통장(nh, 생활비·고정비가 나가는 통장). 잔액은 정리 파일(bal)이나 직접 적은 것(hset.bal)
-// 계산: 지난달 남은 돈 + 입금 − 통장에서 나간 돈(상품권으로 쓴 것은 빼고) − 창고·상품권으로 옮긴 돈. 실제 잔액과 다르면 gap (아직 안 빠진 카드값 등)
-const LED_REAL = "2027-01", LED_ACC = { toss: "공동통장", nh: "농협 통장" };
+// 2027년 1월부터 남은 돈은 두 통장의 실제 잔액 합이에요. 토스 모임통장(toss, 주 생활비)과 농협 통장(nh, 부 생활비와 자동이체). 잔액은 정리 파일(bal)이나 직접 적은 것(hset.bal)
+// 계산: 지난달 남은 돈 + 입금 + 밝은미래에서 꺼낸 돈 − 통장에서 나간 돈(상품권으로 쓴 것은 빼고) − 밝은미래로 보낸 돈 − 상품권 충전. 실제 잔액과 다르면 gap (아직 안 빠진 카드값 등)
+const LED_REAL = "2027-01", LED_ACC = { toss: "토스 (주 생활비)", nh: "농협 (부 생활비)" };
 // 두 통장을 다 알 때만 합쳐요
 const accSum = m => { const v = growth.hset?.bal?.[mKey(m)]; return v?.toss && v.nh ? { a: v.toss.a + v.nh.a, d: v.toss.d < v.nh.d ? v.toss.d : v.nh.d } : null; };
 function ledAccSheet(m) {
@@ -4176,9 +4176,9 @@ function ledAccSheet(m) {
   openSheet(`${+m.slice(5)}월 통장 잔액`, f); setTimeout(() => IN[0][2].focus(), 50);
 }
 function ledReal(all, ym, i, o) {
-  const prev = accSum(ymAdd(ym, -1)), cur = accSum(ym); if (!prev && !cur) return { left: i - o, move: 0, gap: 0 };
-  const M = all.filter(x => x.ym === ym), move = sumBy(M, x => x.c === "pot" || x.c === "ch" ? x.a : x.w && LED_SPENT.includes(x.c) ? -x.a : 0), calc = prev ? prev.a + i - o - move : null;
-  return { left: cur ? cur.a : calc, move, gap: cur && prev ? cur.a - calc : 0 };
+  const prev = accSum(ymAdd(ym, -1)), cur = accSum(ym); if (!prev && !cur) return { left: i - o, put: 0, take: 0, card: 0, gap: 0 };
+  const M = all.filter(x => x.ym === ym), pot = M.filter(x => x.c === "pot"), put = sumBy(pot, x => Math.max(0, x.a)), take = sumBy(pot, x => Math.max(0, -x.a)), card = sumBy(M, x => x.c === "ch" ? x.a : x.w && LED_SPENT.includes(x.c) ? -x.a : 0), calc = prev ? prev.a + i + take - o - put - card : null;
+  return { left: cur ? cur.a : calc, put, take, card, gap: cur && prev ? cur.a - calc : 0 };
 }
 // 요약의 원형: 한 바퀴 = 입금. 쓴 것이 입금보다 많으면 한 바퀴 = 쓴 것이고, 넘은 만큼 바깥에 빨간 띠. 조각을 누르면 가운데에 그 금액
 function ledRing(i, o, parts, real) {
