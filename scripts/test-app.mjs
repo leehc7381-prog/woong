@@ -298,6 +298,21 @@ await t("우리 집: 처음에는 고정지출과 할부만 넣어요. 뱅크샐
   await p.click("#houseSeg button:text-is('설정')"); await p.click("button:has-text('간단히 보기로')"); assert.equal(await p.innerText("#hOut"), "101만원"); const g = await GROW(p); assert.equal(g.hset.full, undefined); assert.equal(g.spend.m202612.dad.c.식비, 420000);
   await a.close();
 });
+await t("우리 집: 고정지출에 카테고리와 은행·카드를 고르고, 묶어서 봐요", async () => {
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { faa1: { t: "넷플릭스", k: "m", a: 17000, d: 17, p: "card" }, faa2: { t: "냉장고", k: "i", a: 100000, n: 12, f: "2026-10", d: 15, p: "card", b: "신한카드" } } }) } }), p = a.page, grp = () => p.innerText(".hgrp"); await p.click("#tabMoney");
+  const add = async (name, won, more) => { await p.click("#moneyView button:has-text('고정지출 넣기')"); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await p.fill("#fxD", "25"); await more(); await p.click("#mForm button[type=submit]"); };
+  await add("주택담보대출", 850000, async () => { assert.equal(await p.inputValue("#fxCt"), "loan"); assert.match(await p.innerText("#mForm"), /어느 은행/); await p.selectOption("#fxB", "국민은행"); });
+  await add("관리비", 200000, async () => { assert.equal(await p.inputValue("#fxB"), "국민은행"); await p.selectOption("#fxCt", "etc"); await p.fill("#fxT", "아파트 관리비"); assert.equal(await p.inputValue("#fxCt"), "etc"); });   // 직접 고른 것은 이름을 바꿔도 그대로
+  await add("태아보험", 80000, async () => { await p.click("#mForm button:text-is('대납 정산')"); assert.match(await p.innerText("#mForm"), /어느 카드/); await p.selectOption("#fxB", "+"); await p.fill("#fxBn", "현대 M"); });
+  assert.deepEqual(Object.values((await GROW(p)).fix).slice(2).map(x => [x.t, x.ct, x.p, x.b]), [["주택담보대출", "loan", "bank", "국민은행"], ["아파트 관리비", "etc", "bank", "국민은행"], ["태아보험", "ins", "reimburse", "현대 M"]]);
+  await p.click("#fixGrp button:text-is('카테고리')"); assert.match(await grp(), /대출\s*850,000원[\s\S]*기타\s*200,000원[\s\S]*보험\s*80,000원[\s\S]*구독\s*17,000원/); assert.doesNotMatch(await grp(), /냉장고/);
+  await p.click("#fixGrp button:text-is('은행·카드')"); assert.match(await grp(), /국민은행\s*1,050,000원[\s\S]*신한카드\s*100,000원[\s\S]*냉장고[\s\S]*엄마 현대 M 대납\s*80,000원[\s\S]*공동카드 \(이름 안 고름\)\s*17,000원/);
+  // 고치기: 통장에서 카드로 바꾸면 은행 이름은 지워져요
+  await p.click(".hgrp .mnrow:has-text('넷플릭스')"); assert.equal(await p.inputValue("#fxCt"), "sub"); await p.selectOption("#fxB", "현대 M"); await p.click("#mForm button[type=submit]"); assert.equal((await GROW(p)).fix.faa1.b, "현대 M");
+  await p.click(".hgrp .mnrow:has-text('주택담보대출')"); assert.equal(await p.inputValue("#fxB"), "국민은행"); await p.click("#mForm button:text-is('공동카드')"); assert.equal(await p.inputValue("#fxB"), ""); await p.click("#sheet .x");
+  await p.click("#tabHome"); await a.say("인터넷 33000원 매달 21일 삼성카드로 나가"); assert.match(await a.say("적금 20만원 매달 5일 카카오뱅크에서 고정지출에 넣어줘"), /카카오뱅크에서 매달 5일/);
+  assert.deepEqual(Object.values((await GROW(p)).fix).slice(5).map(x => [x.t, x.p, x.b]), [["인터넷", "card", "삼성카드"], ["적금", "bank", "카카오뱅크"]]); await a.close();
+});
 await t("우리 집: 월급날 공동통장에 옮길 돈 = 고정지출 + 연납/12 + 할부 + 목표 생활비", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ hset: { full: 1 } }) } }), p = a.page, add = async (k, name, won, more) => { await p.click("#moneyView button:has-text('직접 넣기')"); await p.click(`#mForm [data-k=${k}]`); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await more(); await p.click("#mForm button[type=submit]"); };
   await p.click("#tabMoney"); const D = d => () => p.fill("#fxD", d);
