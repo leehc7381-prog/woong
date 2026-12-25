@@ -4058,7 +4058,7 @@ function ledClearSheet() {
         return n ? { ...ch, [`lbk.${newHouseId("b")}`]: JSON.stringify({ at: Date.now(), d }) } : {}; });
     } catch { go.disabled = false; go.textContent = "백업하고 비우기"; err.hidden = false; err.textContent = "저장하지 못해서 아무것도 비우지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요."; return; }
     openSheet("백업하고 비웠어요", el("div", { id: "ledMove" }, el("p", {}, `${n}건을 백업해 두고 비웠어요.`, el("small", { text: "가계부 > 요약 맨 아래에서 언제든 되돌릴 수 있어요. 두 휴대폰에 똑같이 적용돼요." })),
-      hBtn("btn", "이어서 복사한 내역 붙여 넣기", () => { closeSheet(); ledPaste(); }), hBtn("btn ghost", "이어서 정리 파일 넣기", () => { closeSheet(); ledImportPick(); }), hBtn("btn ghost", "백업 파일로도 받아 두기", exportBackup), hBtn("btn ghost", "닫기", closeSheet)));
+      hBtn("btn", "이어서 정리 파일 넣기", () => { closeSheet(); ledImportPick(); }), hBtn("btn ghost", "백업 파일로도 받아 두기", exportBackup), hBtn("btn ghost", "닫기", closeSheet)));
   };
   draw(); openSheet("백업하고 비우기", el("div", { id: "ledMove" }, el("p", {}, "비울 것을 골라 주세요.", el("small", { text: "먼저 백업해 두고 비워요. 나중에 되돌릴 수 있어요. 아내·남편 휴대폰에서도 같이 비워져요." })),
     ...have.map(([k, t]) => el("label", { class: "lck" }, el("input", { type: "checkbox", "data-k": k[0], checked: on.has(k[0]), onchange: e => { if (e.target.checked) on.add(k[0]); else on.delete(k[0]); draw(); } }), el("span", {}, t, el("small", { text: k[5] })))), err, el("div", { class: "ldest" }, hBtn("btn ghost", "취소", closeSheet), go)));
@@ -4071,7 +4071,7 @@ async function ledRestore(id) {
 }
 function ledTools() {
   const baks = Object.entries(growth.lbk || {}).map(([id, s]) => [id, readLbk(s)]).filter(x => x[1]).sort((a, b) => b[1].at - a[1].at);
-  return el("section", { class: "gcard" }, el("h3", { text: "정리한 은행 내역 넣기" }), hBtn("btn", "복사한 내역 붙여 넣기", ledPaste), hBtn("btn ghost", "정리 파일 넣기", ledImportPick), el("p", { class: "note hnote", text: "둘 중 편한 쪽으로 넣어 주세요. 같은 내역은 두 번 들어가지 않아요." }),
+  return el("section", { class: "gcard" }, hBtn("btn ghost", "정리 파일 넣기", ledImportPick), el("p", { class: "note hnote", text: "은행·카드 파일을 정리해 받은 파일을 골라 주세요. 같은 내역은 두 번 들어가지 않아요." }),
     LBK_K.some(k => lbkCount(growth, k)) ? hBtn("btn ghost", "손으로 넣은 것 백업하고 비우기", ledClearSheet) : null,
     ...baks.map(([id, b]) => el("div", { class: "lrow lbak" }, el("span", { class: "lnm" }, `${md(ymd(new Date(b.at)))}에 비운 백업`, el("small", { text: LBK_K.map(k => lbkCount(b.d, k)).filter(Boolean).join(" · ") })), el("button", { type: "button", class: "lchip", text: "되돌리기", onclick: () => ledBackSheet(id, b) }))));
 }
@@ -4125,7 +4125,7 @@ function ledCards(tab) {
     ...(fixAll().some(isSave) ? housePay("save") : []), ledTools(), houseTools()].filter(Boolean);
 }
 // 내역이 하나도 없을 때의 생활비·고정비 탭
-const ledEmpty = c => el("section", { class: "gcard mhead" }, el("h3", { text: `아직 ${LED_C[c]} 내역이 없어요` }), hFlash(), hBtn("btn", "복사한 내역 붙여 넣기", ledPaste), hBtn("btn ghost", "정리 파일 넣기", ledImportPick), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, c)));
+const ledEmpty = c => el("section", { class: "gcard mhead" }, el("h3", { text: `아직 ${LED_C[c]} 내역이 없어요` }), hFlash(), hBtn("btn", "정리 파일 넣기", ledImportPick), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, c)));
 
 // 소비 목록에서 할부로 고르기: 산 날의 전액 대신 달마다 낼 만큼만 '할부'로 세요. 고정지출의 할부 항목에 산 내역(tx)을 이어 둬요
 const instTot = it => it.tot || it.a * it.n;
@@ -4197,16 +4197,13 @@ function ledImport(j) {
   if (+j.goal > 0 && wonOk(j.goal) && !growth.hset?.bud) ch["hset.bud"] = Math.round(+j.goal);
   return { ch, n: rows.filter(r => !had.has(r[0]) && !drop.has(r[0])).length };
 }
-// 정리 내역 읽기. 파일은 받는 앱에 따라 앞뒤에 다른 글이 붙기도 해서 내역 부분만 찾아요
-// 복사용 글은 YWL1.{zlib 로 줄인 JSON 의 base64}. 중간에 잘리면 풀리지 않아서 반만 들어가는 일은 없어요
-async function ledParse(text) {
-  const s = String(text || "").replace(/^\uFEFF/, "").trim(), code = s.match(/YWL1\.([A-Za-z0-9+/=\s]+)/); let j;
-  if (!s) throw new Error("비어 있어요");
-  if (code) { try { const b = Uint8Array.from(atob(code[1].replace(/\s/g, "")), c => c.charCodeAt(0)); j = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).text()); } catch { throw new Error("내용이 중간에 잘렸어요. 처음부터 다시 복사해 주세요"); } }
-  else { try { j = JSON.parse(s); if (typeof j === "string") j = JSON.parse(j); } catch { const m = s.match(/\{\s*"yw-ledger"[\s\S]*\}/); try { j = JSON.parse(m[0]); } catch { throw new Error(m ? "내용이 중간에 잘렸어요" : "정리한 내역이 들어 있지 않아요"); } } }
+// 정리 파일 읽기. 받는 앱에 따라 앞뒤에 다른 글이 붙기도 해서 내역 부분만 찾아요
+function ledParse(text) {
+  const m = String(text || "").match(/\{\s*"yw-ledger"[\s\S]*\}/); let j;
+  if (!m) throw new Error("정리한 내역이 들어 있지 않아요");
+  try { j = JSON.parse(m[0]); } catch { throw new Error("내용이 중간에 잘렸어요. 다시 받아 주세요"); }
   try { return ledImport(j); } catch { throw new Error("정리한 내역이 들어 있지 않아요"); }
 }
-// 넣은 뒤 true
 function ledPut(r) {
   if (fam && famBytes + docBytes(r.ch) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
   alertBanner(""); monSel.house = null; if (Object.keys(r.ch).length) ledSave(r.ch, r.n ? `새 내역 ${r.n.toLocaleString("ko-KR")}건을 넣었어요.` : "고친 내역을 넣었어요."); else ledSay("새로 넣을 내역이 없어요. 이미 다 들어 있어요.");
@@ -4215,18 +4212,10 @@ function ledPut(r) {
 function ledImportPick() {
   const i = el("input", { type: "file", id: "ledIn", hidden: true, onchange: async () => {   // 안드로이드에서 .json 이 흐리게 나오는 일이 있어 종류를 가리지 않아요
     const file = i.files?.[0]; i.remove(); if (!file) return;
-    let r, why = ""; try { const s = await file.text().catch(() => { throw new Error("휴대폰이 이 파일을 열지 못했어요"); }); if (/^PK/.test(s)) throw new Error("은행에서 받은 압축·엑셀 파일이에요. 먼저 정리해야 넣을 수 있어요"); r = await ledParse(s); } catch (e) { why = e.message; }
-    if (r) ledPut(r); else { alertBanner(`'${str(file.name, 60) || "이름 없는 파일"}' (${kb(file.size)})을 넣지 못했어요. ${why}. '복사한 내역 붙여 넣기'로 넣어도 돼요.`); window.scrollTo(0, 0); }
+    let r, why = ""; try { const s = await file.text().catch(() => { throw new Error("휴대폰이 이 파일을 열지 못했어요"); }); if (/^PK/.test(s)) throw new Error("은행에서 받은 압축·엑셀 파일이에요. Claude 가 정리해 준 파일을 골라 주세요"); r = ledParse(s); } catch (e) { why = e.message; }
+    if (r) ledPut(r); else { alertBanner(`'${str(file.name, 60) || "이름 없는 파일"}' (${kb(file.size)})을 넣지 못했어요. ${why}.`); window.scrollTo(0, 0); }
   } });
   document.body.append(i); i.click();
-}
-// 파일 대신 복사한 글로 넣기. 휴대폰이 허락하면 바로 읽고, 아니면 붙여 넣을 칸을 보여요
-async function ledPaste() {
-  let s = ""; try { s = await navigator.clipboard.readText(); } catch {}
-  if (s) { try { const r = await ledParse(s); return ledPut(r); } catch {} }
-  const t = el("textarea", { id: "ledPasteIn", rows: "4", placeholder: "여기를 길게 누르고 '붙여넣기'", "aria-label": "복사한 내역", autocomplete: "off" }), msg = el("p", { class: "warnbox", role: "alert", hidden: true });
-  let done = false; t.addEventListener("input", async () => { if (done) return; if (!t.value.trim()) { msg.hidden = true; return; } try { const r = await ledParse(t.value); if (done) return; done = true; closeSheet(); ledPut(r); } catch (e) { msg.textContent = `넣지 못했어요. ${e.message}.`; msg.hidden = false; } });
-  openSheet("복사한 내역 붙여 넣기", el("form", { id: "mForm", class: "recform hsheet", onsubmit: e => e.preventDefault() }, el("p", { class: "ask", text: "정리한 페이지에서 '내역 복사하기'를 누른 다음, 아래 칸을 길게 눌러 붙여 넣어 주세요. 붙여 넣으면 바로 들어가요." }), el("div", { style: "grid-column: 1 / -1" }, t), msg, hBtn("btn ghost", "닫기", closeSheet)));
 }
 
 // ---------- 내역 분류 (뱅크샐러드 파일) ----------

@@ -7,7 +7,6 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateSync } from "node:zlib";
 import { chromium } from "playwright-core";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -382,13 +381,10 @@ await t("네 탭 가계부: 소비 목록에서 고정비·할부·지한이로 
   await p.click("[aria-label='티비가게 할부로 옮기기']"); assert.equal(await p.innerText("#mForm .chips [aria-pressed=true]"), "텔레비전"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "90,000원"); await p.click(".hinst button:has-text('텔레비전')"); await p.fill("#fxN", "6"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "90,000원"); assert.match(await p.innerText("#ledInst"), /텔레비전\s*1\/6번째/);
   await moneyTab(p, "요약"); assert.equal(await p.innerText("#ledOut"), "330,000원"); await a.close();
 });
-await t("네 탭 가계부: 파일 대신 복사한 글로도 넣고, 안 되면 까닭을 말해요", async () => {
-  const code = "YWL1." + deflateSync(JSON.stringify({ "yw-ledger": 1, tx: LTX })).toString("base64"), a = await open("2026-12-22T14:30"), p = a.page; await p.click("#tabMoney");
-  await p.click("button:text-is('복사한 내역 붙여 넣기')"); await p.fill("#ledPasteIn", code.slice(0, 200)); await p.waitForSelector("text=내용이 중간에 잘렸어요"); await p.fill("#ledPasteIn", "안녕"); await p.waitForSelector("text=정리한 내역이 들어 있지 않아요"); assert.equal((await GROW(p)).led, undefined);
-  await p.fill("#ledPasteIn", "앞에 붙은 글\n" + code.replace(/(.{76})/g, "$1\n")); await p.waitForSelector("#ledToast:has-text('새 내역 9건')"); assert.equal(await p.innerText("#ledOut"), "832,000원"); assert.equal(await p.locator("#sheet").isVisible(), false);
-  // 휴대폰이 허락하면 한 번에. 받으면서 앞뒤에 다른 글이 붙은 파일도 읽어요
-  await p.evaluate(c => { document.querySelector("#ledToast").remove(); Object.defineProperty(navigator, "clipboard", { value: { readText: async () => c }, configurable: true }); }, code); await p.click("button:text-is('복사한 내역 붙여 넣기')"); await p.waitForSelector("#ledToast:has-text('이미 다 들어 있어요')");
-  await putLed(p, { name: "내역.txt", mimeType: "text/plain", buffer: Buffer.from("\uFEFF<pre>" + JSON.stringify({ "yw-ledger": 1, tx: [["tbbbb1", "2026-12-20", "나무마트", "live", "장보기", 10000, "공동 카드", ""]] }) + "</pre>") }); assert.equal(await p.innerText("#ledOut"), "842,000원"); await a.close();
+await t("네 탭 가계부: 파일을 못 넣으면 고른 파일 이름과 까닭을 말해요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page, pick = async (name, body, re) => { const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('정리 파일 넣기')")]); await c.setFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(body) }); await p.waitForFunction(s => new RegExp(s).test(document.body.innerText), re); }, good = JSON.stringify({ "yw-ledger": 1, tx: LTX }); await p.click("#tabMoney");
+  await pick("bank.xlsx", "PK\x03\x04abc", "'bank.xlsx'.*압축·엑셀 파일이에요"); await pick("cut.json", good.slice(0, 300) + "}", "'cut.json'.*중간에 잘렸어요"); assert.equal((await GROW(p)).led, undefined);
+  await pick("a.txt", "\uFEFF<pre>" + good + "</pre>", "새 내역 9건"); assert.equal(await p.innerText("#ledOut"), "832,000원"); assert.doesNotMatch(await p.innerText("body"), /넣지 못했어요/); await a.close();
 });
 await t("우리 집: 카테고리와 은행·카드(로고 표시, 넣고 빼기), 대납은 카드인지 통장인지", async () => {
   const fix = { faa1: { t: "넷플릭스", k: "m", a: 17000, d: 17, p: "card" }, faa2: { t: "냉장고", k: "i", a: 100000, n: 12, f: "2026-10", d: 15, p: "card", b: "신한카드" }, faa3: { t: "원리금", k: "m", a: 300000, d: 25, p: "reimburse", w: "dad", m: "농협" }, faa4: { t: "챗봇", k: "m", a: 30000, d: 25, p: "reimburse", w: "dad", m: "네이버페이" }, faa5: { t: "용돈", k: "m", a: 1000, d: 28, p: "bank", ct: "etc" } };
@@ -662,10 +658,10 @@ if (EMU) {
     await a.page.click("button:text-is('손으로 넣은 것 백업하고 비우기')"); await a.page.click("button:text-is('백업하고 비우기')"); await a.page.waitForSelector("text=1건을 백업해 두고 비웠어요"); let g = (await famGet("t-lbk")).growth; assert.deepEqual([Object.keys(g.fix || {}).length, Object.keys(g.lbk).length], [0, 1]);
     await b.page.click(".lbak button"); await b.page.click("#ledMove button:text-is('되돌리기')"); await until(async () => (await famGet("t-lbk")).growth.fix?.faa1?.a === 100000, "되돌리기"); g = (await famGet("t-lbk")).growth; assert.equal(Object.keys(g.lbk || {}).length, 0); await a.close(); await b.close();
   });
-  await t("두 폰: 한 폰에서 1년치 내역을 붙여 넣으면 다른 폰에도 보여요", async () => {
+  await t("두 폰: 한 폰에서 1년치 내역을 넣으면 다른 폰에도 보여요", async () => {
     await famPut("t-led", base); const [a, b] = await two("t-led"), tx = Array.from({ length: 1200 }, (_, i) => ["teee" + String(i).padStart(4, "0"), `2026-${String(i % 12 + 1).padStart(2, "0")}-${String(i % 20 + 1).padStart(2, "0")}`, "가게" + i % 40, "live", "장보기", 1000, "공동 카드", "지어낸 메모"]);
     for (const x of [a, b]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await x.page.evaluate(() => { location.hash = "#money"; }); }
-    await a.page.click("button:text-is('복사한 내역 붙여 넣기')"); await a.page.fill("#ledPasteIn", "YWL1." + deflateSync(JSON.stringify({ "yw-ledger": 1, tx })).toString("base64")); await a.page.waitForSelector("#ledToast:has-text('새 내역 1,200건')");
+    await putLed(a.page, ledFile(tx)); await a.page.waitForSelector("#ledToast:has-text('새 내역 1,200건')");
     await b.page.waitForFunction(() => document.querySelector("#ledOut")?.textContent === "100,000원"); assert.equal(Object.keys((await famGet("t-led")).growth.led).length, 12); await a.close(); await b.close();
   });
   await t("새 가족 코드 만들기는 막혔을 때 이유를 말해요", async () => {
