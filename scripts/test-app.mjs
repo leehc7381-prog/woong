@@ -285,43 +285,67 @@ await t("우리 집: 처음에는 고정지출과 할부만 넣어요. 뱅크샐
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify(old) } }), p = a.page, view = () => p.innerText("#moneyView"); await p.click("#tabMoney");
   assert.equal(await p.locator("#houseSeg").count(), 0); assert.doesNotMatch(await view(), /생활비|파일/);
   const add = async (btn, name, won, more) => { await p.click(`#moneyView button:has-text('${btn}')`); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await more(); await p.click("#mForm button[type=submit]"); };
-  await p.click("#moneyView button:has-text('고정지출 넣기')"); assert.equal(await p.locator("#mForm [data-k]").count(), 4); assert.equal(await p.locator("#mForm [data-k=i]").count(), 0); await p.click("#sheet .x");
-  await add("고정지출 넣기", "대출", 850000, () => p.fill("#fxD", "25"));
-  await add("고정지출 넣기", "자동차 보험", 720000, async () => { await p.click("#mForm [data-k=y]"); await p.fill("#fxD", "10"); await p.selectOption("#fxBm", "2"); });
-  await add("할부 넣기", "냉장고", 1200000, async () => { assert.equal(await p.locator("#mForm [data-k]").first().isVisible(), false); await p.fill("#fxN", "12"); await p.fill("#fxD", "28"); });
-  // 저장해 둔 생활비 목표는 더하지 않아요: 85만 + 연납 6만 + 할부 10만
-  assert.equal(await p.innerText("#hOut"), "101만원"); assert.equal(await p.innerText("#hInst"), "100,000원"); assert.match(await view(), /다른 달에 나가는 것 1건[\s\S]*0\/12번 냄[\s\S]*120만원 남음/); assert.doesNotMatch(await view(), /생활비|파일/);
+  await p.click("#moneyView button:has-text('고정지출 넣기')"); assert.deepEqual(await p.locator("#fxK option").evaluateAll(l => l.map(x => x.value)), ["m", "v", "y", "o"]); await p.click("#sheet .x");
+  await add("고정지출 넣기", "대출", 850000, () => p.selectOption("#fxD", "25"));
+  await add("고정지출 넣기", "자동차 보험", 720000, async () => { await p.selectOption("#fxK", "y"); await p.selectOption("#fxD", "10"); await p.selectOption("#fxBm", "2"); });
+  await add("할부 넣기", "냉장고", 1200000, async () => { assert.equal(await p.locator("#fxK").isVisible(), false); await p.fill("#fxN", "12"); await p.selectOption("#fxD", "28"); });
+  // 옮길 돈·나누기 없이 이번 달 고정지출과 할부만. 1년에 한 번은 이번 달 합계에 안 넣고 아래에 펼쳐 보여요
+  assert.equal(await p.innerText("#hFix"), "850,000원"); assert.equal(await p.innerText("#hInst"), "100,000원"); assert.equal(await p.locator("#hOut, .hpay, #moneyView details").count(), 0); assert.doesNotMatch(await view(), /생활비|파일|옮길/); assert.match(await view(), /0\/12번 냄[\s\S]*120만원 남음/);
   assert.equal(await p.locator(".hrow:has-text('냉장고')").count(), 0); assert.deepEqual(Object.values((await GROW(p)).fix).map(x => [x.k, x.p]), [["m", "bank"], ["y", "bank"], ["i", "card"]]);
-  assert.match(await p.innerText(".hpay"), /12\/25 월급날[\s\S]*505,000원[\s\S]*505,000원/);
-  await p.click("button:text-is('나누기·월급날 고치기')"); assert.equal(await p.locator("#hsbud").count(), 0); await p.fill("#hspMom", "10"); await p.click("#hSet button[type=submit]"); assert.equal((await GROW(p)).hset.bud, 1300000);
+  // 다른 달에 나가는 것도 체크. 해마다 따로 기억하고, 그 달에 가면 낸 것으로 보여요
+  assert.match(await view(), /다른 달에 나가는 것 1건\s*720,000원[\s\S]*자동차 보험\s*26년 2월 10일/); const car = p.locator(".hrow:has-text('자동차 보험')"), on = () => car.locator("button").first().getAttribute("aria-pressed");
+  assert.equal(await on(), "false"); await car.locator("button").first().click(); assert.equal(await on(), "true"); assert.deepEqual(Object.values((await GROW(p)).fix)[1].c, { m202602: 1 });
+  assert.equal(await p.locator(".hrow.done").count(), 1);   // 날짜가 지나도 저절로 체크하지 않아요
+  await p.click("#moneyView [aria-label='다음 달']"); assert.match(await view(), /27년 2월 10일/); assert.equal(await on(), "false"); await car.locator("button").first().click(); await p.click("#moneyView [aria-label='다음 달']"); await p.waitForFunction(() => /27년 2월/.test(document.querySelector("#moneyView .mlbl").textContent)); assert.equal(await p.innerText("#hFix"), "1,570,000원"); assert.match(await view(), /낸 것 1건\s*720,000원/); assert.equal(await on(), "true");
+  await p.click("#tabHome"); assert.match(await a.say("이번 달 고정지출 얼마야?"), /고정지출은 85만원, 할부는 10만원/); await p.click("#tabMoney");
   await p.click("button:text-is('뱅크샐러드 방식 켜기')"); assert.equal(await p.innerText("#hOut"), "231만원"); assert.equal(await p.innerText("#hLive"), "420,000원");
-  await p.click("#houseSeg button:text-is('설정')"); await p.click("button:has-text('간단히 보기로')"); assert.equal(await p.innerText("#hOut"), "101만원"); const g = await GROW(p); assert.equal(g.hset.full, undefined); assert.equal(g.spend.m202612.dad.c.식비, 420000);
+  await p.click("#houseSeg button:text-is('설정')"); await p.click("button:has-text('간단히 보기로')"); assert.equal(await p.innerText("#hFix"), "850,000원"); const g = await GROW(p); assert.equal(g.hset.full, undefined); assert.equal(g.spend.m202612.dad.c.식비, 420000);
   await a.close();
 });
-await t("우리 집: 고정지출에 카테고리와 은행·카드를 고르고, 묶어서 봐요", async () => {
-  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { faa1: { t: "넷플릭스", k: "m", a: 17000, d: 17, p: "card" }, faa2: { t: "냉장고", k: "i", a: 100000, n: 12, f: "2026-10", d: 15, p: "card", b: "신한카드" } } }) } }), p = a.page, grp = () => p.innerText(".hgrp"); await p.click("#tabMoney");
-  const add = async (name, won, more) => { await p.click("#moneyView button:has-text('고정지출 넣기')"); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await p.fill("#fxD", "25"); await more(); await p.click("#mForm button[type=submit]"); };
-  await add("주택담보대출", 850000, async () => { assert.equal(await p.inputValue("#fxCt"), "loan"); assert.match(await p.innerText("#mForm"), /어느 은행/); await p.selectOption("#fxB", "국민은행"); });
-  await add("관리비", 200000, async () => { assert.equal(await p.inputValue("#fxB"), "국민은행"); await p.selectOption("#fxCt", "etc"); await p.fill("#fxT", "아파트 관리비"); assert.equal(await p.inputValue("#fxCt"), "etc"); });   // 직접 고른 것은 이름을 바꿔도 그대로
-  await add("태아보험", 80000, async () => { await p.click("#mForm button:text-is('대납 정산')"); assert.match(await p.innerText("#mForm"), /어느 카드/); await p.selectOption("#fxB", "+"); await p.fill("#fxBn", "현대 M"); });
-  assert.deepEqual(Object.values((await GROW(p)).fix).slice(2).map(x => [x.t, x.ct, x.p, x.b]), [["주택담보대출", "loan", "bank", "국민은행"], ["아파트 관리비", "etc", "bank", "국민은행"], ["태아보험", "ins", "reimburse", "현대 M"]]);
-  await p.click("#fixGrp button:text-is('카테고리')"); assert.match(await grp(), /대출\s*850,000원[\s\S]*기타\s*200,000원[\s\S]*보험\s*80,000원[\s\S]*구독\s*17,000원/); assert.doesNotMatch(await grp(), /냉장고/);
-  await p.click("#fixGrp button:text-is('은행·카드')"); assert.match(await grp(), /국민은행\s*1,050,000원[\s\S]*신한카드\s*100,000원[\s\S]*냉장고[\s\S]*엄마 현대 M 대납\s*80,000원[\s\S]*공동카드 \(이름 안 고름\)\s*17,000원/);
-  // 고치기: 통장에서 카드로 바꾸면 은행 이름은 지워져요
-  await p.click(".hgrp .mnrow:has-text('넷플릭스')"); assert.equal(await p.inputValue("#fxCt"), "sub"); await p.selectOption("#fxB", "현대 M"); await p.click("#mForm button[type=submit]"); assert.equal((await GROW(p)).fix.faa1.b, "현대 M");
-  await p.click(".hgrp .mnrow:has-text('주택담보대출')"); assert.equal(await p.inputValue("#fxB"), "국민은행"); await p.click("#mForm button:text-is('공동카드')"); assert.equal(await p.inputValue("#fxB"), ""); await p.click("#sheet .x");
-  await p.click("#tabHome"); await a.say("인터넷 33000원 매달 21일 삼성카드로 나가"); assert.match(await a.say("적금 20만원 매달 5일 카카오뱅크에서 고정지출에 넣어줘"), /카카오뱅크에서 매달 5일/);
-  assert.deepEqual(Object.values((await GROW(p)).fix).slice(5).map(x => [x.t, x.p, x.b]), [["인터넷", "card", "삼성카드"], ["적금", "bank", "카카오뱅크"]]); await a.close();
+await t("우리 집: 카테고리와 은행·카드(로고 표시, 넣고 빼기), 대납은 카드인지 통장인지", async () => {
+  const fix = { faa1: { t: "넷플릭스", k: "m", a: 17000, d: 17, p: "card" }, faa2: { t: "냉장고", k: "i", a: 100000, n: 12, f: "2026-10", d: 15, p: "card", b: "신한카드" }, faa3: { t: "원리금", k: "m", a: 300000, d: 25, p: "reimburse", w: "dad", m: "농협" }, faa4: { t: "챗봇", k: "m", a: 30000, d: 25, p: "reimburse", w: "dad", m: "네이버페이" } };
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix }) } }), p = a.page, grp = () => p.locator("section:has(#fixGrp)").innerText(), names = () => p.locator("#fxB button.pt").evaluateAll(l => l.map(x => x.dataset.b)); await p.click("#tabMoney");
+  // 날짜가 지나도 저절로 체크하지 않아요 (17일 넷플릭스). 메모에 은행만 적어 둔 것은 은행으로
+  assert.equal(await p.locator(".hrow.done").count(), 0); assert.match(await grp(), /원리금\s*25일 · 대출 · 아빠 농협 대납[\s\S]*챗봇\s*25일 · [^\n]*아빠 네이버페이 대납/); assert.doesNotMatch(await grp(), /개인카드/);
+  await p.locator(".hrow", { hasText: "넷플릭스" }).locator("button").first().click(); assert.match(await grp(), /넷플릭스/); assert.match(await grp(), /낸 것 1건\s*17,000원/);
+  const add = async (name, won, more) => { await p.click("#moneyView button:has-text('고정지출 넣기')"); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await p.selectOption("#fxD", "25"); await more(); await p.click("#mForm button[type=submit]"); }, bank = async n => { if (!await p.isVisible("#fxB")) await p.click("#fxBrow"); await p.click(`#fxB [data-b="${n}"]`); };
+  await add("주택담보대출", 850000, async () => { assert.equal(await p.inputValue("#fxCt"), "loan"); assert.equal(await p.isVisible("#fxB"), false); await p.click("#fxBrow"); assert.deepEqual(await names(), ["농협", "우리", "신한", "토스", "카카오", "롯데", "현대", "광주", "네이버페이"]); await bank("농협"); });
+  await add("지한이 용돈", 200000, async () => { assert.equal(await p.inputValue("#fxCt"), "allow"); await p.selectOption("#fxCt", "etc"); await p.fill("#fxT", "아빠 용돈"); assert.equal(await p.inputValue("#fxCt"), "etc"); await p.selectOption("#fxCt", "allow"); await bank("농협"); });   // 직접 고른 것은 이름을 바꿔도 그대로
+  // 목록에서 넣고 빼기 + 대납은 카드인지 통장인지 골라야 저장
+  await add("태아보험", 80000, async () => { await p.click("#mForm button:text-is('대납 정산')"); await p.click("#fxBrow"); await p.click("button:text-is('은행·카드 넣기·빼기')"); await p.click("[aria-label='광주 목록에서 빼기']"); await p.fill("#fxBn", "수협은행"); await p.press("#fxBn", "Enter"); assert.match(await p.innerText("#fxBrow"), /수협은행/); await p.click("#fxBrow");
+    assert.deepEqual(await names(), ["농협", "우리", "신한", "토스", "카카오", "롯데", "현대", "수협은행", "네이버페이"]); await bank("현대"); await p.click("#mForm button[type=submit]"); assert.match(await p.innerText("#mForm"), /카드로 내는지 통장에서 나가는지 골라 주세요/); await p.click("#mForm button:text-is('통장')"); });
+  assert.deepEqual(Object.values((await GROW(p)).fix).slice(4).map(x => [x.t, x.ct, x.p, x.b, x.rk]), [["주택담보대출", "loan", "bank", "농협", undefined], ["아빠 용돈", "allow", "bank", "농협", undefined], ["태아보험", "ins", "reimburse", "현대", "bank"]]);
+  await p.click("#fixGrp button:text-is('카테고리')"); assert.match(await grp(), /대출 2건\s*1,150,000원|대출\s*1,150,000원/); assert.match(await grp(), /용돈\s*200,000원/); assert.doesNotMatch(await grp(), /냉장고/);
+  await p.click("#fixGrp button:text-is('은행·카드')"); assert.match(await grp(), /농협 통장\s*1,050,000원[\s\S]*신한 카드\s*100,000원[\s\S]*냉장고[\s\S]*엄마 현대 통장 대납\s*80,000원/);
+  await p.click(".hrow:has-text('넷플릭스') .mnrow"); assert.equal(await p.inputValue("#fxCt"), "sub"); await bank("롯데"); await p.click("#mForm button[type=submit]"); assert.equal((await GROW(p)).fix.faa1.b, "롯데");
+  await p.click("#tabHome"); await a.say("인터넷 33000원 매달 21일 삼성카드로 나가"); assert.match(await a.say("정수기 20만원 매달 5일 카카오뱅크에서 고정지출에 넣어줘"), /카카오 통장, 매달 5일/); assert.match(await a.say("실비 5만원 매달 7일 엄마 개인통장 대납"), /엄마 개인 통장 대납/);
+  assert.deepEqual(Object.values((await GROW(p)).fix).slice(7).map(x => [x.t, x.p, x.b, x.rk]), [["인터넷", "card", "삼성", undefined], ["정수기", "bank", "카카오", undefined], ["실비", "reimburse", undefined, "bank"]]); await a.close();
+});
+await t("우리 집: 저축은 따로 보이고, 모은 돈과 만기를 알아서 셈해요", async () => {
+  const fix = { faa1: { t: "주택청약", k: "m", a: 100000, d: 5, p: "bank" }, faa2: { t: "통신비", k: "m", a: 50000, d: 10, p: "bank" }, faa3: { t: "아이 적금", k: "m", a: 200000, d: 20, p: "bank", ct: "save", sb: 1000000, sd: "2026-10-20", c: { m202611: 1, m202612: 1 }, mt: "2027-03" } };
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix }) } }), p = a.page, box = () => p.innerText("#saveBox"); await p.click("#tabMoney");
+  // 전에 저축으로 넣은 것(이름만 있어도)은 저축 칸으로. 체크한 11·12월 40만원이 더해지고, 만기까지 두 번 더
+  assert.match(await box(), /모은 돈 140만원[\s\S]*주택청약[\s\S]*아이 적금[\s\S]*모은 돈 140만원 · 27년 3월 만기 때 180만원/); assert.equal(await p.innerText("#hFix"), "50,000원"); assert.equal(await p.innerText("#hSave"), "300,000원"); 
+  assert.equal(await p.locator(".gcard:has(#fixGrp) .hrow:has-text('청약')").count(), 0);
+  await p.click("#moneyView button:has-text('저축 넣기')"); assert.equal(await p.locator("#fxCt").isVisible(), false); await p.fill("#fxT", "비상금"); await p.fill("#fxA", "300000"); await p.selectOption("#fxD", "28"); await p.fill("#fxS", "500000"); assert.equal(await p.locator("#fxNt").isVisible(), false); await p.click("#fxBrow"); await p.click('#fxB [data-b="토스"]'); await p.click("#mForm button[type=submit]");
+  assert.match(await box(), /모은 돈 190만원[\s\S]*비상금\s*28일 · 토스 통장 · 모은 돈 50만원/); assert.equal(await p.innerText("#hSave"), "600,000원");
+  let f = Object.values((await GROW(p)).fix)[3]; assert.deepEqual([f.ct, f.sb, f.sd, f.nt, f.b], ["save", 500000, "2026-12-22", undefined, "토스"]);
+  // 먼저 넣었다고 누르면 모은 돈도 늘고, 안 넣었다고 하면 빠져요
+  await p.click("#saveBox [aria-label='비상금 나감']"); assert.match(await box(), /비상금[^\n]*\s*28일 · 토스 통장 · 모은 돈 80만원/); await p.click("#saveBox [aria-label='아이 적금 나감']"); assert.match(await box(), /모은 돈 120만원 · 27년 3월 만기 때 180만원|모은 돈 120만원/);
+  // 금액만 고치면 모은 돈은 그대로, 만기 달부터는 안 넣어요
+  await p.click("#saveBox .mnrow:has-text('비상금')"); assert.equal(await p.inputValue("#fxS"), "800,000"); await p.fill("#fxA", "400000"); await p.click("#mForm button[type=submit]"); assert.match(await box(), /모은 돈 80만원/); f = Object.values((await GROW(p)).fix)[3]; assert.deepEqual([f.sb, f.a, f.sd], [400000, 400000, "2026-12-22"]);
+  for (let i = 0; i < 3; i++) await p.click("#moneyView [aria-label='다음 달']"); assert.equal(await p.innerText("#hSave"), "500,000원");
+  await p.click("#tabHome"); assert.match(await a.say("적금 얼마 모았어?"), /주택청약: 매달 5일 100,000원/); assert.match(await a.say("여행 적금 10만원 매달 15일 카카오뱅크에서"), /저축에 넣었어요/); await a.close();
 });
 await t("우리 집: 월급날 공동통장에 옮길 돈 = 고정지출 + 연납/12 + 할부 + 목표 생활비", async () => {
-  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ hset: { full: 1 } }) } }), p = a.page, add = async (k, name, won, more) => { await p.click("#moneyView button:has-text('직접 넣기')"); await p.click(`#mForm [data-k=${k}]`); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await more(); await p.click("#mForm button[type=submit]"); };
-  await p.click("#tabMoney"); const D = d => () => p.fill("#fxD", d);
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ hset: { full: 1 } }) } }), p = a.page, add = async (k, name, won, more) => { await p.click("#moneyView button:has-text('직접 넣기')"); await p.selectOption("#fxK", k); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await more(); await p.click("#mForm button[type=submit]"); };
+  await p.click("#tabMoney"); const D = d => () => p.selectOption("#fxD", d);
   await add("m", "대출", 850000, D("25"));
-  await add("m", "통신비", 90000, async () => { await p.fill("#fxD", "10"); await p.click("#mForm button:text-is('공동카드')"); });
-  await add("y", "자동차 보험", 720000, async () => { await p.fill("#fxD", "31"); await p.selectOption("#fxBm", "2"); });
-  await add("i", "냉장고", 1000000, async () => { await p.fill("#fxN", "3"); await p.fill("#fxC", "2"); await p.fill("#fxD", "15"); assert.match(await p.innerText("#fxPrev"), /33만 3,333원씩 3번, 27년 1월에 끝나요/); });
+  await add("m", "통신비", 90000, async () => { await p.selectOption("#fxD", "10"); await p.click("#mForm button:text-is('공동카드')"); });
+  await add("y", "자동차 보험", 720000, async () => { await p.selectOption("#fxD", "31"); await p.selectOption("#fxBm", "2"); });
+  await add("i", "냉장고", 1000000, async () => { await p.fill("#fxN", "3"); await p.selectOption("#fxF", "2026-11"); await p.selectOption("#fxD", "15"); assert.match(await p.innerText("#fxPrev"), /33만 3,333원씩 3번, 27년 1월에 끝나요/); });
   // 태아보험: 엄마 개인카드로 내고 공동통장에서 정산. 합계에 한 번 들어가고, 날짜가 지나도 체크해야 끝나요
-  await add("m", "태아보험", 80000, async () => { await p.fill("#fxD", "5"); await p.click("#mForm button:text-is('대납 정산')"); await p.fill("#fxM", "엄마 개인카드 → 정산 이체"); });
+  await add("m", "태아보험", 80000, async () => { await p.selectOption("#fxD", "5"); await p.click("#mForm button:text-is('대납 정산')"); await p.click("#mForm button:text-is('카드')"); await p.fill("#fxM", "엄마 개인카드 → 정산 이체"); });
   assert.equal(await p.innerText("#hFix"), "1,080,000원"); assert.match(await p.innerText("#hOut"), /141만 3,333원/); assert.match(await p.innerText(".hduo"), /대납 정산 8만원/);
   const row = p.locator(".hrow", { hasText: "태아보험" }); assert.match(await row.innerText(), /정산 이체 전/); await row.locator("button").first().click(); await p.click(".hgone summary"); assert.match(await p.locator(".hrow", { hasText: "태아보험" }).innerText(), /정산 이체 완료/); assert.equal(await p.innerText("#hFix"), "1,080,000원");
   await p.click("#houseSeg button:text-is('설정')"); await p.click("#moneyView button:text-is('고치기')"); await p.fill("#hsbud", "1500000"); await p.click("#hSet button:text-is('비율')"); await p.fill("#hspct", "60"); await p.fill("#hspDad", "25"); await p.click("#hSet button[type=submit]");
@@ -341,7 +365,7 @@ await t("우리 집: 뱅크샐러드는 공동 결제수단만 읽고, 누른 �
   let g = await GROW(p); assert.deepEqual(Object.values(g.jp).map(x => x.p).sort(), ["bank", "card"]); assert.doesNotMatch(await p.innerText("#txList"), /개인/); assert.equal(Object.keys(g.fix).length, 0);
   // 지정 전에는 지출이 모두 생활비. 카드대금·이체·들어온 돈은 안 세요
   assert.deepEqual(g.spend.m202611.dad.c, { "문화/여가": 17000, 식비: 82000, 생활: 1200000, "주거/통신": 233000 }); assert.equal(g.spend.m202611.dad.i, 3000000); assert.equal(g.spend.m202612.dad.to, "2026-12-20");
-  const pick = async (nm, k, more) => { await p.locator(".txr", { hasText: nm }).first().click(); if (await p.locator("#sheet button:has-text('새 고정지출')").count()) await p.click("#sheet button:has-text('새 고정지출')"); if (k) await p.click(`#mForm [data-k=${k}]`); await more?.(); await p.click("#mForm button[type=submit]"); };
+  const pick = async (nm, k, more) => { await p.locator(".txr", { hasText: nm }).first().click(); if (await p.locator("#sheet button:has-text('새 고정지출')").count()) await p.click("#sheet button:has-text('새 고정지출')"); if (k) await p.selectOption("#fxK", k); await more?.(); await p.click("#mForm button[type=submit]"); };
   await pick("넷플릭스"); await pick("관리비"); await p.click("#moneyView [aria-label='이전 달']"); await pick("대출이자"); await pick("냉장고");
   await pick("김영희", null, async () => { await p.click("#mForm button:text-is('대납 정산')"); await p.fill("#fxT", "태아보험"); });
   g = await GROW(p); assert.deepEqual(Object.values(g.fix).map(x => [x.t, x.k, x.a, x.p]).sort(), [["국민은행 대출이자", "m", 850000, "bank"], ["넷플릭스", "m", 17000, "card"], ["상무아파트 관리비", "v", 231333, "bank"], ["태아보험", "m", 80000, "reimburse"], ["하이마트 냉장고", "i", 100000, "card"]]);
@@ -369,7 +393,7 @@ await t("우리 집: 비서에게 말로 넣고 물어봐요 (제미나이로 �
   const a = await open("2026-12-25T14:30", { gemini: () => ({ reply: "x", actions: [] }), ls: { "yw.growth": JSON.stringify({ hset: { full: 1, bud: 1000000, pDad: 25 } }) } });
   assert.match(await a.page.innerText("#keepBar"), /아빠 월급날이에요. 공동통장에 50만원/);
   assert.match(await a.say("넷플릭스 매달 17일 공동카드로 17000원 고정지출에 넣어줘"), /넷플릭스 매달 17일 17,000원/);
-  assert.match(await a.say("태아보험 8만원 매달 5일 와이프 개인카드 대납 정산"), /엄마 개인카드 대납/);
+  assert.match(await a.say("태아보험 8만원 매달 5일 와이프 개인카드 대납 정산"), /엄마 개인 카드 대납/);
   assert.match(await a.say("에어컨 120만원 12개월 할부로 샀어"), /27년 1월부터 매달 10만원씩, 27년 12월에 끝/);
   assert.match(await a.say("이번 달 공동통장에 얼마 보내?"), /109만 7,000원이에요. 아빠 54만 9,000원, 엄마 54만 9,000원/); assert.match(await a.say("할부 언제 끝나?"), /120만원 남음, 27년 12월에 끝/); assert.match(await a.say("보험 매달 5만원"), /며칠에 나가는지/);
   const g = await GROW(a.page); assert.deepEqual(Object.values(g.fix).map(x => [x.t, x.k, x.p, x.w]), [["넷플릭스", "m", "card", undefined], ["태아보험", "m", "reimburse", "mom"], ["에어컨", "i", "card", undefined]]); assert.equal(Object.keys(g.money || {}).length, 0);
