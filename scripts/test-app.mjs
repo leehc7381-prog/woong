@@ -283,7 +283,7 @@ const GROW = p => p.evaluate(() => JSON.parse(localStorage.getItem("yw.growth") 
 await t("우리 집: 처음에는 고정지출과 할부만 넣어요. 뱅크샐러드·생활비는 숨어 있고 켜면 그대로 나와요", async () => {
   const old = { hset: { bud: 1300000, pDad: 25 }, spend: { m202612: { dad: { c: { 식비: 420000 }, n: 3, to: "2026-12-20" } } } };
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify(old) } }), p = a.page, view = () => p.innerText("#moneyView"); await p.click("#tabMoney");
-  assert.equal(await p.locator("#houseSeg").count(), 0); assert.deepEqual(await p.locator("#moneySeg button").allInnerTexts(), ["요약", "생활비", "고정비", "지한비"]); assert.doesNotMatch(await view(), /뱅크샐러드 파일|목표 생활비/);
+  assert.equal(await p.locator("#houseSeg").count(), 0); await p.waitForSelector("#moneySeg button"); assert.deepEqual(await p.locator("#moneySeg button").allInnerTexts(), ["요약", "생활비", "고정비", "지한비"]); assert.doesNotMatch(await view(), /뱅크샐러드 파일|목표 생활비/);
   const add = async (btn, name, won, more) => { await p.click(`#moneyView button:has-text('${btn}')`); await p.fill("#fxT", name); await p.fill("#fxA", String(won)); await more(); await p.click("#mForm button[type=submit]"); };
   await p.click("#moneyView button:has-text('고정지출 넣기')"); assert.deepEqual(await p.locator("#fxK option").evaluateAll(l => l.map(x => x.value)), ["m", "v", "y", "o"]); await p.click("#sheet .x");
   await add("고정지출 넣기", "대출", 850000, () => p.selectOption("#fxD", "25"));
