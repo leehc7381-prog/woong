@@ -3680,10 +3680,12 @@ function moneySheet(id) {
 //   growth.jp.{id}    = { n: 공동 결제수단 이름 (뱅크샐러드에 적힌 그대로), p: bank | card }
 //   growth.spend.{달}.{dad|mom} = 그 사람 파일에서 센 공동 생활비 { c: { 분류: 원 }, n: 건수, i: 들어온 돈, to: 여기까지, pt: 1 달 중간부터, h: 겹친 내역을 찾는 지문 }
 //   growth.sent.{달}.{dad|mom}  = 공동통장으로 보낸 돈      growth.hlog.{l…} = 변경 이력 한 줄 (최근 30개)
-//   growth.hset       = { bud: 목표 생활비, sp: half | pct | won, pct: 아빠 몫 %, wDad, wMom: 정한 금액, pDad, pMom: 월급날, nDad, nMom: 화면에 보일 이름 }
+//   growth.hset       = { full: 1 이면 뱅크샐러드 방식(없으면 간단히 보기), bud: 목표 생활비, sp: half | pct | won, pct: 아빠 몫 %, wDad, wMom: 정한 금액, pDad, pMom: 월급날, nDad, nMom: 화면에 보일 이름 }
 const FIX_K = { m: "매달 같은 돈", v: "매달 달라요", y: "1년에 한 번", i: "할부", o: "한 번만" };
 // reimburse = 태아보험처럼 개인카드로 낸 공동 고정지출을 공동통장에서 그 사람에게 이체로 정산. 개인카드 내역은 읽지 않으니 정산 이체만 한 번 세요
 const JP_P = { bank: "공동통장", card: "공동카드" }, FIX_P = { ...JP_P, reimburse: "대납 정산" }, WHO2 = ["dad", "mom"];
+// 간단히 보기(기본): 고정지출·할부만 직접 넣어요. hset.full 을 켜면 뱅크샐러드 파일·생활비·내역 분류까지 보여요 (저장된 값은 꺼도 남아요)
+const houseFull = () => !!growth.hset?.full;
 const whoNm = w => growth.hset?.[w === "dad" ? "nDad" : "nMom"] || (w === "dad" ? "아빠" : "엄마"), whoPay = w => growth.hset?.[w === "dad" ? "pDad" : "pMom"] || 0;
 const ymOk = v => /^\d{4}-(0[1-9]|1[0-2])$/.test(v || "");
 const mKey = ym => "m" + ym.replace("-", ""), mYm = k => `${k.slice(1, 5)}-${k.slice(5)}`;
@@ -3717,6 +3719,7 @@ function readHouse(g) {
   for (const k of ["bud", "wDad", "wMom"]) if (+s[k] > 0 && wonOk(s[k])) hset[k] = Math.round(+s[k]);
   for (const k of ["pDad", "pMom"]) if (intIn(s[k], 1, 31)) hset[k] = intIn(s[k], 1, 31);
   for (const k of ["nDad", "nMom"]) if (str(s[k], 8)) hset[k] = str(s[k], 8);
+  if (s.full) hset.full = 1;
   if (s.sp === "pct" || s.sp === "won") hset.sp = s.sp; if (Number.isFinite(+s.pct) && s.pct !== "" && s.pct != null) hset.pct = Math.min(100, Math.max(0, Math.round(+s.pct)));
   return { fix, jp, spend, sent, hlog, hset };
 }
@@ -3762,8 +3765,8 @@ function spendAvg() { const l = spendMonths().reverse().map(spendOf).filter(x =>
 function houseMonth(ym) {
   const rows = fixRows(ym), of = (...ks) => rows.filter(r => ks.includes(r.k)), yr = fixAll().filter(x => x.k === "y" && !(x.e && ym > x.e));
   const bank = sumBy(of("m", "v").filter(r => r.p === "bank"), r => r.amt), card = sumBy(of("m", "v").filter(r => r.p === "card"), r => r.amt), re = sumBy(of("m", "v").filter(r => r.p === "reimburse"), r => r.amt), year = Math.round(sumBy(yr, x => fixAmt(x, ym).a) / 12);
-  const fix = bank + card + re + year, inst = sumBy(of("i", "o"), r => r.amt), bud = growth.hset?.bud || 0;
-  return { rows, bank, card, re, year, fix, inst, bud, need: fix + inst + bud, sp: spendOf(ym) };
+  const fix = bank + card + re + year, inst = sumBy(of("i", "o"), r => r.amt), bud = houseFull() && growth.hset?.bud || 0;
+  return { rows, bank, card, re, year, fix, inst, bud, need: fix + inst + bud, sp: houseFull() ? spendOf(ym) : null };
 }
 // 두 사람 몫 (천 원 단위로 올려요). 금액을 한 사람만 정했으면 나머지는 다른 사람 몫이에요
 function shares(need) {
@@ -3778,7 +3781,9 @@ const bankTx = {};
 const fixWhen = it => it.k === "y" ? `매년 ${it.bm}월 ${it.d}일` : it.k === "o" ? `${+it.f.slice(5)}월 ${it.d}일 한 번` : `매달 ${it.d === 31 ? "말일" : it.d + "일"}`;
 function houseSay(t) { houseFlash = t; clearTimeout(houseFlashT); houseFlashT = setTimeout(() => { houseFlash = ""; if (curView() === "money") renderMoney(); }, 6000); }
 const hBtn = (cls, text, onclick) => el("button", { type: "button", class: cls, text, onclick });
+function houseMode(on) { housePane = "pay"; monSel.house = ymOf(new Date()); houseSay(on ? "뱅크샐러드 방식을 켰어요." : "고정지출·할부만 보여요. 생활비 자료는 그대로 남아 있어요."); houseSave({ "hset.full": on ? 1 : null }); window.scrollTo(0, 0); }
 function houseCards() {
+  if (!houseFull()) return housePay();
   const seg = el("div", { class: "seg", id: "houseSeg", role: "group", "aria-label": "우리 집 보기" }, [["pay", "월급날"], ["tx", "내역 분류"], ["set", "설정"]].map(([k, l]) => el("button", { type: "button", "aria-pressed": String(housePane === k), text: l, onclick: () => { housePane = k; monPickK = null; renderMoney(); } })));
   return [seg, ...(housePane === "tx" ? houseTx() : housePane === "set" ? houseSet() : housePay())];
 }
@@ -3791,7 +3796,10 @@ function susBox() {
     hBtn("btn sm ghost", "아직 써요", () => houseSave({ [`fix.${x.id}.gk`]: x.g, [`fix.${x.id}.g`]: null })))), el("small", { style: "color:var(--muted)", text: "금액이나 이름만 바뀐 거면, 내역 분류에서 그 줄을 눌러 이어 주세요." }));
 }
 function housePay() {
-  const today = new Date(), now = ymOf(today), day = today.getDate(), items = fixAll();
+  const today = new Date(), now = ymOf(today), day = today.getDate(), items = fixAll(), S = !houseFull();
+  const tools = () => el("section", { class: "gcard" }, el("div", { class: "htools" }, items.length ? hBtn("linkbtn", "나누기·월급날 고치기", houseSetSheet) : null, hBtn("linkbtn", "정리표 백업 불러오기", houseImportPick), hBtn("linkbtn", "뱅크샐러드 방식 켜기", () => houseMode(true))));
+  if (S && !items.length) return [el("section", { class: "gcard mhead" }, el("h3", { text: "고정지출과 할부만 넣어 두세요" }), hFlash(), el("p", { class: "note hnote", text: "한 번 넣으면 달마다 저절로 더해지고, 할부는 마지막 달이 지나면 빠져요." }),
+    hBtn("btn", "＋ 고정지출 넣기", () => fixSheet(null)), hBtn("btn ghost", "＋ 할부 넣기", () => fixSheet(null, { k: "i", p: "card" }))), tools()];
   if (!items.length && !spendMonths().length && !growth.hset?.bud) return [el("section", { class: "gcard mhead" }, el("h3", { text: "월급날, 공동통장에 얼마를 옮길까요?" }), hFlash(),
     el("ol", { class: "hsteps" },
       el("li", {}, el("b", { text: "뱅크샐러드 파일 올리기" }), "공동통장과 공동카드 내역만 읽고, 개인 내역은 바로 버려요."),
@@ -3803,18 +3811,19 @@ function housePay() {
   const h = houseMonth(ym), n1 = ym === now ? "이번 달" : `${+ym.slice(5)}월`, sh = shares(h.need), sent = growth.sent?.[mKey(ym)] || {}, gap = h.need - sh.dad - sh.mom;
   const pay = w => { const p = whoPay(w), v = sent[w], on = v != null; return el("button", { type: "button", "data-w": w, "aria-pressed": String(on), "aria-label": `${whoNm(w)} ${wonFmt(sh[w])} ${on ? "보냄 취소" : "보냈어요"}`, onclick: () => { houseSave({ [`sent.${mKey(ym)}.${w}`]: on ? null : sh[w] }); } },
     el("i", { class: "hck" + (on ? " on" : ""), text: "✓" }), el("span", {}, whoNm(w), el("small", { text: on ? (sh[w] > v ? `${wonBig(v)} 보냄 · ${wonBig(sh[w] - v)} 더 필요해요` : `${wonBig(v)} 보냄`) : p ? `${+ym.slice(5)}/${Math.min(p, ymDays(ym))} 월급날` : "보내면 눌러 주세요" })), el("b", { text: wonFmt(sh[w]) })); };
-  const left = h.sp ? h.bud - h.sp.sum : 0;
+  const once = sumBy(h.rows.filter(r => r.k === "o"), r => r.amt), left = h.sp ? h.bud - h.sp.sum : 0;
   const out = [el("section", { class: "gcard mhead" }, nav,
-    el("div", { class: "mtot" }, el("span", { class: "hlab", text: `${n1} 공동통장에 옮길 돈` }), el("b", { id: "hOut", text: wonBig(h.need) }), h.bud ? null : el("small", { text: "생활비 목표를 정하면 생활비까지 더해져요" }), sh.dad + sh.mom > h.need && growth.hset?.sp !== "won" ? el("small", { text: "각자 몫은 천 원 단위로 올렸어요" }) : null),
+    el("div", { class: "mtot" }, el("span", { class: "hlab", text: `${n1} 공동통장에 옮길 돈` }), el("b", { id: "hOut", text: wonBig(h.need) }), h.bud || S ? null : el("small", { text: "생활비 목표를 정하면 생활비까지 더해져요" }), sh.dad + sh.mom > h.need && growth.hset?.sp !== "won" ? el("small", { text: "각자 몫은 천 원 단위로 올렸어요" }) : null),
     el("div", { class: "hpay" }, WHO2.map(pay)),
     gap > 0 && growth.hset?.sp === "won" ? el("p", { class: "warnbox", role: "note", text: `정한 금액으로는 ${wonBig(gap)}이 모자라요. 설정에서 금액을 고쳐 주세요.` }) : null,
     el("div", { class: "hduo" },
       el("div", {}, el("span", { text: "공동 고정지출" }), el("b", { id: "hFix", text: wonFmt(h.fix) }), el("small", { text: `통장 ${wonBig(h.bank)}` }), el("small", { text: `카드 ${wonBig(h.card)}` }), h.re ? el("small", { text: `대납 정산 ${wonBig(h.re)}` }) : null, h.year ? el("small", { text: `연납 모으기 ${wonBig(h.year)}` }) : null),
-      el("div", {}, el("span", { text: "공동 생활비" }), el("b", { id: "hLive", text: h.sp ? wonFmt(h.sp.sum) : "아직 없음" }), h.bud && h.sp ? el("span", { class: "mbt" }, el("i", { style: `width:${Math.min(100, h.sp.sum / h.bud * 100)}%;background:var(${left < 0 ? "--danger" : "--c-clean"})` })) : null,
+      S ? el("div", {}, el("span", { text: once ? "할부·한 번 나갈 돈" : "할부" }), el("b", { id: "hInst", text: wonFmt(h.inst) }), once ? el("small", { text: `할부 ${wonBig(h.inst - once)}` }) : el("small", { text: `${h.rows.filter(r => r.k === "i").length}건` }), once ? el("small", { text: `한 번 ${wonBig(once)}` }) : null)
+        : el("div", {}, el("span", { text: "공동 생활비" }), el("b", { id: "hLive", text: h.sp ? wonFmt(h.sp.sum) : "아직 없음" }), h.bud && h.sp ? el("span", { class: "mbt" }, el("i", { style: `width:${Math.min(100, h.sp.sum / h.bud * 100)}%;background:var(${left < 0 ? "--danger" : "--c-clean"})` })) : null,
         el("small", { text: h.bud ? `목표 ${wonBig(h.bud)}` : "목표를 아직 안 정했어요" }), h.sp ? el("small", { class: left < 0 && h.bud ? "hbad" : null, text: [h.bud ? (left < 0 ? `${wonBig(-left)} 넘음` : `${wonBig(left)} 남음`) : "", h.sp.full ? "" : `${md(h.sp.to)}까지`].filter(Boolean).join(" · ") }) : null)),
-    h.inst ? el("p", { class: "note hnote", text: `${n1}에는 할부·한 번 나갈 돈 ${wonBig(h.inst)}도 들어 있어요.` }) : null,
-    h.bud ? null : hBtn("btn ghost", spendAvg() ? `목표 생활비를 최근 평균 ${wonBig(spendAvg())}으로` : "목표 생활비 정하기", () => { const a = spendAvg(); if (a) { houseSay(`목표 생활비를 ${wonBig(a)}으로 정했어요. 설정에서 바꿀 수 있어요.`); houseSave({ "hset.bud": a }); } else houseSetSheet(); }),
-    hFlash(), susBox())];
+    h.inst && !S ? el("p", { class: "note hnote", text: `${n1}에는 할부·한 번 나갈 돈 ${wonBig(h.inst)}도 들어 있어요.` }) : null,
+    h.bud || S ? null : hBtn("btn ghost", spendAvg() ? `목표 생활비를 최근 평균 ${wonBig(spendAvg())}으로` : "목표 생활비 정하기", () => { const a = spendAvg(); if (a) { houseSay(`목표 생활비를 ${wonBig(a)}으로 정했어요. 설정에서 바꿀 수 있어요.`); houseSave({ "hset.bud": a }); } else houseSetSheet(); }),
+    hFlash(), S ? null : susBox())];
 
   // 날짜순 목록. 이번 달은 날짜가 지나면 나간 것으로 보고, 동그라미로 바꿀 수 있어요
   // 대납 정산은 사람이 이체하는 것이라 날짜로 넘기지 않아요: 직접 체크하거나 파일에서 이체가 보여야 끝난 거예요
@@ -3823,11 +3832,15 @@ function housePay() {
     el("button", { type: "button", "aria-pressed": String(d), "aria-label": `${r.t} ${r.p === "reimburse" ? "정산 이체 완료" : "나감"}`, onclick: () => houseSave({ [`fix.${r.id}.c.${mKey(ym)}`]: d ? 0 : 1 }) }, el("i", { class: "hck" + (d ? " on" : ""), text: "✓" })),
     el("button", { type: "button", class: "mnrow", "aria-label": `${r.t} ${wonFmt(r.amt)} 고치기`, onclick: () => fixSheet(r.id) },
       el("span", { class: "mt" }, r.t, el("small", { text: [`${r.day}일`, r.p === "reimburse" ? `${whoNm(r.w)} 개인카드 대납 · ${d ? "정산 이체 완료" : "정산 이체 전"}` : FIX_P[r.p], r.k === "i" ? `할부 ${ymDiff(r.f, ym) + 1}/${r.n}번째` : r.k === "y" ? "모아 둔 돈에서" : r.k === "o" ? "한 번만" : r.k === "v" ? (r.est ? "예상 금액" : "실제 금액") : "", r.m].filter(Boolean).join(" · ") })), el("b", { text: wonFmt(r.amt) }))); };
-  const l1 = h.rows.filter(r => !isDone(r)), l2 = h.rows.filter(isDone);
-  out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: `${n1} 고정지출` }), el("small", { text: l1.length ? `아직 나갈 돈 ${wonFmt(sumBy(l1, r => r.amt))}` : `${h.rows.length}건` })),
-    l1.length ? el("div", {}, l1.map(row)) : emptyS(h.rows.length ? "다 나갔어요." : "고정지출이 아직 없어요."),
+  // 간단히 보기에서는 할부를 아래 할부 목록에서만 보여요
+  const mine = h.rows.filter(r => !S || r.k !== "i"), l1 = mine.filter(r => !isDone(r)), l2 = mine.filter(isDone);
+  const gone = x => (x.e && x.e < now) || (x.k === "i" && !instLeft(x, now, day).n) || (x.k === "o" && x.f < now), rest = S ? items.filter(x => x.k !== "i" && !gone(x) && !h.rows.some(r => r.id === x.id)) : [], ended = S ? items.filter(gone) : [];
+  const plain = x => el("button", { type: "button", class: "mnrow", style: "grid-template-columns:minmax(0,1fr) auto", onclick: () => fixSheet(x.id) }, el("span", { class: "mt" }, x.t, el("small", { text: [x.k === "i" ? `할부 ${x.n}개월` : fixWhen(x), FIX_P[x.p]].join(" · ") })), el("b", { text: wonFmt(x.k === "i" && x.tot || x.a) }));
+  out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: `${n1} 고정지출` }), el("small", { text: l1.length ? `아직 나갈 돈 ${wonFmt(sumBy(l1, r => r.amt))}` : `${mine.length}건` })),
+    l1.length ? el("div", {}, l1.map(row)) : emptyS(mine.length ? "다 나갔어요." : "고정지출이 아직 없어요."),
     l2.length ? el("details", { class: "hgone" }, el("summary", { text: `이미 나간 것 ${l2.length}건 · ${wonFmt(sumBy(l2, r => r.amt))}` }), l2.map(row)) : null,
-    hBtn("linkbtn", "＋ 고정지출·할부 직접 넣기", () => fixSheet(null))));
+    rest.length ? el("details", { class: "hgone" }, el("summary", { text: `다른 달에 나가는 것 ${rest.length}건` }), rest.map(plain)) : null,
+    S ? hBtn("btn ghost", "＋ 고정지출 넣기", () => fixSheet(null)) : hBtn("linkbtn", "＋ 고정지출·할부 직접 넣기", () => fixSheet(null))));
 
   if (h.sp) { const cs = Object.entries(h.sp.c).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), max = cs[0]?.[1] || 1, tot = sumBy(cs, x => x[1]) || 1;
     out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: `${n1} 생활비, 어디에 썼나` }), h.sp.in ? el("small", { text: `공동통장에 들어온 돈 ${wonBig(h.sp.in)}` }) : null),
@@ -3835,16 +3848,17 @@ function housePay() {
 
   // 할부: 얼마 남았고 언제 끝나는지
   const inst = items.filter(x => x.k === "i").map(x => ({ x, l: instLeft(x, now, day) })).filter(o => o.l.n).sort((a, b) => a.l.end.localeCompare(b.l.end));
-  if (inst.length) out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "할부" }), el("small", { text: `앞으로 ${wonBig(sumBy(inst, o => o.l.a))} 남음` })),
+  if (inst.length || S) out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "할부" }), inst.length ? el("small", { text: `앞으로 ${wonBig(sumBy(inst, o => o.l.a))} 남음` }) : null), inst.length ? null : emptyS("남은 할부가 없어요."),
     el("div", { class: "hinst" }, inst.map(({ x, l }) => { const paid = Math.max(0, x.n - l.n); return el("button", { type: "button", "aria-label": `${x.t} 할부 고치기`, onclick: () => fixSheet(x.id) },
       el("span", {}, el("b", { text: x.t }), el("small", { text: `${paid}/${x.n}번 냄` })), el("span", { class: "mbt" }, el("i", { style: `width:${paid / x.n * 100}%;background:var(--c-feed)` })),
-      el("span", {}, el("small", { text: `${wonBig(l.a)} 남음` }), el("small", { text: `${ymLabel(l.end)}에 끝 · 그 뒤 매달 ${wonBig(fixAmt(x, l.end).a)} 여유` }))); }))));
+      el("span", {}, el("small", { text: `${wonBig(l.a)} 남음` }), el("small", { text: `${ymLabel(l.end)}에 끝 · 그 뒤 매달 ${wonBig(fixAmt(x, l.end).a)} 여유` }))); })), S ? hBtn("btn ghost", "＋ 할부 넣기", () => fixSheet(null, { k: "i", p: "card" })) : null));
 
   // 앞으로 12달 옮길 돈. 달라지는 까닭(할부 끝, 한 번 나갈 돈, 연납)을 말로 적어요
   const ms = [...Array(12)].map((_, i) => ymAdd(now, i)).map(m => ({ m, a: houseMonth(m).need, note: [...fixRows(m).filter(x => x.k === "o").map(x => `${x.t} ${wonBig(x.amt)}`), ...fixRows(m).filter(x => x.k === "y").map(x => `${x.t} ${wonBig(x.amt)} (모아 둔 돈에서)`), ...items.filter(x => fixDue(x, m) && (x.k === "i" ? !fixDue(x, ymAdd(m, 1)) : x.e === m && x.k !== "o")).map(x => `${x.t} 끝`)].join(", ") })), mx = Math.max(1, ...ms.map(x => x.a));
   if (items.length) out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "앞으로 12달 옮길 돈" }), el("small", { text: "둘이 합친 금액" })),
     el("div", { class: "hyear" }, ms.map(x => el("button", { type: "button", "aria-label": `${ymLabel(x.m)} ${wonFmt(x.a)} 보기`, onclick: () => { monSel.house = x.m; renderMoney(); $("#moneyView").scrollIntoView({ block: "start" }); } },
       el("span", { text: x.m === now || x.m.endsWith("-01") ? ymLabel(x.m) : `${+x.m.slice(5)}월` }), el("span", { class: "mbt" }, el("i", { style: `width:${x.a / mx * 100}%;background:var(--c-docs)` })), el("b", { text: wonFmt(x.a) }), x.note ? el("small", { text: x.note }) : null)))));
+  if (S) { if (ended.length) out.push(el("section", { class: "gcard" }, el("details", { class: "hgone" }, el("summary", { text: `끝난 것 ${ended.length}개` }), ended.map(plain)))); return [...out, tools()]; }
   const lives = spendMonths().reverse().map(m => [m, spendOf(m)]).filter(x => x[1].full).slice(0, 6);
   if (lives.length) { const max = Math.max(1, ...lives.map(x => x[1].sum)); out.push(el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "공동 생활비, 달마다" }), el("small", { text: `최근 평균 ${wonBig(spendAvg())}` })),
     el("div", { class: "hyear" }, lives.map(([m, x]) => el("button", { type: "button", "aria-label": `${ymLabel(m)} 생활비 보기`, onclick: () => { monSel.house = m; renderMoney(); $("#moneyView").scrollIntoView({ block: "start" }); } }, el("span", { text: ymLabel(m) }), el("span", { class: "mbt" }, el("i", { style: `width:${x.sum / max * 100}%;background:var(--c-clean)` })), el("b", { text: wonFmt(x.sum) })))))); }
@@ -3989,11 +4003,12 @@ function fixSheet(id, pre) {
   const lab = (t, i) => el("label", {}, t, i), whoBox = el("div", { class: "pick" });
   const drawWho = () => { const on = st.p === "reimburse"; whoBox.hidden = !on; if (!on) return; st.w ||= "mom"; whoBox.replaceChildren("누구 개인카드로 내나요", segPick("누구 개인카드로 내나요", WHO2.map(w => [w, whoNm(w)]), st.w, v => { st.w = v; drawWho(); }), el("p", { class: "ask", text: `개인카드로 낸 공동 지출을 공동통장에서 ${whoNm(st.w)}에게 이체해 갚는 돈이에요. 그 이체만 한 번 세요.` })); };
   const draw = () => {
-    kinds.replaceChildren(...Object.entries(FIX_K).filter(([k]) => !(pre?.row && k === "o")).map(([k, l]) => el("button", { type: "button", "data-k": k, "aria-pressed": String(st.k === k), text: l, onclick: () => { if (!old && !pre?.row && !payPicked) st.p = k === "i" ? "card" : "bank"; if (pre?.row && (k === "i") !== (st.k === "i")) aIn.value = (k === "i" ? pre.row.a : pre.a).toLocaleString("ko-KR"); st.k = k; draw(); } })));
+    kinds.hidden = !houseFull() && st.k === "i";
+    kinds.replaceChildren(...Object.entries(FIX_K).filter(([k]) => !(pre?.row && k === "o") && (houseFull() || (k === "i") === (st.k === "i"))).map(([k, l]) => el("button", { type: "button", "data-k": k, "aria-pressed": String(st.k === k), text: l, onclick: () => { if (!old && !pre?.row && !payPicked) st.p = k === "i" ? "card" : "bank"; if (pre?.row && (k === "i") !== (st.k === "i")) aIn.value = (k === "i" ? pre.row.a : pre.a).toLocaleString("ko-KR"); st.k = k; draw(); } })));
     pay.replaceChildren(segPick("어떻게 나가나요", Object.entries(FIX_P).filter(([k]) => !(pre?.row && k === "card")), st.p, v => { st.p = v; payPicked = true; drawWho(); })); drawWho();   // 할부는 보통 카드
     tIn.placeholder = { m: "이름 (예: 대출, 보험, 통신비)", v: "이름 (예: 관리비, 전기·가스)", y: "이름 (예: 자동차 보험, 재산세)", i: "이름 (예: 냉장고, 유모차)", o: "이름 (예: 조리원 잔금, 여행)" }[st.k];
     const kids = st.k === "o" ? [lab("언제 나가나요", onIn)] : [st.k === "y" ? lab("몇 월", bmIn) : null, st.k === "i" ? lab("몇 개월", nIn) : null, st.k === "i" ? lab("이번 달이 몇 번째? (다음 달부터면 0)", cIn) : null, lab("며칠에 나가나요 (말일은 31)", dIn), st.k === "v" && !pre?.row ? lab(`${+ym.slice(5)}월 실제 금액 (선택)`, vIn) : null];
-    box.replaceChildren(...(st.k === "i" && !pre?.row ? [lumpSeg] : []), ...kids.filter(Boolean), ...(st.k === "v" ? [el("p", { class: "ask hprev", text: "파일을 올리면 실제 금액이 저절로 들어가요. 아직 모르는 달은 최근 세 번 평균으로 봐요." })] : []));
+    box.replaceChildren(...(st.k === "i" && !pre?.row ? [lumpSeg] : []), ...kids.filter(Boolean), ...(st.k === "v" ? [el("p", { class: "ask hprev", text: (houseFull() ? "파일을 올리면 실제 금액이 저절로 들어가요. " : "") + "아직 모르는 달은 최근 세 번 평균으로 봐요." })] : []));
     dIn.required = st.k !== "o"; onIn.required = st.k === "o"; nIn.required = cIn.required = st.k === "i"; hint();
   };
   for (const i of [aIn, nIn, cIn]) i.addEventListener("input", hint);
@@ -4029,8 +4044,8 @@ function fixSheet(id, pre) {
     const r = readFix(x); if (!r || !tIn.value.trim()) { tIn.focus(); return; }
     closeSheet(); houseSay(`${r.t} ${old ? "고쳤어요" : pre?.row ? "기억했어요. 다음 파일부터 알아서 들어가요" : "넣었어요"}.`); houseSave({ [`fix.${id || newHouseId("f")}`]: r, ...hLog(`${old ? "수정" : "추가"} · ${r.t} ${wonFmt(a)}`) }); bankAgain();
   };
-  openSheet(old ? "고정지출·할부 고치기" : pre?.row ? "고정지출로 지정" : "고정지출·할부 넣기", f);
-  if (!old && !pre?.row) setTimeout(() => tIn.focus(), 50);
+  openSheet(pre?.row ? "고정지출로 지정" : `${houseFull() ? "고정지출·할부" : st.k === "i" ? "할부" : "고정지출"} ${old ? "고치기" : "넣기"}`, f);
+  if (!old && !pre?.row) setTimeout(() => { if (!f.contains(document.activeElement)) tIn.focus(); }, 50);   // 벌써 다른 칸을 쓰고 있으면 그대로
 }
 
 // ---------- 설정 ----------
@@ -4040,11 +4055,11 @@ function houseSetSheet() {
   const f = el("form", { id: "hSet", class: "recform hsheet" }), day = (k, l) => el("input", { type: "number", id: "hs" + k, min: "1", max: "31", inputmode: "numeric", placeholder: "25", value: s[k] || "", "aria-label": l }), nm = (k, ph) => el("input", { type: "text", id: "hs" + k, maxlength: "8", placeholder: ph, value: s[k] || "", "aria-label": `${ph} 이름` });
   const i = { bud: numIn("hsbud", s.bud, spendAvg() ? `최근 평균 ${spendAvg().toLocaleString("ko-KR")}` : "예: 1,500,000", "목표 생활비 (원)"), nDad: nm("nDad", "아빠"), nMom: nm("nMom", "엄마"), pDad: day("pDad", "아빠 월급날"), pMom: day("pMom", "엄마 월급날"), pct: el("input", { type: "number", id: "hspct", min: "0", max: "100", inputmode: "numeric", value: s.pct ?? 50, "aria-label": `${whoNm("dad")} 몫 (%)` }), wDad: numIn("hswDad", s.wDad, "나머지", `${whoNm("dad")} 금액 (원)`), wMom: numIn("hswMom", s.wMom, "나머지", `${whoNm("mom")} 금액 (원)`) };
   const box = el("div", { class: "row2" }), lab = (t, x) => el("label", {}, t, x), draw = () => box.replaceChildren(...(sp === "pct" ? [lab(`${whoNm("dad")} 몫 (%)`, i.pct), el("p", { class: "ask", style: "align-self:end;color:var(--muted)", text: `나머지는 ${whoNm("mom")} 몫이에요.` })] : sp === "won" ? [lab(`${whoNm("dad")} (원)`, i.wDad), lab(`${whoNm("mom")} (원)`, i.wMom), el("p", { class: "ask", text: "한 사람만 적으면 나머지는 다른 사람이 보내요." })] : [])); draw();
-  f.append(el("label", { style: "grid-column: 1 / -1" }, "한 달 목표 공동 생활비 (원)", i.bud), el("div", { class: "pick" }, "어떻게 나눌까요", segPick("나누는 방법", [["half", "반반"], ["pct", "비율"], ["won", "금액"]], sp, v => { sp = v; draw(); })), box,
+  f.append(...(houseFull() ? [el("label", { style: "grid-column: 1 / -1" }, "한 달 목표 공동 생활비 (원)", i.bud)] : []), el("div", { class: "pick" }, "어떻게 나눌까요", segPick("나누는 방법", [["half", "반반"], ["pct", "비율"], ["won", "금액"]], sp, v => { sp = v; draw(); })), box,
     lab("아빠 월급날", i.pDad), lab("엄마 월급날", i.pMom), lab("화면에 보일 이름", i.nDad), lab("화면에 보일 이름", i.nMom), el("button", { class: "btn", type: "submit", text: "저장" }));
   f.onsubmit = ev => { ev.preventDefault(); const v = { bud: numOf(i.bud) || null, sp: sp === "half" ? null : sp, pct: sp === "pct" ? Math.min(100, Math.max(0, Math.round(+i.pct.value || 0))) : null, wDad: sp === "won" ? numOf(i.wDad) || null : null, wMom: sp === "won" ? numOf(i.wMom) || null : null, pDad: intIn(i.pDad.value, 1, 31) || null, pMom: intIn(i.pMom.value, 1, 31) || null, nDad: str(i.nDad.value, 8) || null, nMom: str(i.nMom.value, 8) || null };
     const ch = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (s[k] ?? null)).map(([k, x]) => [`hset.${k}`, x])); closeSheet(); housePane = "pay"; houseSay("저장했어요."); if (Object.keys(ch).length) houseSave({ ...ch, ...hLog("설정 바꿈") }); else renderMoney(); };
-  openSheet("생활비 목표와 나누기", f);
+  openSheet(houseFull() ? "생활비 목표와 나누기" : "나누기와 월급날", f);
 }
 function houseSet() {
   const s = growth.hset || {}, now = ymOf(new Date()), how = s.sp === "pct" ? `${whoNm("dad")} ${s.pct ?? 50}% · ${whoNm("mom")} ${100 - (s.pct ?? 50)}%` : s.sp === "won" ? WHO2.map(w => `${whoNm(w)} ${s[w === "dad" ? "wDad" : "wMom"] ? wonBig(s[w === "dad" ? "wDad" : "wMom"]) : "나머지"}`).join(" · ") : "반반";
@@ -4060,7 +4075,7 @@ function houseSet() {
       el("form", { class: "recform", onsubmit: ev => { ev.preventDefault(); const n = str(add.value, 40); if (n && !jointMap()[n]) houseSave({ [`jp.${newHouseId("j")}`]: { n, p: /카드|체크|페이/.test(n) ? "card" : "bank" }, ...hLog(`공동에 넣음 · ${n}`) }); } }, el("div", { style: "grid-column: 1 / -1" }, add), el("button", { class: "btn ghost", type: "submit", text: "더하기" }))),
     el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "고정지출·할부 목록" }), el("small", { text: `${live.length}개` })), live.length ? el("div", {}, live.map(row)) : emptyS("아직 없어요."), hBtn("btn ghost", "＋ 직접 넣기", () => fixSheet(null)),
       end.length ? el("details", { class: "hgone" }, el("summary", { text: `끝난 것 ${end.length}개` }), end.map(row)) : null, log.length ? el("details", { class: "hgone" }, el("summary", { text: `변경 이력 ${log.length}개` }), log.map(([k, t]) => el("p", { class: "note hnote", text: `${when(k)} ${t}` }))) : null),
-    el("section", { class: "gcard" }, el("div", { class: "htools" }, hBtn("linkbtn", "엑셀(CSV)로 내보내기", houseCsv), hBtn("linkbtn", "앱 전체 백업 받기", () => exportBackup()), hBtn("linkbtn", "정리표 백업 불러오기", houseImportPick)))];
+    el("section", { class: "gcard" }, el("div", { class: "htools" }, hBtn("linkbtn", "엑셀(CSV)로 내보내기", houseCsv), hBtn("linkbtn", "앱 전체 백업 받기", () => exportBackup()), hBtn("linkbtn", "정리표 백업 불러오기", houseImportPick), hBtn("linkbtn", "간단히 보기로 (고정지출·할부만)", () => houseMode(false))))];
 }
 function houseCsv() {
   const now = ymOf(new Date()), q = v => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`, rows = [["항목", "구분", "결제방식", "나가는 날", "금액", "이번 달 실제", "상태", "메모"], ...fixAll().map(x => [x.t, FIX_K[x.k], FIX_P[x.p], fixWhen(x), x.k === "i" && x.tot ? x.tot : x.a, x.v?.[mKey(now)] ?? "", x.e && x.e < now ? "종료" : "사용 중", x.m || ""]), [], ["달", "공동 생활비"], ...spendMonths().map(m => [m, spendOf(m).sum])];
@@ -4095,6 +4110,7 @@ function houseImportPick() {
 function houseAnswer(s) {
   const now = ymOf(new Date()), ym = /다음\s*달/.test(s) ? ymAdd(now, 1) : /지난\s*달/.test(s) ? ymAdd(now, -1) : now, h = houseMonth(ym), L = ym === now ? "이번 달" : ym > now ? "다음 달" : "지난달";
   if (/할부/.test(s)) { const l = fixAll().filter(x => x.k === "i").map(x => ({ x, l: instLeft(x, now, new Date().getDate()) })).filter(o => o.l.n); return l.length ? `남은 할부는 모두 ${wonBig(sumBy(l, o => o.l.a))}이에요.\n` + l.map(o => `${o.x.t}: ${wonBig(o.l.a)} 남음, ${ymLabel(o.l.end)}에 끝`).join("\n") : "남은 할부가 없어요."; }
+  if (/생활비/.test(s) && !houseFull()) return "지금은 고정지출과 할부만 적고 있어서 생활비는 세지 않아요.";
   if (/생활비/.test(s)) return h.sp ? `${L} 공동 생활비는 ${h.sp.full ? "" : `${md(h.sp.to)}까지 `}${wonBig(h.sp.sum)}이에요.${h.bud ? ` 목표 ${wonBig(h.bud)}에서 ${wonBig(Math.abs(h.bud - h.sp.sum))} ${h.sp.sum > h.bud ? "넘었어요" : "남았어요"}.` : ""}` : `${L} 공동 생활비는 뱅크샐러드 파일을 올리면 나와요.`;
   if (/고정\s*지출/.test(s)) return `${L} 공동 고정지출은 ${wonBig(h.fix)}이에요. 통장 ${wonBig(h.bank)}, 카드 ${wonBig(h.card)}${h.re ? `, 대납 정산 ${wonBig(h.re)}` : ""}${h.year ? `, 연납 모으기 ${wonBig(h.year)}` : ""}.`;
   const sh = shares(h.need); return `${L} 공동통장에 옮길 돈은 ${wonBig(h.need)}이에요. ${WHO2.map(w => `${whoNm(w)} ${wonBig(sh[w])}`).join(", ")}.`;
@@ -4128,7 +4144,7 @@ function houseAct(a) {
 function houseDue() {
   const now = new Date(), ym = ymOf(now), d = now.getDate(), last = ymAdd(ym, -1), t = ymd(now), h = houseMonth(ym), later = k => lsGet(k) === t;
   if (h.need && !later("yw.paySnooze")) { const w = WHO2.find(w => { const p = Math.min(whoPay(w), ymDays(ym)); return p && d >= p && d <= p + 5 && growth.sent?.[mKey(ym)]?.[w] == null; }); if (w) { const a = shares(h.need)[w]; if (a) return [`💸 ${whoNm(w)} 월급날이에요. 공동통장에 ${wonBig(a)} 옮겨 주세요`, "보냈어요", () => houseSave({ [`sent.${mKey(ym)}.${w}`]: a }), "yw.paySnooze"]; } }
-  return spendMonths().length && d >= 3 && !spendOf(last)?.full && !later("yw.fileSnooze") ? [`📂 뱅크샐러드 파일을 올리면 ${+last.slice(5)}월 생활비가 정리돼요`, "파일 올리기", () => bankSheet(), "yw.fileSnooze"] : null;
+  return houseFull() && spendMonths().length && d >= 3 && !spendOf(last)?.full && !later("yw.fileSnooze") ? [`📂 뱅크샐러드 파일을 올리면 ${+last.slice(5)}월 생활비가 정리돼요`, "파일 올리기", () => bankSheet(), "yw.fileSnooze"] : null;
 }
 
 // ---------- Daily care log (family doc field care.{dYYYYMMDD}.{id}) ----------
