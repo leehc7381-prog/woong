@@ -3963,8 +3963,8 @@ const segPick = (label, opts, cur, on) => { const b = el("div", { class: "seg", 
 //   growth.lmv.{내역id}  = 한 건 옮긴 곳 { c, at }      growth.lru.{이름 열쇠} = 같은 이름을 모두 옮긴 곳 { c, t, at }. 둘 다 있으면 나중에 한 것
 //   growth.lkp.{직접 넣은 id} = 1 이면 파일에 같은 금액이 있어도 따로 세요      growth.lnx.{이름 열쇠} = 이 달부터는 안 나가는 고정비 (그 뒤에 또 나가면 다시 챙겨요)
 // 할부는 growth.fix 의 k:"i" 항목이에요. tx = 산 내역 id, tm = 1 이면 소비 목록에서 골라 만든 것. 산 전액은 안 세고 달마다 낼 만큼만 inst(할부)로 세요
-// 묶음: live 생활비, fix 고정비, baby 지한비, save 적금, out 공동 지출 아님, in 들어온 돈, pot 창고 통장(넣으면 +, 꺼내면 −, 쓴 돈 아님)
-const LED_C = { live: "생활비", fix: "고정비", baby: "지한비", save: "적금", out: "공동 지출 아님" }, LED_ALL = { ...LED_C, in: "들어온 돈", pot: "창고 통장" }, LED_ID = /^[taxf][a-z0-9]{3,24}$/, LED_SPENT = ["fix", "live", "inst", "baby", "save"];
+// 묶음: live 생활비, fix 고정비, baby 지한비, save 적금, out 공동 지출 아님, in 들어온 돈, pot 공동 창고(넣으면 +, 빼면 −, 쓴 돈 아님)
+const LED_C = { live: "생활비", fix: "고정비", baby: "지한비", save: "적금", out: "공동 지출 아님" }, LED_ALL = { ...LED_C, in: "들어온 돈", pot: "공동 창고" }, LED_ID = /^[taxf][a-z0-9]{3,24}$/, LED_SPENT = ["fix", "live", "inst", "baby", "save"];
 const LED_TABS = [["house", "요약"], ["live", "생활비"], ["fix", "고정비"], ["baby", "지한비"]];
 const ledKey = t => "n" + payId(t).slice(1);
 const ledWon = a => Number.isFinite(+a) && +a !== 0 && Math.abs(+a) <= 1e10;
@@ -4101,7 +4101,7 @@ function ledCards(tab) {
   const list = (title, l, note, kind, btn) => el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: title }), el("small", { text: `${l.filter(x => !x.wait).length}건` })), btn, note && l.length ? el("p", { class: "note hnote", text: note }) : null, groups(l, kind));
   const bars = (title, f) => { const ms = [...months].reverse().slice(0, 13).map(m => [m, f(m)]), mx = Math.max(1, ...ms.map(x => x[1]));
     return el("section", { class: "gcard" }, el("h3", { text: title }), el("div", { class: "hyear" }, ms.map(([m, a]) => el("button", { type: "button", "aria-label": `${ymLabel(m)} ${wonFmt(a)} 보기`, onclick: () => { monSel.house = m; renderMoney(); window.scrollTo(0, 0); } }, el("span", { text: ymLabel(m) }), el("span", { class: "mbt" }, el("i", { style: `width:${Math.max(0, a) / mx * 100}%;background:var(--accent)` })), el("b", { text: wonFmt(a) }))))); };
-  // 입금 기록: 요약의 '들어온 돈'을 누르면 나와요. 우리 통장끼리 옮긴 돈과 창고 통장에서 꺼낸 돈은 들어온 돈이 아니에요
+  // 입금 기록: 요약의 '들어온 돈'을 누르면 나와요. 우리 통장끼리 옮긴 돈과 공동 창고에서 뺀 돈은 들어온 돈이 아니에요
   if (tab === "in") { const l = of("in"), p = ledSum(of("in", ymAdd(ym, -1)));
     return [hBtn("linkbtn lback", "‹ 요약으로", () => { moneyGo("house", true); window.scrollTo(0, 0); }), top(`${mon} 들어온 돈`, ledSum(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null), list("입금 기록", l, "", "", hBtn("btn ghost", "＋ 들어온 돈 직접 넣기", () => ledSheet(null, "in"))), bars("달마다 들어온 돈", m => ledSum(of("in", m)))]; }
   if (tab === "live") {
@@ -4119,7 +4119,7 @@ function ledCards(tab) {
   const go = c => el("button", { type: "button", class: "lgo", "data-go": c, onclick: () => { moneyGo(c === "inst" ? "live" : c, true); if (c === "inst" && $("#ledInst")) $("#ledInst").scrollIntoView({ block: "start" }); else window.scrollTo(0, 0); } }, el("span", { text: c === "inst" ? "할부" : LED_ALL[c] }), el("b", { text: wonFmt(ledSum(of(c))) }), el("i", { "aria-hidden": "true", text: "›" }));
   return [el("section", { class: "gcard mhead" }, nav, el("div", {}, go("in"), el("div", { class: "lgo ltot" }, el("span", { text: "쓴 돈" }), el("b", { id: "ledOut", text: wonFmt(o) }), el("i")), go("fix"), go("live"), go("inst"), go("baby"), fold("save", "적금", of("save"), "mv"),
       el("div", { class: "lgo ltot" }, el("span", { text: i >= o ? "남은 돈" : "모자란 돈" }), el("b", { id: "ledLeft", text: wonFmt(Math.abs(i - o)) }), el("i"))), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, "live")), hFlash()),
-    pot.length ? el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "창고 통장" }), el("small", { text: "쓴 돈에 안 넣어요" })), fold("pi", "넣은 돈", pot.filter(x => x.a > 0)), fold("po", "꺼낸 돈", pot.filter(x => x.a < 0).map(x => ({ ...x, a: -x.a })))) : null,
+    pot.length ? el("section", { class: "gcard" }, el("div", { class: "gcard-h" }, el("h3", { text: "공동 창고" }), el("small", { text: "쓴 돈에 안 넣어요" })), fold("pi", "창고에 넣은 돈", pot.filter(x => x.a > 0)), fold("po", "창고에서 뺀 돈", pot.filter(x => x.a < 0).map(x => ({ ...x, a: -x.a })))) : null,
     out.length ? el("section", { class: "gcard" }, fold("out", "공동 지출에서 뺀 것", out, "mv")) : null,
     bars("달마다 쓴 돈", spent),
     ...(fixAll().some(isSave) ? housePay("save") : []), ledTools(), houseTools()].filter(Boolean);
@@ -4197,13 +4197,23 @@ function ledImport(j) {
   if (+j.goal > 0 && wonOk(j.goal) && !growth.hset?.bud) ch["hset.bud"] = Math.round(+j.goal);
   return { ch, n: rows.filter(r => !had.has(r[0]) && !drop.has(r[0])).length };
 }
+// 정리 파일 읽기. 받는 앱에 따라 앞뒤에 다른 글이 붙기도 해서 내역 부분만 찾아요
+function ledParse(text) {
+  const m = String(text || "").match(/\{\s*"yw-ledger"[\s\S]*\}/); let j;
+  if (!m) throw new Error("정리한 내역이 들어 있지 않아요");
+  try { j = JSON.parse(m[0]); } catch { throw new Error("내용이 중간에 잘렸어요. 다시 받아 주세요"); }
+  try { return ledImport(j); } catch { throw new Error("정리한 내역이 들어 있지 않아요"); }
+}
+function ledPut(r) {
+  if (fam && famBytes + docBytes(r.ch) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
+  alertBanner(""); monSel.house = null; if (Object.keys(r.ch).length) ledSave(r.ch, r.n ? `새 내역 ${r.n.toLocaleString("ko-KR")}건을 넣었어요.` : "고친 내역을 넣었어요."); else ledSay("새로 넣을 내역이 없어요. 이미 다 들어 있어요.");
+  if (curView() === "money") renderMoney(); window.scrollTo(0, 0);
+}
 function ledImportPick() {
   const i = el("input", { type: "file", id: "ledIn", hidden: true, onchange: async () => {   // 안드로이드에서 .json 이 흐리게 나오는 일이 있어 종류를 가리지 않아요
     const file = i.files?.[0]; i.remove(); if (!file) return;
-    let r; try { r = ledImport(JSON.parse(await file.text())); } catch { alertBanner("정리해서 받은 가계부 파일이 아니에요. 은행에서 받은 파일은 먼저 정리해야 넣을 수 있어요."); return; }
-    if (fam && famBytes + docBytes(r.ch) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
-    monSel.house = null; if (Object.keys(r.ch).length) ledSave(r.ch, r.n ? `새 내역 ${r.n.toLocaleString("ko-KR")}건을 넣었어요.` : "고친 내역을 넣었어요."); else ledSay("새로 넣을 내역이 없어요. 이미 다 들어 있어요.");
-    if (curView() === "money") renderMoney();
+    let r, why = ""; try { const s = await file.text().catch(() => { throw new Error("휴대폰이 이 파일을 열지 못했어요"); }); if (/^PK/.test(s)) throw new Error("은행에서 받은 압축·엑셀 파일이에요. Claude 가 정리해 준 파일을 골라 주세요"); r = ledParse(s); } catch (e) { why = e.message; }
+    if (r) ledPut(r); else { alertBanner(`'${str(file.name, 60) || "이름 없는 파일"}' (${kb(file.size)})을 넣지 못했어요. ${why}.`); window.scrollTo(0, 0); }
   } });
   document.body.append(i); i.click();
 }
