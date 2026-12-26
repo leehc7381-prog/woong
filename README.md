@@ -17,6 +17,12 @@
 - `node scripts/test-apps-script.mjs`: 자동 동기화 스크립트를 흉내 낸 구글과 에뮬레이터로 (에뮬레이터가 있을 때만)
 - `node scripts/test-rules.mjs`: Firestore 에뮬레이터에서 보안 규칙. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8099` 를 주면 `test-app.mjs` 도 "두 폰" 시험까지 해요. 에뮬레이터 띄우는 법은 `.github/workflows/test.yml` 에 있어요. 진짜 가족 자료에는 닿지 않아요.
 
+## 탭
+- 위쪽 탭: 홈 · 일정 · 가계부 · 기록 · 꿀팁 (`TAB_ORDER`, 옆으로 밀어도 이 순서).
+- 기록(`#grow`)은 네 칸: 투약(`#health/med`) · 병원(`#health/hosp`) · 접종·검진(`#health/vax`) · 육아 일기(`#health/diary`). 옛 주소 `#health`, `#health/chk`, `#grow/vax` 도 열려요.
+- 수유·소변·대변·체온·유축·잠은 누르는 버튼이 없고 비서에게 말로 적어요. 적은 것은 홈의 '오늘 기록'을 누르면 열리는 하루 기록(`#health/day`)에서 보고 고쳐요. 저장 방식(`care`)은 그대로예요.
+- 열 안내(최근 24시간 체온)는 투약·병원 칸 위에 나와요.
+
 ## 데이터
 - `families/{가족코드}`: `{ createdAt, geminiKey?, autoFeed?, birthDate?, growth, care, events, vax }` (보안 규칙이 이 필드만 허용해요)
   - `events.trash.{일정id}`: 지운 일정 (30일 뒤 앱이 지워요. `x` 지운 때, `by` g=구글에서·a=앱에서), `events.gcal.hold`: 구글에서 한꺼번에 5개 넘게 사라져서 물어보는 중인 일정, `events.bk`: 마지막 백업 날짜
