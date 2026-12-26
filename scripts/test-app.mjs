@@ -1099,6 +1099,15 @@ await t("명세 테마: 색이 정해져 있고, 홈이 바뀌고, 고른 색과
   await p.click("#setBtn"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [null, "dark", null]);
   await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".flatup") && document.querySelector("#today .evs")); assert.deepEqual(a.errors || [], []); await a.close();
 });
+await t("화이트 포토: 맨 위 칸 하나에서 비서·설정·꿀팁 찾기를 다 쓰고, 아래에는 탭만 있어요", async () => {
+  const a = await open("2026-12-22T14:30", { ls: { "yw.skin": "photo" } }), p = a.page, y = async q => (await p.locator(q).boundingBox()).y;
+  assert.ok(await y("#botForm") < 40); assert.ok(await y("#tabHome") > await p.evaluate(() => innerHeight) - 80);
+  assert.equal(await p.locator("#findBtn").isVisible(), true); assert.equal(await p.locator("#botBtn").isVisible(), false);
+  await p.fill("#botIn", "오늘 할 일 추가 분유 사기"); assert.equal(await p.locator("#findBtn").isVisible(), false); await p.click("#botBtn");
+  await p.waitForSelector("#botMsgs .am"); assert.ok(await y("#botMsgs") > await y("#botForm")); assert.match(await p.innerText("#todoListT"), /분유 사기/);
+  await p.mouse.click(3, 600); await p.click("#setBtn"); await p.waitForSelector("#setView h4"); await p.focus("#keyIn"); assert.equal(await p.locator("#botForm").isVisible(), true);
+  await p.click("#findBtn"); assert.equal(await p.evaluate(() => document.activeElement.id), "q"); assert.deepEqual(a.errors || [], []); await a.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
