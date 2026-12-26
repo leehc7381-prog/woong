@@ -642,6 +642,20 @@ await t("11. '홈에 있음 · 빼기'는 거기서 넣은 할 일만, 되돌리
   const n2 = await td(); assert.equal(n2.tbbb.x, "부모급여는 내가 할게"); assert.equal(n2.tbbb.d, "2027-02-12"); assert.equal(n2.tccc.d, "2027-02-17"); assert.equal(n2.tccc.m, "메모"); await a.close();
 });
 
+await t("일정을 저장해도 구글 로그인 창이 저절로 뜨지 않아요 (위 줄 버튼으로 한 번에)", async () => {
+  const cal = newCal(), a = await open("2026-12-23T10:00", { cal, ls: { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }) } }), p = a.page;
+  await p.evaluate(() => { window.__gReq = 0; const f = google.accounts.oauth2.initTokenClient; google.accounts.oauth2.initTokenClient = o => { const c = f(o); return { requestAccessToken: x => { window.__gReq++; c.requestAccessToken(x); } }; }; });
+  const n = () => p.evaluate(() => window.__gReq);
+  await a.say("내일 3시 소아과 일정 박아줘"); await a.say("1월 8일 산부인과 캘박");
+  await p.clock.runFor(1000);
+  assert.equal(await n(), 0, "저장할 때 로그인 창이 떴어요");
+  assert.equal(cal.live().length, 0); assert.match(await p.innerText("#gcalBar"), /아직 안 들어간 일정 2개/);
+  await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden);
+  assert.equal(await n(), 1); assert.equal(cal.live().length, 2);
+  await a.say("1월 9일 보건소 캘박"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden);
+  assert.equal(await n(), 1, "로그인이 살아 있으면 창 없이 들어가요"); assert.equal(cal.live().length, 3);
+  await a.close();
+});
 await t("캘박: 일정 넣기 말은 제미나이 없이 바로 넣어요", async () => {
   const a = await open("2026-12-23T10:00", { gemini: () => ({ reply: "제미나이 답", actions: [] }) });
   const evs = () => a.page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("yw.events") || "{}").events || {}).filter(e => e?.title).map(e => [e.d + (e.d2 ? "~" + e.d2 : ""), e.t, e.title, e.who].join("|")));
@@ -715,7 +729,11 @@ if (EMU) {
     for (const x of [a, b]) { await x.page.waitForSelector("#trashBar:not([hidden])"); assert.match(await x.page.innerText("#trashBar"), /구글에서 지운 일정 1개/); }
     await b.page.click("#trashBar button:has-text('되돌리기')"); await b.page.click(".trashbox button:has-text('되돌리기')");
     const mine = async () => Object.entries((await famGet("t-cal")).events).filter(([, e]) => e?.title);
-    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].g && !l[0][1].gs; }, "되돌리기");
+    // 되돌리기도 구글 창을 저절로 열지 않아요: 앱에 먼저 살아나고, 위 줄 '구글에 넣기'로 구글에도.
+    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].gs === 1; }, "되돌리기 (앱)");
+    if (await b.page.isVisible("#sheet .x")) await b.page.click("#sheet .x");
+    await b.page.waitForSelector("#gcalBar:not([hidden])"); await b.page.click("#gcalBar button");
+    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].g && !l[0][1].gs; }, "되돌리기 (구글)");
     assert.equal((await mine())[0][1].m, "수첩"); assert.equal(cal.live().length, 1); assert.equal(Object.keys((await famGet("t-cal")).events.trash || {}).length, 0);
     await a.page.click("#gcalPull button"); await a.page.clock.runFor(1500); assert.equal((await mine()).length, 1); await a.close(); await b.close();
   });
