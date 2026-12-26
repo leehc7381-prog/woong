@@ -87,6 +87,14 @@ const t = async (name, fn) => {
 };
 const OLD = "2026-08-01";   // 생후 3개월은 넘고 6개월은 안 된 생일
 
+await t("붙여 둔 꿀팁이 꿀팁 탭 맨 위에 보이고, 누르면 주제별로 열려요", async () => {
+  const a = await open("2026-12-26T14:30"), p = a.page; await p.evaluate(() => { location.hash = "#tips"; });
+  await p.waitForSelector("#pins .pin"); assert.match(await p.innerText("#pins"), /퇴원 안내문/);
+  assert.equal(await p.evaluate(() => document.querySelector("#tipsView").firstElementChild.id), "pins"); assert.doesNotMatch(await p.innerText("#list"), /퇴원 안내문/);
+  await p.fill("#q", "쇄골"); await p.waitForSelector("#list .tcard:has-text('퇴원 안내문')"); assert.equal(await p.isVisible("#pins"), false); await p.fill("#q", "");
+  await p.click("#pins .pin"); await p.waitForSelector("#sheet .blk.warn:has-text('38도 이상')"); assert.match(await p.innerText("#sheet"), /냉장한 모유는 48시간/); await a.close();
+  const b = await open("2027-06-26T14:30"); await b.page.evaluate(() => { location.hash = "#tips"; }); await b.page.waitForSelector("#list .tcard"); assert.equal(await b.page.isVisible("#pins"), false); await b.close();
+});
 await t("1. 오전/오후가 없는 시각은 지금보다 앞선 가장 가까운 시각", async () => {
   for (const [now, text, d, tm] of [
     ["2026-12-22T16:00", "3시에 분유 80 먹였어", "20261222", "15:00"],
