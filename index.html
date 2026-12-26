@@ -742,6 +742,13 @@ button { cursor: pointer; }
 .detail h3 { font-size: 1.3rem; line-height: 1.4; margin: 0; text-wrap: balance; }
 .summary { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; font-size: .98rem; }
 .blk { display: grid; gap: 6px; }
+.pins { display: grid; gap: 10px; margin-bottom: 14px; }
+.pins[hidden] { display: none; }
+.pin { display: grid; gap: 8px; width: 100%; text-align: left; border: 0; border-left: 4px solid var(--cc); background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; font: inherit; cursor: pointer; }
+.pin .ph { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.pin .ph b { font-size: 1.02rem; }
+.pin .ph span { flex: none; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.pin ul { margin: 0; padding-left: 1.1em; display: grid; gap: 3px; font-size: .9rem; line-height: 1.45; }
 .blk h4 { margin: 0; font-size: .78rem; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
 .blk ul, .blk ol { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .blk.warn ul { list-style: none; padding: 10px 12px; background: var(--yolk-soft); border-radius: 12px; }
@@ -1400,6 +1407,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="moneyView" class="view" hidden></div>
 
   <div id="tipsView" class="view" hidden>
+    <div class="pins" id="pins" hidden></div>
     <section class="cats" id="cats" aria-label="카테고리"></section>
     <section class="sec">
       <div class="sec-h"><h2 id="listTitle">지금 지한이에게 필요한 꿀팁</h2><small id="listSub"></small></div>
@@ -1715,6 +1723,15 @@ function tipCard(t, showCat) {
       t.summary ? el("p", { text: t.summary }) : (t.when ? el("p", { text: t.when }) : null)));
 }
 
+// 맨 위에 붙여 둔 꿀팁 (tips-feed.json 의 pin: true). 지금 아기 시기에 맞을 때만 보이고, 검색 중에는 숨겨요.
+const pinnedTips = () => query.trim() ? [] : tips.filter(t => t.pin && stagesOf(t).includes(currentStage()));
+function renderPins() {
+  const ps = pinnedTips(), box = $("#pins");
+  box.replaceChildren(...ps.map(t => el("button", { type: "button", class: "pin", style: `--cc: ${catColor(t.category)}`, onclick: () => openDetail(t.id) },
+    el("span", { class: "ph" }, el("b", { text: "📌 " + t.title }), el("span", { text: "전체 보기 ›" })),
+    (t.points || []).length ? el("ul", {}, t.points.map(x => el("li", { text: x }))) : null)));
+  box.hidden = !ps.length;
+}
 const sortTips = list => list.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
 
 function renderCats() {
@@ -1747,6 +1764,7 @@ function groupBox(title, color, items, showCat) {
 
 // Home: category tiles (with favorites) on top, then tips grouped by category for the chosen life stage.
 function renderList() {
+  renderPins();
   const cur = currentStage(); if (!selStage) selStage = cur;
   const q = query.trim().toLowerCase(), fav = selCat === "fav", c = !fav && selCat && catById[selCat];
   const useStage = !q && !fav && selStage !== "all";
@@ -1761,13 +1779,15 @@ function renderList() {
   const showSup = q ? SUP_RE.test(q) : c ? c.id === "docs" && !selSub : !fav && ["prenatal", "newborn", "all"].includes(selStage);
   if (showSup) box.append(supEntry());
   if (!loaded) { $("#listSub").textContent = ""; box.append(emptyBox("꿀팁을 불러오는 중이에요", "잠시만 기다려 주세요.")); return; }
+  const pinned = !q && !fav && !c ? pinnedTips() : [];   // 위에 이미 보이는 건 아래 목록에서 빼요
   const items = sortTips(tips.filter(t => {
+    if (pinned.includes(t)) return false;
     if (fav && !t.starred) return false;
     if (c && t.category !== c.id) return false;
     if (c && selSub && t.subcategory !== selSub) return false;
     if (useStage && !stagesOf(t).includes(selStage)) return false;
     if (!q) return true;
-    return [t.title, t.summary, t.subcategory, (catById[t.category] || {}).name, ...(t.points || []), ...(t.tags || [])].join(" ").toLowerCase().includes(q);
+    return [t.title, t.summary, t.subcategory, (catById[t.category] || {}).name, ...(t.points || []), ...(t.sections || []).flatMap(x => [x.h, ...x.items]), ...(t.tags || [])].join(" ").toLowerCase().includes(q);
   }));
   $("#listSub").textContent = !q && !fav && !c && selStage === cur ? (cur === "prenatal" ? `출산까지 ${Math.max(0, dd)}일` : `생후 ${1 - dd}일`) : `${items.length}개`;
   if (!items.length) {
@@ -2240,10 +2260,11 @@ function openDetail(id) {
     el("div", { class: "card", style: "box-shadow:none;padding:0;background:none" },
       el("div", { class: "meta" }, el("span", { class: "cl" }, el("span", { class: "dot" }), `${c.name} · ${t.subcategory || "기타"}`),
         t.when ? el("span", { class: "badge when", text: t.when }) : null, t.example ? el("span", { class: "badge ex", text: "예시" }) : null,
-        t.auto ? el("span", { class: "badge auto", text: "자동 수집" }) : null)),
+        t.auto ? el("span", { class: "badge auto", text: t.pin ? "📌 맨 위 고정" : "자동 수집" }) : null)),
     el("h3", { text: t.title }),
     t.summary ? el("div", { class: "summary", text: t.summary }) : null,
     list("핵심 포인트", t.points),
+    (t.sections || []).map(x => list(x.h, x.items, false, x.warn ? "warn" : "")),
     list("이렇게 해요", t.steps, true),
     (t.checklist || []).length ? el("div", { class: "blk" }, el("h4", { text: "할 일" }), checks) : null,
     list("주의할 점", t.cautions, false, "warn"),
@@ -2252,7 +2273,7 @@ function openDetail(id) {
       el("ul", { class: "srcs" }, t.sources.map(x => el("li", {},
         safeUrl(x.url) ? el("a", { href: safeUrl(x.url), target: "_blank", rel: "noopener noreferrer", text: x.name }) : el("span", { text: x.name }),
         x.date ? el("small", { text: ` · ${x.date}` }) : null))),
-      el("p", { class: "note", text: t.auto
+      el("p", { class: "note", text: t.pin ? "가족이 받은 종이 안내문을 옮겨 적었어요. 아기 상태가 걱정되면 소아과에 물어보세요." : t.auto
         ? `${t.checkedAt ? t.checkedAt + "에 " : ""}Claude가 공식 자료를 보고 모았어요. 금액·기한은 바뀔 수 있으니 신청 전 출처에서 한 번 더 확인해 주세요.`
         : `${t.checkedAt ? t.checkedAt + "에 " : ""}제미나이가 구글 검색으로 찾은 출처예요.${t.question ? ` (질문: ${t.question})` : ""} 금액·기한은 바뀔 수 있으니 신청 전 출처에서 한 번 더 확인해 주세요.` })) : null,
     !t.auto && !(t.sources || []).length && href ? el("div", { class: "blk src" }, el("h4", { text: "원본" }), el("a", { href, target: "_blank", rel: "noopener noreferrer", text: `${t.source || sourceOf(href)}에서 다시 보기` })) : null,
@@ -2271,7 +2292,7 @@ function openDetail(id) {
 
 // ---------- Tip chat: follow-up questions about one tip (saved on the tip, so both parents see it) ----------
 function tipChatPrompt(t, q, noSearch) {
-  const tip = { 제목: t.title, 카테고리: (catById[t.category] || {}).name, 요약: t.summary, 핵심: t.points, 방법: t.steps, 주의: t.cautions, 시기: t.when,
+  const tip = { 제목: t.title, 카테고리: (catById[t.category] || {}).name, 요약: t.summary, 핵심: t.points, 자세히: t.sections, 방법: t.steps, 주의: t.cautions, 시기: t.when,
     출처: (t.sources || []).map(x => `${x.name} ${x.url || ""}`.trim()) };
   const prev = (t.chat || []).slice(-4).map(m => `부모: ${m.q}\n도우미: ${m.a}`).join("\n\n");
   return `너는 한국에 사는 초보 부모를 돕는 육아 도우미야. ${familyContext(true)}
@@ -3158,7 +3179,8 @@ async function syncFeed() {
     for (const f of Array.isArray(feed.tips) ? feed.tips : []) {
       if (!f || !/^[a-z0-9-]{3,60}$/.test(f.id || "")) continue;
       const id = "auto-" + f.id, cur = known[id], rev = Number(f.rev) || 1;
-      if (cur && (cur.hidden || (Number(cur.rev) || 0) >= rev)) continue;
+      const same = !!cur?.pin === !!f.pin;   // 옛 화면이 pin 없이 먼저 저장했으면 한 번 더 넣어요
+      if (cur && (cur.hidden || ((Number(cur.rev) || 0) >= rev && same))) continue;
       const srcs = (Array.isArray(f.sources) ? f.sources : []).map(x => ({ name: str(x?.name, 60), url: safeUrl(x?.url) || "", date: str(x?.date, 20) })).filter(x => x.name).slice(0, 5);
       const cat = BASE_CATS.some(b => b.id === (OLD_CAT[f.category] || f.category)) ? (OLD_CAT[f.category] || f.category) : (guessCat(f.title) || "docs");
       const doneOf = Object.fromEntries((cur?.checklist || []).map(c => [c.text, !!c.done]));
@@ -3168,7 +3190,8 @@ async function syncFeed() {
         checklist: arr(f.checklist).map(text => ({ text, done: !!doneOf[text] })),
         sources: srcs, url: srcs[0]?.url || "", source: srcs[0]?.name || "자동 수집",
         checkedAt: str(f.checkedAt || feed.updatedAt, 20), rev, auto: true, ai: false, original: "",
-        stages: arr(f.stages).filter(x => STAGE_IDS.includes(x)),
+        stages: arr(f.stages).filter(x => STAGE_IDS.includes(x)), pin: !!f.pin,
+        sections: (Array.isArray(f.sections) ? f.sections : []).map(x => ({ h: str(x?.h, 60), items: arr(x?.items), warn: !!x?.warn })).filter(x => x.h && x.items.length),
       };
       if (cur) await tipsCol.doc(id).update(data);   // keep the family's star and category
       else await tipsCol.doc(id).set({ ...data, category: cat, subcategory: str(f.subcategory, 30) || "기타", starred: false,
