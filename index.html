@@ -1111,7 +1111,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .lfold { border-top: 1px solid var(--line); min-width: 0; } .lfold:first-child { border-top: 0; } .lfold > summary, .lgo { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; gap: 8px; align-items: center; width: 100%; min-height: 48px; padding: 4px 2px; cursor: pointer; list-style: none; font: inherit; font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--ink); text-align: left; } .lfold > summary::-webkit-details-marker { display: none; } .lfold > summary::after { content: "▾"; color: var(--muted); font-size: .8rem; } .lfold[open] > summary::after { content: "▴"; } .lfold summary small { margin-left: 6px; color: var(--muted); font-size: max(var(--fmin), .76rem); }
 .mringbox { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0; } .mkey { display: grid; flex: none; } .mkey .mdot { padding: 6px 0; font-size: .8rem; white-space: nowrap; color: var(--muted); cursor: pointer; } .mkey .mdot::before { width: 9px; height: 9px; margin-right: 5px; } .mkey .over { --mc: var(--danger); cursor: default; }
 .mring { position: relative; flex: 0 1 208px; min-width: 0; aspect-ratio: 1; } .mring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); } .mring circle { fill: none; stroke-width: 20; } .mring .bg { stroke: var(--surface-2); } .mring .seg-a { stroke: var(--mc); cursor: pointer; transition: opacity .15s; } .mring .seg-a.dim { opacity: .3; } .mring .left, .mkey .left { --mc: color-mix(in srgb, var(--muted) 38%, var(--surface)); } .mring .over { stroke: var(--danger); stroke-width: 4; } .mring div { position: absolute; inset: 34px; display: grid; place-content: center; text-align: center; gap: 2px; pointer-events: none; } .mring span, .mring small { color: var(--muted); font-size: .84rem; } .mring b { font-size: 1.2rem; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; } .mring .bad { color: var(--danger); } .mdot::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--mc); }
-.lcl { margin-left: 30px; } .lcl summary { min-height: 40px; display: flex; align-items: center; color: var(--muted); font-size: .84rem; cursor: pointer; } .lgo .lbk { color: var(--muted); font-weight: 400; font-size: .84rem; } .lwal > .btn { width: 100%; margin-top: 12px; } .lwal .lwal { margin-left: 12px; } .lwal .lwal:first-of-type { border-top: 1px solid var(--line); } #ledPot { margin-top: 4px; padding-top: 16px; border-top: 2px solid var(--line); } #ledPot h3 { margin: 0 0 4px; text-align: left; } .lwal .lwal summary small { display: block; margin: 0; } #savBox summary small { display: block; margin: 0; } .pcbtn { min-height: 56px; border-width: 2px; font-weight: 700; } #mForm .pcbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); } .payrow { display: grid; grid-template-columns: minmax(0, 1fr) 88px 104px; gap: 6px; margin-bottom: 6px; } #mForm .payrow > * { min-width: 0; padding-inline: 10px; } #mForm .payrow input:last-child { text-align: right; font-variant-numeric: tabular-nums; } .lrow .lask { color: var(--danger); } .lpart { grid-column: 1 / -1; } #lmPart .mwin input { flex: 1; min-width: 0; } .lpart > summary { grid-template-columns: minmax(0, 1fr) 12px; } .lfoot { display: grid; gap: 8px; } .lsav small { margin-left: 6px; color: var(--muted); } .lwal > .linkbtn { margin: 10px 0; } .recform .pick > .lck { display: flex; flex-direction: row; color: var(--ink); } .recform .pick > .lck input { width: 20px; height: 20px; padding: 0; } .lwh { display: flex; justify-content: space-between; margin: 12px 2px 0; color: var(--muted); font-size: .84rem; } .lwal .ldest { margin: 12px 0; } .ltop { flex-wrap: nowrap; } .ltop h3 { flex: 1; min-width: 0; } .ltop .lcnt { display: inline-block; margin-left: 2px; } .ltop .lall { flex: none; white-space: nowrap; } .lsub { border: 0 !important; padding-left: 0; } .lsub > summary { padding-inline: 2px; } .lsub > .lrow { padding-left: 14px; } .lcnt { margin-left: 6px; color: var(--muted); font-size: max(var(--fmin), .76rem); font-weight: 400; } .lall { min-height: 40px; } .lback { justify-self: start; min-height: 40px; margin: -4px 0; } .lgo { background: none; border: 0; border-top: 1px solid var(--line); } .lgosub { border-top: 0; min-height: 40px; margin-top: -8px; padding-left: 20px; font-size: .84rem; color: var(--muted); } .lgosub b { font-weight: 400; } .lyear.on { max-height: 207px; overflow-y: auto; } .lyear > [hidden] { display: none; } .lgo i { font-style: normal; color: var(--muted); } .ltot { cursor: default; font-weight: 700; } .ltot b { font-size: 1.1rem; } .lhand > summary { grid-template-columns: minmax(0, 1fr) 12px; } .lhand > .gcard { box-shadow: none; border: 0; padding: 10px 0; background: none; }
+.lcl { margin-left: 30px; } .lcl summary { min-height: 40px; display: flex; align-items: center; color: var(--muted); font-size: .84rem; cursor: pointer; } .lgo .lbk { color: var(--muted); font-weight: 400; font-size: .84rem; } .lwal > .btn { width: 100%; margin-top: 12px; } .lwal .lwal { margin-left: 12px; } .lwal .lwal:first-of-type { border-top: 1px solid var(--line); } #ledPot { margin-top: 4px; padding-top: 16px; border-top: 2px solid var(--line); } #ledPot h3 { margin: 0 0 4px; text-align: left; } .lwal .lwal summary small { display: block; margin: 0; } #savBox summary small { display: block; margin: 0; } .lsort { flex: none; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; } .lallrow { display: flex; justify-content: flex-end; margin: -6px 0; } #ledAsk { display: grid; gap: 12px; } #ledAsk .btn { width: 100%; min-height: 60px; } .payrow { display: grid; grid-template-columns: minmax(0, 1fr) 88px 104px; gap: 6px; margin-bottom: 6px; } #mForm .payrow > * { min-width: 0; padding-inline: 10px; } #mForm .payrow input:last-child { text-align: right; font-variant-numeric: tabular-nums; } .lrow .lask { color: var(--danger); } .lpart { grid-column: 1 / -1; } #lmPart .mwin input { flex: 1; min-width: 0; } .lpart > summary { grid-template-columns: minmax(0, 1fr) 12px; } .lfoot { display: grid; gap: 8px; } .lsav small { margin-left: 6px; color: var(--muted); } .lwal > .linkbtn { margin: 10px 0; } .recform .pick > .lck { display: flex; flex-direction: row; color: var(--ink); } .recform .pick > .lck input { width: 20px; height: 20px; padding: 0; } .lwh { display: flex; justify-content: space-between; margin: 12px 2px 0; color: var(--muted); font-size: .84rem; } .lwal .ldest { margin: 12px 0; } .ltop { flex-wrap: nowrap; } .ltop h3 { flex: 1; min-width: 0; } .ltop .lcnt { display: inline-block; margin-left: 2px; } .ltop .lall { flex: none; white-space: nowrap; } .lsub { border: 0 !important; padding-left: 0; } .lsub > summary { padding-inline: 2px; } .lsub > .lrow { padding-left: 14px; } .lcnt { margin-left: 6px; color: var(--muted); font-size: max(var(--fmin), .76rem); font-weight: 400; } .lall { min-height: 40px; } .lback { justify-self: start; min-height: 40px; margin: -4px 0; } .lgo { background: none; border: 0; border-top: 1px solid var(--line); } .lgosub { border-top: 0; min-height: 40px; margin-top: -8px; padding-left: 20px; font-size: .84rem; color: var(--muted); } .lgosub b { font-weight: 400; } .lyear.on { max-height: 207px; overflow-y: auto; } .lyear > [hidden] { display: none; } .lgo i { font-style: normal; color: var(--muted); } .ltot { cursor: default; font-weight: 700; } .ltot b { font-size: 1.1rem; } .lhand > summary { grid-template-columns: minmax(0, 1fr) 12px; } .lhand > .gcard { box-shadow: none; border: 0; padding: 10px 0; background: none; }
 .lrow { display: flex; gap: 10px; align-items: center; min-height: 52px; font-size: .88rem; font-variant-numeric: tabular-nums; } .lrow b { white-space: nowrap; } .lwait b { min-width: 60px; text-align: right; } .lwait .lnm { color: var(--muted); } .lnm { flex: 1; min-width: 0; overflow-wrap: anywhere; border: 0; background: none; padding: 6px 2px; font: inherit; color: var(--ink); text-align: left; } .lnm small { display: block; color: var(--muted); font-size: max(var(--fmin), .74rem); }
 .lpick { flex-wrap: wrap; gap: 2px 10px; padding: 4px 0 8px; } .lpick .lnm { flex: 1 1 60%; } .lchips { flex: 1 1 100%; display: flex; gap: 6px; } .lchips .lchip { min-height: 38px; } .lchip { flex: none; min-height: 40px; min-width: 60px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: .8rem; } .lchip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 .lbar { display: block; height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; } .lbar i { display: block; height: 100%; border-radius: 5px; }
@@ -1925,6 +1925,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet
 // button uses that step up and closes the popup instead of leaving the page. Opening and closing code doesn't need to know:
 // the popups are watched, and backSync() makes the number of extra steps match the number of open popups.
 const POPUPS = [   // top first
+  [() => !$("#sheet").hidden && !!$("#sheet .ladback"), () => $("#sheet .ladback").click()],   // 직접 넣기의 양식 → 처음 버튼들
   [() => !$("#sheet").hidden, () => closeSheet()],
   [() => !$("#calSheet").hidden, () => closeCalDay()],
   [() => !$("#botMenu").hidden, () => $("#botPlus").click()],
@@ -3660,7 +3661,7 @@ function moneyBars(list) {
     el("span", { class: "mba" }, wonFmt(a), el("small", { text: `${Math.round(a / tot * 100)}%` })))));
 }
 // 가계부 탭 = 요약 / 생활비 / 이벤트비 / 고정비 (뱅크샐러드 방식을 켜면 우리 집 / 지한이). 마지막에 본 쪽을 휴대폰마다 기억해요.
-function moneyGo(k, focus) { houseTab = k; lsSet("yw.moneyTab", k); monPickK = null; renderMoney(); if (focus) $('#moneySeg [aria-pressed="true"]')?.focus({ preventScroll: true }); }
+function moneyGo(k, focus, peek = "") { houseTab = k; ledPeek = peek; lsSet("yw.moneyTab", k); monPickK = null; renderMoney(); if (focus) $('#moneySeg [aria-pressed="true"]')?.focus({ preventScroll: true }); }
 function renderMoney() {
   const box = $("#moneyView"); if (!box) return;
   const full = houseFull(), tab = full && houseTab !== "baby" || houseTab === "in" && !hasLed() ? "house" : houseTab;
@@ -3740,16 +3741,15 @@ function moneySheet(id) {
   const inst = !old && hasLed() ? instCheck(aIn, dIn) : null;
   const past = [...new Map(moneyAll().map(e => [e.t, e])).values()].slice(0, 6);
   const kids = [
-    !old && hasLed() ? hBtn("btn ghost pcbtn", "💳 개인 카드로 썼어요", () => ledSheet(null, "baby", 1, { a: numOf(aIn) || "", t: tIn.value, d: dIn.value, m: mIn.value, pc: 1 })) : null, sign,
-    el("div", { class: "hfh" }, el("label", { class: "hdate" }, dTx, dIn)),
-    el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, aIn, el("span", { text: "원" })), aHint),
-    el("div", { class: "chips mbump" }, [[1e3, "+1천"], [1e4, "+1만"], [5e4, "+5만"], [1e5, "+10만"]].map(([n, l]) => el("button", { type: "button", text: l, onclick: () => bump(n) }))),
+    sign,
     el("div", { style: "grid-column: 1 / -1" }, tIn),
     !old && past.length ? el("div", { class: "pick", role: "group", "aria-label": "전에 산 것" }, "전에 산 것",
       el("div", { class: "chips" }, past.map(e => el("button", { type: "button", text: e.t, onclick: () => { tIn.value = e.t; cat = e.c; catPicked = true; drawChips(); aIn.focus(); } })))) : null,
-    el("div", { class: "pick", role: "group", "aria-label": "분류" }, "분류", chips),
-    el("div", { style: "grid-column: 1 / -1" }, mIn),
-    inst?.node, sBtn,
+    el("div", { class: "pick", role: "group", "aria-label": "분류" }, "분류", chips), inst?.node,
+    el("div", { class: "hfh" }, el("label", { class: "hdate" }, dTx, dIn)),
+    el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, aIn, el("span", { text: "원" })), aHint),
+    el("div", { class: "chips mbump" }, [[1e3, "+1천"], [1e4, "+1만"], [5e4, "+5만"], [1e5, "+10만"]].map(([n, l]) => el("button", { type: "button", text: l, onclick: () => bump(n) }))),
+    el("div", { style: "grid-column: 1 / -1" }, mIn), sBtn,
   ];
   const delBox = el("div", { class: "mdel" });
   const drawDel = () => delBox.replaceChildren(...(delAsk
@@ -3768,7 +3768,7 @@ function moneySheet(id) {
     setTimeout(() => { moneyFlash = ""; if (curView() === "money") renderMoney(); }, 4000);
   };
   openSheet(old ? (back ? "돌려받은 돈 고치기" : "쓴 돈 고치기") : back ? "돌려받은 돈 적기" : "쓴 돈 적기", f);
-  if (!old) setTimeout(() => aIn.focus(), 50);
+  if (!old) setTimeout(() => tIn.focus(), 50);
 }
 
 // ---------- 우리 집 (공동통장·공동카드 고정지출 · 생활비) ----------
@@ -4111,12 +4111,12 @@ const regLike = (it, a, t, n) => { const x = ledSame(it.t), y = ledSame(t); retu
 // 개인 카드로 산 것: 산 돈이 아니라 가족 통장에서 카드 주인에게 보낸 돈만 세요. 회차(달)마다 은행 내역의 이체 하나와 이어서, 새 줄을 만들지 않으니 두 번 세지 않아요
 // 저절로 잇는 것: 이름이나 메모에 산 것의 이름이 있고 금액이 30% 안, 또는 카드 주인에게 보낸 이체이고 금액이 5% 안(이자), 그런 것이 딱 하나일 때. 나머지는 ask 로 물어봐요
 const pcSlots = [];   // { it, m 달, k 몇 번째, d 보낼 날, a 금액, row 이은 이체, ask 물어볼 이체들 }. ledAll 이 채워요
-const pcCard = it => `${whoNm(it.pw)} ${it.b ? `${it.b}카드` : "개인 카드"}`, pcNth = z => z.it.n > 1 ? `${z.k}/${z.it.n}번째` : "";
+const pcCard = it => `${whoNm(it.pw)} ${it.b ? `${it.b}카드` : "개인통장"}`, pcNth = z => z.it.n > 1 ? `${z.k}/${z.it.n}번째` : "";
 const pcBank = x => !x.hand && x.a > 0 && !x.pc && !x.inst && ["live", "baby", "fix"].includes(x.c) && !/카드/.test(x.p);
 function pcLink(all, items, day) {
   pcSlots.length = 0; const now = ymOf(new Date());
   for (const it of items) { instTab[it.id] = it.ic || "live"; for (let k = 1, m = it.f; k <= it.n && m <= now; k++, m = ymAdd(m, 1)) if (fixDue(it, m)) pcSlots.push({ it, m, k, d: `${m}-${String(Math.min(it.d, ymDays(m))).padStart(2, "0")}`, a: fixAmt(it, m).a, ask: [] }); }
-  const join = (z, x) => { z.row = x; x.pc = z; x.c = instTab[z.it.id]; x.s = z.it.n > 1 ? "할부" : "개인 카드"; x.nt = z.it.t; }, open = () => pcSlots.filter(z => !z.row);
+  const join = (z, x) => { z.row = x; x.pc = z; x.c = instTab[z.it.id]; x.s = z.it.n > 1 ? "할부" : "개인통장"; x.nt = z.it.t; }, open = () => pcSlots.filter(z => !z.row);
   for (const z of open()) { const x = all.find(x => x.id === z.it.lk?.[mKey(z.m)]); if (x && pcBank(x)) join(z, x); }
   // 3 이름이 맞음, 2 카드 주인에게 보낸 비슷한 금액, 1 물어볼 것. late 는 다음 달 10일까지 늦게 보낸 것
   const fit = (z, x, late) => {
@@ -4128,7 +4128,7 @@ function pcLink(all, items, day) {
   for (const z of open()) z.ask = all.filter(x => fit(z, x, false) || (z.it.n > 1 && fit(z, x, true))).sort((x, y) => Math.abs(x.a - z.a) - Math.abs(y.a - z.a)).slice(0, 4);
 }
 // 아직 안 보낸 것. 이번 달을 보면 앞서 밀린 것까지, 지난달을 보면 그달 것만
-const pcWait = (tab, ym) => pcSlots.filter(z => !z.row && instTab[z.it.id] === tab && (z.m === ym || (ym === ymOf(new Date()) && z.m < ym))).map(z => ({ id: `q${z.it.id}${z.m}`, d: z.d, ym: z.m, t: z.it.t, s: z.it.n > 1 ? "할부" : "개인 카드", a: 0, wait: {}, pc: z }));
+const pcWait = (tab, ym) => pcSlots.filter(z => !z.row && instTab[z.it.id] === tab && (z.m === ym || (ym === ymOf(new Date()) && z.m < ym))).map(z => ({ id: `q${z.it.id}${z.m}`, d: z.d, ym: z.m, t: z.it.t, s: z.it.n > 1 ? "할부" : "개인통장", a: 0, wait: {}, pc: z }));
 // 모든 내역 한 줄로. 직접 넣은 것이 파일에도 있으면(같은 금액, 사흘 안) 파일 것 하나만 세고, 묶음은 직접 고른 쪽을 따라요
 function ledAll() {
   const mv = growth.lmv || {}, ru = growth.lru || {}, day = d => Date.parse(d + "T00:00:00Z") / 864e5;
@@ -4138,7 +4138,8 @@ function ledAll() {
   const kind = new Map(); for (const x of file) kind.set(`${x.c}|${ledSame(x.t)}`, x.s); for (const e of hand) if (e.id[0] === "a") e.s = kind.get(`${e.c}|${ledSame(e.t)}`) || e.s;
   const by = new Map(); const way = x => `${x.c === "in" || x.c === "pot" ? x.c : ""}|${x.a}`; for (const x of file) { const k = way(x); if (by.has(k)) by.get(k).push(x); else by.set(k, [x]); }
   const left = hand.filter(e => {
-    if (e.c === "out" || e.g || growth.lkp?.[e.id]) return true;   // e.g = 월급에서 빼고 보낸 짝. 하나만 빠지면 남은 돈이 어긋나서 짝은 늘 같이 세요
+    // 나중에 out 으로 옮긴 것은 잇지 않아요. 처음부터 out 인 것(공동통장을 개인적으로 썼어요)은 은행 내역과 이어서 그 내역도 빼요
+    if ((e.c === "out" && growth.lad?.[e.id]?.c !== "out") || e.g || growth.lkp?.[e.id]) return true;   // e.g = 월급에서 빼고 보낸 짝. 하나만 빠지면 남은 돈이 어긋나서 짝은 늘 같이 세요
     const hit = (by.get(way(e)) || []).filter(x => !x.same && Math.abs(day(x.d) - day(e.d)) <= 3).sort((a, b) => Math.abs(day(a.d) - day(e.d)) - Math.abs(day(b.d) - day(e.d)))[0];
     if (!hit) return true;
     hit.same = { id: e.id, t: e.t }; if (!hit.picked && e.c !== "in") { if (hit.c !== e.c) hit.s = e.s; hit.c = e.c; } return false;
@@ -4185,6 +4186,11 @@ function ledWaiting(all, ym, last) {
   return out;
 }
 const ledSum = l => sumBy(l, x => x.a), ledOpen = new Set(), ledShut = new Set(), ledFlat = new Set();
+// 생활비·이벤트비 목록의 차례. 휴대폰마다 기억해요. 최신순·금액순은 묶음 없이 한 줄씩, 카테고리순은 묶음으로 접어서. ledPeek = 요약에서 묶음을 바로 열 때 잠깐만 카테고리순
+const LED_SORT = { new: "최신순", high: "금액 높은순", low: "금액 낮은순", cat: "카테고리순" }, ledSortOf = () => { const v = lsGet("yw.ledSort"); return ledPeek || (Object.hasOwn(LED_SORT, v || "") ? v : "new"); };
+let ledPeek = "";
+// 금액이 아직 없는 것('-')은 금액순에서 맨 아래. 최신순에서는 확인할 것만 맨 위로
+const ledSorted = (l, by) => { const none = x => !!x.wait || !!x.full, ask = x => !!x.pc?.ask?.length && !!x.wait, day = (a, b) => (b.d || "").localeCompare(a.d || ""); return [...l].sort(by === "new" ? (a, b) => ask(b) - ask(a) || day(a, b) : (a, b) => none(a) - none(b) || (by === "high" ? b.a - a.a : a.a - b.a) || day(a, b)); };
 // 아래에 잠깐 뜨는 한 줄. 되돌릴 수 있어요
 let ledSayT = 0;
 function ledSay(t, undo) {
@@ -4284,11 +4290,13 @@ function ledCards(tab) {
   const groups = (l, kind) => { const G = new Map(); for (const x of l) { const k = x.s || "기타"; if (G.has(k)) G.get(k).push(x); else G.set(k, [x]); }
     return l.length ? el("div", {}, [...G].sort((a, b) => tab === "fix" ? a[0].localeCompare(b[0], "ko") : ledSum(b[1]) - ledSum(a[1])).map(([k, g]) => fold(tab + k, k, g, kind))) : emptyS(`${mon} 내역이 없어요.`); };
   const top = (label, a, ...kids) => el("section", { class: "gcard mhead" }, nav, el("div", { class: "mtot" }, el("span", { class: "hlab", text: label }), el("b", { id: "ledTot", text: wonFmt(a) }), ...kids), hFlash());
-  // 목록 카드: 제목 옆 '모두 펼치기'를 누르면 묶음 줄 없이 내역만 날짜순으로. 직접 넣기는 맨 아래
+  // 목록 카드: 생활비와 이벤트비는 고른 차례대로. 묶음으로 볼 때 '모두 펼치기'를 누르면 묶음 줄 없이 내역만. 직접 넣기는 맨 아래
   const list = (title, l, kind, btn) => {
-    const flat = ledFlat.has(tab), many = new Set(l.map(x => x.s || "기타")).size > 1, body = flat && many ? el("div", { class: "lflat" }, rowsOf([...l].sort((a, b) => !!b.wait - !!a.wait))) : groups(l, kind);
-    const all = many ? hBtn("linkbtn lall", flat ? "모두 접기" : "모두 펼치기", () => { if (flat) { ledFlat.delete(tab); for (const x of l) { ledOpen.delete(tab + (x.s || "기타")); ledShut.add(tab + (x.s || "기타")); } } else ledFlat.add(tab); renderMoney(); }) : null;
-    return el("section", { class: "gcard" }, el("div", { class: "gcard-h ltop" }, el("h3", {}, title, " ", el("small", { class: "lcnt", text: tab !== "fix" ? `${l.filter(x => !x.wait).length}건` : went(l) })), all), body, btn);
+    const by = tab === "live" || tab === "baby" ? ledSortOf() : "", cat = !by || by === "cat", flat = ledFlat.has(tab), many = new Set(l.map(x => x.s || "기타")).size > 1;
+    const body = !cat && l.length ? el("div", { class: "lflat" }, rowsOf(ledSorted(l, by))) : flat && many ? el("div", { class: "lflat" }, rowsOf([...l].sort((a, b) => !!b.wait - !!a.wait))) : groups(l, kind);
+    const all = many && cat ? hBtn("linkbtn lall", flat ? "모두 접기" : "모두 펼치기", () => { if (flat) { ledFlat.delete(tab); for (const x of l) { ledOpen.delete(tab + (x.s || "기타")); ledShut.add(tab + (x.s || "기타")); } } else ledFlat.add(tab); renderMoney(); }) : null;
+    const sort = by && l.length > 1 ? el("select", { class: "lsort", id: "ledSort", "aria-label": "목록 차례", onchange: e => { ledPeek = ""; lsSet("yw.ledSort", e.target.value); renderMoney(); $("#ledSort")?.focus({ preventScroll: true }); } }, Object.entries(LED_SORT).map(([k, t]) => el("option", { value: k, text: t, selected: k === by }))) : null;
+    return el("section", { class: "gcard" }, el("div", { class: "gcard-h ltop" }, el("h3", {}, title, " ", el("small", { class: "lcnt", text: tab !== "fix" ? `${l.filter(x => !x.wait).length}건` : went(l) })), sort || all), sort && all ? el("div", { class: "lallrow" }, all) : null, body, btn);
   };
   // 달마다 카드: 최근 석 달만. '더보기'를 누르면 높이가 정해진 칸 안에서 열두 달까지 밀어 봐요
   const bars = (title, f) => { const ms = [...months].reverse().slice(0, 12).map(m => [m, f(m)]), mx = Math.max(1, ...ms.map(x => x[1]));
@@ -4307,15 +4315,15 @@ function ledCards(tab) {
   if (tab === "live") {
     const l = of("live"), a = ledSum(l), g = growth.hset?.bud || 0, over = a > g;
     const gift = ledSum(l.filter(x => x.s === GIFT));
-    return [top(`${mon} 생활비`, a, gift > 0 ? el("small", { id: "ledGift", text: `이 중 상품권 충전 ${wonFmt(gift)}` }) : null, g ? el("span", { class: "mbt lbar" }, el("i", { style: `width:${Math.min(100, Math.max(0, a) / g * 100)}%;background:var(${over ? "--danger" : "--accent"})` })) : null, g ? el("small", { class: over ? "hbad" : null, text: `목표 ${wonFmt(g)} · ${wonFmt(Math.abs(g - a))} ${over ? "넘었어요" : "남았어요"}` }) : null,
+    return [top(`${mon} 생활비`, a, g ? el("span", { class: "mbt lbar" }, el("i", { style: `width:${Math.min(100, Math.max(0, a) / g * 100)}%;background:var(${over ? "--danger" : "--accent"})` })) : null, g ? el("small", { class: over ? "hbad" : null, text: `목표 ${wonFmt(g)} · ${wonFmt(Math.abs(g - a))} ${over ? "넘었어요" : "남았어요"}` }) : null, gift > 0 ? el("small", { id: "ledGift", text: `이 중 상품권 충전 ${wonFmt(gift)}` }) : null,
       hBtn(g ? "linkbtn" : "btn", g ? "목표 고치기" : "목표 생활비 정하기", () => ledGoal(months.filter(m => m < now && of("live", m).length).slice(-6).map(m => ledSum(of("live", m)))))),
-      list("소비 목록", [...l, ...pcWait("live", ym)], "pick", hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, "live"))), ...housePay("inst", "live")];
+      list("소비 목록", [...l, ...pcWait("live", ym)], "pick", hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("live"))), ...housePay("inst", "live")];
   }
   const later = other => el("details", { class: "lfold", id: "ledOther" }, el("summary", {}, el("span", { text: "다른 달에 나가는 것" }), el("b", { text: `${other.length}건` })), other.map(x => el("div", { class: "lrow" }, el("button", { type: "button", class: "lnm", "aria-label": `${x.t} 고치기`, onclick: () => fixSheet(x.id) }, x.t, el("small", { text: fixWhen(x) })), el("b", { text: wonFmt(fixAmt(x, ym).a) }))));
   if (tab === "fix") { const l = of("fix"), p = ledSum(of("fix", ymAdd(ym, -1))), wait = ledWaiting(all, ym, [fileMs.at(-1) || now, now].sort()[0]), late = wait.filter(x => !x.wait.off), other = fixAll().filter(x => x.k !== "i" && x.k !== "y" && x.k !== "o" && !isSave(x) && !(regDue[ym] || []).some(r => r.it.id === x.id) && !(x.e && x.e < now) && regSince(x) > now && !wait.some(w => w.fix === x.id));
     return [top(`${mon} 고정비`, ledSum(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null, late.length ? el("small", { id: "ledWait", text: `아직 안 나간 것 ${late.length}가지` }) : null), list("고정비 목록", [...l, ...wait, ...pcWait("fix", ym)], "fix", el("div", { class: "lfoot" }, other.length ? later(other) : null, hBtn("btn ghost", "＋ 고정비 넣기", () => ledSheet(null, "fix")))), ...housePay("inst", "fix")]; }
   if (tab === "baby") { const l = of("baby"), year = fixAll().filter(x => (x.k === "y" || (x.k === "o" && x.f >= now)) && !isSave(x) && !(x.e && x.e < now) && !fixDue(x, ym)), d = el("details", { class: "lfold lhand" }, el("summary", {}, el("span", { text: "직접 적은 것만 분류별로 보기" }))); d.append(...babyMoney()); d.open = ledOpen.has("hand"); d.addEventListener("toggle", () => d.open ? ledOpen.add("hand") : ledOpen.delete("hand"));
-    return [top(`${mon} 이벤트비`, ledSum(l), el("small", { text: `지금까지 모두 ${wonFmt(ledSum(all.filter(x => x.c === "baby")))}` }), moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null), list("이벤트비 목록", [...l, ...pcWait("baby", ym)], "baby", el("div", { class: "lfoot" }, year.length ? later(year) : null, hBtn("btn ghost", "＋ 직접 넣기", () => moneySheet(null)))), Object.keys(growth.money || {}).length ? el("section", { class: "gcard" }, d) : null, ...housePay("inst", "baby")].filter(Boolean); }
+    return [top(`${mon} 이벤트비`, ledSum(l), el("small", { text: `지금까지 모두 ${wonFmt(ledSum(all.filter(x => x.c === "baby")))}` }), moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null), list("이벤트비 목록", [...l, ...pcWait("baby", ym)], "baby", el("div", { class: "lfoot" }, year.length ? later(year) : null, hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("baby")))), Object.keys(growth.money || {}).length ? el("section", { class: "gcard" }, d) : null, ...housePay("inst", "baby")].filter(Boolean); }
   if (tab === "save") {
     const { got, rest } = lsvMonth(all, ym), have = lsvSaved(all), L = lsvAll(), live = L.filter(([id, x]) => got[id] || !lsvOver(x)), over = L.filter(x => !live.includes(x)), own = sumBy(live, ([id, x]) => x.own ? got[id]?.a || 0 : 0), fam = ledSum(of("save")), known = Object.values(have);
     const acct = ([id, x]) => { const g = got[id], day = lsvDay(x, ym), put = () => { const today = ymd(new Date()), d = ym === now ? today : day; ledSave(x.own ? { [`lsv.${id}.v.${mKey(ym)}`]: x.a } : { [`lad.${newHouseId("a")}`]: readLad({ d, t: lsvName(x), c: "save", a: x.a }) }, `${lsvName(x)} ${wonFmt(x.a)}, 넣었어요`); };
@@ -4331,10 +4339,10 @@ function ledCards(tab) {
   const plain = (t, a) => el("div", { class: "lgo", style: "cursor:default" }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i")), bal = (t, m, v, id) => el("button", { type: "button", class: "lgo", "data-bal": id, onclick: () => ledAccSheet(m) }, el("span", {}, t, v ? el("small", { class: "lcnt", text: `${+v.d.slice(5, 7)}/${+v.d.slice(8)}` }) : null), el("b", { text: v ? wonFmt(v.a) : "잔액 적기" }), el("i", { "aria-hidden": "true", text: "›" }));
   const go = c => el("button", { type: "button", class: "lgo", "data-go": c, onclick: () => { moneyGo(c, true); window.scrollTo(0, 0); } }, el("span", c === "in" ? { text: "입금" } : { class: "mdot", style: `--mc:var(--m-${c})`, text: LED_ALL[c] }), el("b", { text: wonFmt(ledSum(of(c))) }), el("i", { "aria-hidden": "true", text: "›" }));
   // 한 칸 들인 작은 줄: 보여 주기만 하고 어디에도 더하지 않아요. 상품권 충전은 생활비에 이미 든 돈, 월급에서 미리 뺀 적금(own)은 입금에도 적금에도 없는 돈
-  const sub = (k, t, a, c, open) => el("button", { type: "button", class: "lgo lgosub", "data-sub": k, onclick: () => { if (open) ledOpen.add(open); moneyGo(c, true); window.scrollTo(0, 0); } }, el("span", { text: t }), el("b", { text: a ? wonFmt(a) : "-" }), el("i", { "aria-hidden": "true", text: "›" }));
+  const sub = (k, t, a, c, open) => el("button", { type: "button", class: "lgo lgosub", "data-sub": k, onclick: () => { if (open) ledOpen.add(open); moneyGo(c, true, open ? "cat" : ""); window.scrollTo(0, 0); } }, el("span", { text: t }), el("b", { text: a ? wonFmt(a) : "-" }), el("i", { "aria-hidden": "true", text: "›" }));
   const sav = lsvMonth(all, ym).got, own = sumBy(lsvAll(), ([id, x]) => x.own ? sav[id]?.a || 0 : 0);
   return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["live", "baby", "fix", "save"].map(c => [c, ledSum(of(c))]), real?.left), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), real?.take ? plain("밝은미래에서 꺼낸 돈", real.take) : null, go("live"), sub("gift", GIFT, ledSum(of("live").filter(x => x.s === GIFT)), "live", "live" + GIFT), go("baby"), go("fix"), go("save"), own ? sub("own", "＋ 월급에서 미리 뺀 적금", own, "save") : null, real?.put ? plain("밝은미래로 보낸 돈", real.put) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])),
-      el("div", { id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store())), hBtn("btn ghost", "＋ 직접 넣기", () => ledSheet(null, "live")), hFlash()),
+      el("div", { id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store())), hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("live")), hFlash()),
     bars("달마다 쓴 돈", spent),
     out.length ? el("section", { class: "gcard" }, fold("out", "공동 지출에서 뺀 것", out, "mv")) : null,
     ledTools()].filter(Boolean);
@@ -4371,7 +4379,7 @@ function ledRing(i, o, parts, real) {
   box.addEventListener("click", e => { const k = e.target.dataset?.k || ""; on = k === on ? "" : k; draw(); }); draw(); return box;
 }
 // 내역이 하나도 없을 때의 생활비·고정비 탭
-const ledEmpty = c => el("section", { class: "gcard mhead" }, el("h3", { text: `아직 ${LED_C[c]} 내역이 없어요` }), hFlash(), hBtn("btn", "불러오기", ledImportPick), hBtn("btn ghost", c === "fix" ? "＋ 고정비 넣기" : "＋ 직접 넣기", () => ledSheet(null, c)));
+const ledEmpty = c => el("section", { class: "gcard mhead" }, el("h3", { text: `아직 ${LED_C[c]} 내역이 없어요` }), hFlash(), hBtn("btn", "불러오기", ledImportPick), hBtn("btn ghost", c === "fix" ? "＋ 고정비 넣기" : "＋ 직접 넣기", () => ["live", "baby"].includes(c) ? ledAsk(c) : ledSheet(null, c)));
 
 // 내역 고치기의 '할부예요': 산 날의 전액 대신 달마다 낼 만큼만 '할부'로 세요. 고정지출의 할부 항목에 산 내역(tx)을 이어 둬요
 const instTot = it => it.tot || it.a * it.n;
@@ -4436,6 +4444,12 @@ function ledGoal(l) {
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a) || null; closeSheet(); ledSave({ "hset.bud": n }, n ? `목표 생활비를 ${wonBig(n)}으로 정했어요.` : "목표 생활비를 지웠어요."); };
   openSheet("목표 생활비", f); setTimeout(() => a.focus(), 50);
 }
+// 직접 넣기의 처음: 어떤 돈인지 먼저 고르면 맞는 양식이 나와요. '‹ 처음으로'나 뒤로 가기로 돌아와요
+function ledAsk(c) {
+  const go = (label, open) => hBtn("btn ghost", label, () => { open(); $("#sheetTitle").textContent = label; $("#mForm").prepend(hBtn("linkbtn lback ladback", "‹ 처음으로", () => ledAsk(c))); });
+  openSheet("직접 넣기", el("div", { id: "ledAsk" }, go("공동통장을 썼어요", () => c === "baby" ? moneySheet(null) : ledSheet(null, c)), go("공동통장을 개인적으로 썼어요", () => ledSheet(null, "out")),
+    go("개인통장을 썼어요", () => ledSheet(null, c, 1, { pc: 1, d: ymd(new Date()) })), go("월급에서 빼고 보냈어요", () => ledPaySheet())));
+}
 // 파일에 없는 내역 직접 넣기 (현금으로 쓴 돈, 따로 받은 돈). 이벤트비는 전부터 쓰던 growth.money 에 적어서 한곳에 모여요
 // dir = 공동 창고에 넣었으면 1, 뺐으면 -1
 // pre = 비서가 말에서 알아낸 것 { a, t, d, m, neg 돌려받은 돈, vary, inst: { n, same } }. 모르는 것은 비워 두고, 칸(c0)을 모르면 저장 전에 고르라고 해요
@@ -4444,12 +4458,11 @@ function ledSheet(id, c0, dir = 1, pre = null) {
   let c = old ? ledTo(growth.lmv?.[id]?.c || old.c) : c0, vary = !!pre?.vary; const neg = !!pre?.neg; if (old?.c === "pot") dir = old.a < 0 ? -1 : 1;
   const d = el("input", { type: "date", id: "laD", required: true, "aria-label": "날짜", value: old?.d || (pre ? pre.d || "" : ymd(new Date())) }), a = numIn("laA", old ? Math.abs(old.a) : pre?.a || "", "0", "금액 (원)"), t = el("input", { type: "text", id: "laT", maxlength: "40", autocomplete: "off", "aria-label": "이름", value: old?.t || pre?.t || "" }), m = el("input", { type: "text", id: "laM", maxlength: "60", autocomplete: "off", placeholder: "메모 (선택)", "aria-label": "메모", value: old?.m || pre?.m || "" }), need = el("p", { class: "warnbox", role: "alert", hidden: true, text: "어디에 넣을지 골라 주세요." });
   const pick = label => el("div", { class: "pick", role: "group", "aria-label": label, hidden: true }), chips = el("div", { class: "chips" }), inst = instCheck(a, d, () => draw(), null, pre?.inst), every = pick("금액이 매달 같은가요"), dLab = el("span", { text: "날짜" }), more = pick("넣었나요, 뺐나요"), sav = pick("어느 통장"), tBox = el("div", { style: "grid-column: 1 / -1" }, t), mBox = el("div", { style: "grid-column: 1 / -1" }, m), kinds = { live: "생활비", fix: "고정비", baby: "이벤트비", save: "적금", in: "입금", pot: "공동 창고", ...(c === "out" ? { out: LED_C.out } : {}) };
-  // 개인 카드로 산 것: 누구 카드인지, 그 아래에 할부예요. 가족 통장에서 보낸 이체가 은행 내역에 나오면 그 돈만 세요
-  const canPc = !old && !neg && (c0 === "live" || c0 === "baby" || !c0); let pc = canPc && !!pre?.pc, who = pre?.pw || (lsGet("yw.pcWho") === "mom" ? "mom" : "dad");
-  const pcBtn = el("button", { type: "button", class: "btn ghost pcbtn", id: "laPc", onclick: () => { pc = !pc; if (pc && !["live", "baby"].includes(c)) c = c0 || ""; draw(); } }, "💳 개인 카드로 썼어요"), pcB = el("select", { id: "laPb", "aria-label": "카드 이름" }, el("option", { value: "", text: "카드 이름 (선택)" }), payNames().filter(n => !isPay(n)).map(n => el("option", { value: n, text: n, selected: n === pre?.pb }))), pcBox = el("div", { class: "pick" }, "누구 카드인가요", segPick("누구 카드인가요", WHO2.map(w => [w, whoNm(w)]), who, v => { who = v; }), pcB, inst.node);
+  // 개인통장이나 개인 카드로 산 것: 누구 것인지. 가족 통장에서 보낸 이체가 은행 내역에 나오면 그 돈만 세요
+  const pc = !old && !neg && !!pre?.pc && ["live", "baby", "", undefined].includes(c0), own = !old && c0 === "out"; let who = pre?.pw || (lsGet("yw.pcWho") === "mom" ? "mom" : "dad");
+  const pcB = el("select", { id: "laPb", "aria-label": "카드 이름" }, el("option", { value: "", text: "카드 이름 (선택)" }), payNames().filter(n => !isPay(n)).map(n => el("option", { value: n, text: n, selected: n === pre?.pb }))), pcBox = pc ? el("div", { class: "pick" }, "누구 통장인가요", segPick("누구 통장인가요", WHO2.map(w => [w, whoNm(w)]), who, v => { who = v; }), pcB) : null, ask = pc || c0 === "live" ? "어디에 썼나요" : "어디에 넣을까요";
   const row = (opts, cur, on, key) => el("div", { class: "chips" }, Object.entries(opts).map(([k, l]) => el("button", { type: "button", [key]: k, "aria-pressed": String(cur === k), text: l, onclick: () => { on(k); draw(); } })));
   const f = el("form", { id: "mForm", class: "recform hsheet" }), draw = () => {
-    pcBtn.setAttribute("aria-pressed", String(pc)); pcBox.hidden = !pc; if (pc) pcBox.append(inst.node); else if (f.isConnected || f.firstChild) mBox.after(inst.node);
     chips.replaceChildren(...row(pc ? { live: kinds.live, baby: kinds.baby } : kinds, c, k => { c = k; need.hidden = true; }, "data-c").childNodes);
     const pot = c === "pot"; more.hidden = !pot; if (pot) more.replaceChildren(row({ 1: "밝은미래에 넣은 돈", "-1": "밝은미래에서 뺀 돈" }, String(dir), k => { dir = +k; }, "data-dir")); t.required = !pot;
     const mon = !old && c === "fix" && !inst.on() && !neg; every.hidden = !mon; if (mon) every.replaceChildren(row({ m: "매달 같은 돈", v: "매달 달라요" }, vary ? "v" : "m", k => { vary = k === "v"; }, "data-k")); dLab.textContent = mon ? "이번에 나가는 날 (매달 이날로 등록돼요)" : "날짜";
@@ -4462,17 +4475,18 @@ function ledSheet(id, c0, dir = 1, pre = null) {
   t.addEventListener("input", () => { if (c === "save") for (const b of sav.querySelectorAll("[aria-pressed]")) b.setAttribute("aria-pressed", String(!!growth.lsv?.[b.dataset.s] && lsvName(growth.lsv[b.dataset.s]) === t.value)); });
   d.addEventListener("change", () => { if (c === "save") draw(); });
   const del = hBtn("btn ghost", "이 내역 지우기", () => { if (!del.dataset.ask) { del.dataset.ask = 1; del.textContent = "정말 지울까요? 한 번 더 눌러 주세요"; return; } closeSheet(); ledSave({ [`lad.${id}`]: null, [`lmv.${id}`]: null, [`lkp.${id}`]: null, [`lsp.${id}`]: null }, `${old.t}, 지웠어요`); });
-  f.append(...[canPc ? pcBtn : null, canPc ? pcBox : null, !old && !pre && (canPc || c0 === "in") ? hBtn("btn ghost", "월급에서 빼고 보냈어요", () => ledPaySheet()) : null, el("div", { class: "pick", role: "group", "aria-label": "어디에 넣을까요" }, "어디에 넣을까요", chips, need), more, sav, el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, tBox, el("label", { style: "grid-column: 1 / -1" }, dLab, d), mBox, inst.node, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old ? ledPartBox(ledAll().find(x => x.id === id)) : null, old ? del : null].filter(Boolean)); draw();
-  f.onsubmit = e => { e.preventDefault(); const n = numOf(a), pot = c === "pot", gone = id ? { [`lmv.${id}`]: null, [`lkp.${id}`]: null } : {}, key = id || newHouseId("a"); if (!n) { a.focus(); return; } if (!c) { need.hidden = false; need.scrollIntoView({ block: "center" }); return; }
-    if (pc) { const x = { pw: who, b: pcB.value }, r = inst.on() ? inst.make(t.value, m.value, c, x) : ymdOk(d.value) && t.value.trim() ? readFix({ t: t.value, m: m.value, k: "i", a: n, tot: n, n: 1, f: d.value.slice(0, 7), d: +d.value.slice(8), p: "card", ic: c, ...x }) : null; if (!r) return; lsSet("yw.pcWho", who); closeSheet(); monSel.house = [r.f, ymOf(new Date())].sort()[0]; ledOpen.add(c + (r.n > 1 ? "할부" : "개인 카드")); ledSave({ [`fix.${newHouseId("f")}`]: r }, `${r.t} ${r.n > 1 ? `${r.n}개월 할부` : wonFmt(n)}, 보낸 돈이 은행 내역에 나오면 세요`); return; }
+  // 순서: 어디에 썼는지, 할부인지, 날짜, 얼마, 메모
+  f.append(...[c0 === "in" && !old && !pre ? hBtn("btn ghost", "월급에서 빼고 보냈어요", () => ledPaySheet()) : null, pcBox, own ? null : el("div", { class: "pick", role: "group", "aria-label": ask }, ask, chips, need), more, sav, tBox, own ? null : inst.node, el("label", { style: "grid-column: 1 / -1" }, dLab, d), el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, mBox, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old ? ledPartBox(ledAll().find(x => x.id === id)) : null, old ? del : null].filter(Boolean)); draw();
+  f.onsubmit = e => { e.preventDefault(); const n = numOf(a), pot = c === "pot", gone = id ? { [`lmv.${id}`]: null, [`lkp.${id}`]: c === "out" && old.c !== "out" ? 1 : null } : {}, key = id || newHouseId("a"); if (!n) { a.focus(); return; } if (!c) { need.hidden = false; need.scrollIntoView({ block: "center" }); return; }
+    if (pc) { const x = { pw: who, b: pcB.value }, r = inst.on() ? inst.make(t.value, m.value, c, x) : ymdOk(d.value) && t.value.trim() ? readFix({ t: t.value, m: m.value, k: "i", a: n, tot: n, n: 1, f: d.value.slice(0, 7), d: +d.value.slice(8), p: "card", ic: c, ...x }) : null; if (!r) return; lsSet("yw.pcWho", who); closeSheet(); monSel.house = [r.f, ymOf(new Date())].sort()[0]; ledOpen.add(c + (r.n > 1 ? "할부" : "개인통장")); ledSave({ [`fix.${newHouseId("f")}`]: r }, `${r.t} ${r.n > 1 ? `${r.n}개월 할부` : wonFmt(n)}, 보낸 돈이 은행 내역에 나오면 세요`); return; }
     if (inst.on()) { const r = inst.make(t.value, m.value, c); if (!r) return; closeSheet(); monSel.house = d.value.slice(0, 7); ledSave({ ...gone, ...(id ? { [`lad.${id}`]: null } : {}), [`fix.${newHouseId("f")}`]: r }, `${r.t} ${r.n}개월 할부, ${LED_ALL[c]}에 넣었어요`); return; }
     if (!old && c === "fix" && !neg) { const ym = d.value.slice(0, 7), r = readFix({ t: t.value, m: m.value, k: vary ? "v" : "m", a: n, d: +d.value.slice(8), f: ym, p: "bank", ct: (k => k === "save" ? "etc" : k)(fixCatOf(t.value)), ...(vary ? { v: { [mKey(ym)]: n } } : {}) }); if (!r || !ymdOk(d.value)) return; closeSheet(); monSel.house = [ym, ymOf(new Date())].sort()[0]; ledSave({ [`fix.${newHouseId("f")}`]: r }, `${r.t} ${wonFmt(n)}, 매달 고정비로 등록했어요`); return; }
     const sv = c === "save" && !old && Object.entries(growth.lsv || {}).find(([, x]) => x.own && lsvName(x) === t.value.trim());   // 개인 돈으로 넣는 적금은 그 통장의 이번 달로
     if (sv) { const ym = d.value.slice(0, 7); closeSheet(); monSel.house = ym; ledSave({ [`lsv.${sv[0]}.v.${mKey(ym)}`]: n }, `${lsvName(sv[1])} ${wonFmt(n)}, 적금에 넣었어요`); return; }
     const r = readLad(pot ? { d: d.value, t: t.value.trim() || "밝은미래", c, a: dir * n, m: m.value } : { d: d.value, t: t.value, c: old?.c === "ch" && c === "live" ? "ch" : c, k: old?.k, f: old?.f, a: (neg || (old && old.c !== "pot" && old.a < 0) ? -1 : 1) * n, m: m.value }); if (!r) { a.focus(); return; }
     closeSheet(); monSel.house = r.d.slice(0, 7); if (pot) ledOpen.add("walpot"); const mid = newMoneyId();
-    ledSave(c === "baby" ? { ...gone, ...(id ? { [`lad.${id}`]: null } : {}), [`money.${mid}`]: readMoney({ d: r.d, t: r.t, a: r.a, c: moneyGuess(r.t), m: r.m }), ...(growth.lsp?.[id] ? { [`lsp.${id}`]: null, [`lsp.${mid}`]: growth.lsp[id] } : {}) } : { ...gone, [`lad.${key}`]: r }, pot ? `밝은미래 ${wonFmt(n)}, ${dir > 0 ? "넣은 돈" : "뺀 돈"}에 넣었어요` : `${r.t} ${wonFmt(r.a)}, ${LED_ALL[c]}에 ${old ? "고쳤어요" : "넣었어요"}`); };
-  openSheet(old ? "직접 넣은 내역 고치기" : neg ? "돌려받은 돈 넣기" : c0 === "fix" && !pre ? "고정비 넣기" : "직접 넣기", f); if (!old && !pre?.a) setTimeout(() => a.focus(), 50);
+    ledSave(c === "baby" ? { ...gone, ...(id ? { [`lad.${id}`]: null } : {}), [`money.${mid}`]: readMoney({ d: r.d, t: r.t, a: r.a, c: moneyGuess(r.t), m: r.m }), ...(growth.lsp?.[id] ? { [`lsp.${id}`]: null, [`lsp.${mid}`]: growth.lsp[id] } : {}) } : { ...gone, [`lad.${key}`]: r }, pot ? `밝은미래 ${wonFmt(n)}, ${dir > 0 ? "넣은 돈" : "뺀 돈"}에 넣었어요` : own ? `${r.t} ${wonFmt(r.a)}, 공동 지출에서 뺐어요` : `${r.t} ${wonFmt(r.a)}, ${LED_ALL[c]}에 ${old ? "고쳤어요" : "넣었어요"}`); };
+  openSheet(old ? "직접 넣은 내역 고치기" : neg ? "돌려받은 돈 넣기" : c0 === "fix" && !pre ? "고정비 넣기" : "직접 넣기", f); if (!old && !(pre?.a && pre.t)) setTimeout(() => (t.value || c === "pot" ? a : t).focus(), 50);
 }
 // '할부예요' 체크란: 켜면 개월 수와 처음 내는 달. 적은 금액은 산 전액이고, 달마다 낼 만큼만 세요. make 는 저장할 할부 항목 (개월 수가 없으면 null)
 function instCheck(aIn, dIn, onTurn, near, pre) {
@@ -4539,7 +4553,7 @@ function ledPaySheet(g) {
   if (g) { rows = old.filter(([, x]) => x !== oin).map(([id, x]) => ({ id, t: x.t, c: x.c, a: x.a })); a.value = (oin?.a || total()).toLocaleString("ko-KR"); d.value = (oin || old[0]?.[1])?.d || today; draw(); } else fill();
   a.addEventListener("input", say); d.addEventListener("change", say);
   const del = hBtn("btn ghost", "모두 지우기", () => { if (!del.dataset.ask) { del.dataset.ask = 1; del.textContent = `월급과 나눈 것 ${old.length}줄을 같이 지워요. 한 번 더 눌러 주세요`; return; } closeSheet(); ledSave(Object.fromEntries(old.map(([id]) => [`lad.${id}`, null])), "월급에서 뺀 것을 모두 지웠어요"); });
-  const f = el("form", { id: "mForm", class: "recform hsheet" }, el("div", { class: "pick" }, "누구 월급인가요", segPick("누구 월급인가요", WHO2.map(w => [w, whoNm(w)]), who, v => { who = v; if (!g) fill(); })), el("label", { class: "mamt" }, "월급에서 뺀 금액", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), el("label", { style: "grid-column: 1 / -1" }, "날짜", d), box, warn, ok, g ? del : null);
+  const f = el("form", { id: "mForm", class: "recform hsheet" }, el("div", { class: "pick" }, "누구 월급인가요", segPick("누구 월급인가요", WHO2.map(w => [w, whoNm(w)]), who, v => { who = v; if (!g) fill(); })), el("label", { style: "grid-column: 1 / -1" }, "날짜", d), el("label", { class: "mamt" }, "월급에서 뺀 금액", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), box, warn, ok, g ? del : null);
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a), l = rows.filter(r => r.a > 0); if (!n) { a.focus(); return; } if (n !== total() || l.some(r => !r.t.trim())) { const bad = l.findIndex(r => !r.t.trim()); if (bad >= 0) box.querySelectorAll(".payrow input[type=text]")[rows.indexOf(l[bad])].focus(); sum.scrollIntoView({ block: "center" }); return; }
     const key = g || newHouseId("g"), mk = (c, t, a) => readLad({ d: d.value, t, c, a, g: key, m: "월급에서 빼고 보냄" }), ch = Object.fromEntries(old.map(([id]) => [`lad.${id}`, null])); ch[`lad.${old.find(([, x]) => x === oin)?.[0] || newHouseId("a")}`] = mk("in", `${whoNm(who)} 월급`, n); for (const r of l) ch[`lad.${r.id || newHouseId("a")}`] = mk(r.c, r.t.trim(), r.a);
     if (Object.keys(ch).length < l.length + 1) return; lsSet("yw.payWho", who); closeSheet(); monSel.house = d.value.slice(0, 7); ledSave(ch, `${whoNm(who)} 월급에서 뺀 ${wonFmt(n)}, 입금과 나눈 것 ${l.length}줄로 넣었어요`); };
@@ -4908,7 +4922,7 @@ function spendCommand(s, kind) {
     .replace(/(?:^|\s)(?:돌려\s*받\S*|돌려\s*줬\S*|환불\S*|환급\S*|반품\S*|캐시\s*백\S*|페이백\S*|들어왔\S*|입금\S*|샀\S*|사왔\S*|구매\S*|결제\S*|주문\S*|썼\S*|씀|쓴|돈|긁\S*|지출\S*|냈\S*|냄|나갔\S*|나가\S*|빠져\S*|이체\S*|충전\S*|넣\S*|뺐\S*|뺀|꺼냈\S*|적어\S*|기록\S*|추가\S*|등록\S*|어치\S*|짜리\S*|씩|주고|좀|줘|주세요|했\S*|을|를|에|로|은|는|이|가)(?=\s|$)/g, " ")
     .replace(/(?:^|\s)(?:돌려\s*받\S*|환불\S*|반품\S*|들어왔\S*|입금\S*|샀\S*|구매\S*|결제\S*|주문\S*|썼\S*|긁\S*|냈\S*|나갔\S*|나가\S*|충전\S*|넣\S*|뺐\S*|적어\S*|기록\S*|추가\S*|줘|주세요|했\S*)(?=\s|$)/g, " ")
     .replace(/[.,!~]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:에서|에다|으로|에|로)(?=\s|$)/, "").trim().replace(/(\S)(?:에서|에다|한테|으로)$/, "$1").replace(/([가-힣]{2,})([을를])$/, "$1"), 40) || "";
-  const n = inst && nm ? intIn(nm[1], 2, 60) : 0, pre = { a: inst && each && n ? a * n : a, ...(!w && /개인\s*카드/.test(rest) ? { pc: 1, pw: rest.includes(whoNm("mom")) ? "mom" : rest.includes(whoNm("dad")) ? "dad" : undefined } : {}), t: gift ? `${t.replace(/\s*충전\S*/g, "")} 충전`.trim() : t, d, m, neg, ...(inst ? { inst: { n, same: /이번\s*달부터/.test(rest) } } : {}) };
+  const n = inst && nm ? intIn(nm[1], 2, 60) : 0, pre = { a: inst && each && n ? a * n : a, ...(!w && /개인\s*(?:카드|통장)/.test(rest) ? { pc: 1, pw: rest.includes(whoNm("mom")) ? "mom" : rest.includes(whoNm("dad")) ? "dad" : undefined } : {}), t: gift ? `${t.replace(/\s*충전\S*/g, "")} 충전`.trim() : t, d, m, neg, ...(inst ? { inst: { n, same: /이번\s*달부터/.test(rest) } } : {}) };
   return { reply: "넣기 창을 열었어요. 빈 곳을 채우고 저장을 눌러 주세요.", after: () => { ledSheet(null, c, dir, pre); } };
 }
 function houseCommand(s, kind) {
