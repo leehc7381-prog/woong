@@ -699,6 +699,12 @@ button { cursor: pointer; }
 .scrim { position: fixed; inset: 0; background: rgba(10,20,17,.45); z-index: 30; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--bg); border-radius: 20px 20px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .sheet-in { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 0; display: grid; gap: 14px; }
+/* 안에 든 것이 넓어도 시트는 화면 너비를 넘지 않아요. 글 칸은 휴대폰 글꼴에 따라 기본 너비가 화면만큼 넓어지기도 해요. */
+.sheet { overflow-x: clip; }
+.sheet-in, .sheet .detail, .sheet .blk { grid-template-columns: minmax(0, 1fr); }
+.sheet :is(input, textarea, select) { max-width: 100%; }
+.sheet .chat textarea { width: 0; }
+.sheet-h h2 { min-width: 0; } .sheet-h .x { flex: none; }
 .calsh-btns { display: flex; align-items: center; gap: 8px; }
 #calDayCard { padding-bottom: 8px; }
 .ev.edit { cursor: pointer; }
@@ -1912,6 +1918,49 @@ function closeSheet() {
 }
 $("#scrim").addEventListener("click", closeSheet);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
+
+// ---------- 뒤로 가기 = 맨 위 팝업 닫기 ----------
+// While a popup is open the browser history holds one extra step for it ({ pop: n }, same address), so the phone's back
+// button uses that step up and closes the popup instead of leaving the page. Opening and closing code doesn't need to know:
+// the popups are watched, and backSync() makes the number of extra steps match the number of open popups.
+const POPUPS = [   // top first
+  [() => !$("#sheet").hidden, () => closeSheet()],
+  [() => !$("#calSheet").hidden, () => closeCalDay()],
+  [() => !$("#botMenu").hidden, () => $("#botPlus").click()],
+  [() => !!document.querySelector(".view:not([hidden]) .mpick"), () => { monPickK = null; monRerender(); }],
+  [() => $("#botBox").classList.contains("show") && !!$("#botMsgs").firstChild, () => { $("#botIn").blur(); $("#botBox").classList.remove("open", "show"); }],
+];
+const popsOpen = () => POPUPS.filter(([on]) => on()), popSteps = () => history.state?.pop || 0;
+let popHref = "", popOwn = 0, popTmr = 0;
+function backSync() {
+  clearTimeout(popTmr);
+  const want = popsOpen().length;
+  if (want > popSteps()) {
+    // Chrome skips history steps made before the first touch, so a popup shown at start-up gets its step at that touch.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    popHref = location.href;
+    while (popSteps() < want) history.pushState({ pop: popSteps() + 1 }, "");
+  } else if (want < popSteps()) {
+    // Closed by a button: take the unused step back. Wait a little, as the same tap may also be moving to another tab.
+    popTmr = setTimeout(() => {
+      const d = popsOpen().length - popSteps(); if (d >= 0) return backSync();
+      popOwn = Date.now(); history.go(d);
+    }, 250);
+  }
+}
+function setupBack() {
+  if (popSteps()) history.replaceState(null, "");   // reloaded while a popup was open
+  try { history.scrollRestoration = "manual"; } catch {}   // closing a popup must not move the page behind it
+  window.addEventListener("popstate", () => {
+    const own = Date.now() - popOwn < 1000; popOwn = 0;
+    if (!own && location.href === popHref) popsOpen().slice(0, Math.max(0, popsOpen().length - popSteps())).forEach(([, close]) => close());
+    backSync();
+  });
+  const mo = new MutationObserver(backSync);
+  for (const id of ["#sheet", "#calSheet", "#botMenu"]) mo.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
+  mo.observe($("#botBox"), { attributes: true, attributeFilter: ["class"] }); mo.observe($("#botMsgs"), { childList: true });
+  for (const k of ["click", "keydown"]) document.addEventListener(k, () => setTimeout(backSync), true);   // the month list, and popups shown before the first touch
+}
 
 // ---------- Add flow ----------
 function openAdd() {
@@ -8774,6 +8823,7 @@ async function boot() {
   handleShortcut();
   window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
   setupTabSwipe();
+  setupBack();
   if (location.hash === "#all") history.replaceState(null, "", location.pathname + location.search);
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

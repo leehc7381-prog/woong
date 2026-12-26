@@ -95,6 +95,30 @@ await t("붙여 둔 꿀팁이 꿀팁 탭 맨 위에 보이고, 누르면 주제�
   await p.click("#pins .pin"); await p.waitForSelector("#sheet .blk.warn:has-text('38도 이상')"); assert.match(await p.innerText("#sheet"), /냉장한 모유는 48시간/); await a.close();
   const b = await open("2027-06-26T14:30"); await b.page.evaluate(() => { location.hash = "#tips"; }); await b.page.waitForSelector("#list .tcard"); assert.equal(await b.page.isVisible("#pins"), false); await b.close();
 });
+await t("뒤로 가기는 열린 팝업만 닫고, 화면은 그대로 둬요", async () => {
+  const a = await open("2026-12-26T14:30"), p = a.page, back = () => p.evaluate(() => history.back()), hid = s => p.waitForSelector(s, { state: "hidden" }), step = () => p.evaluate(() => [history.state?.pop || 0, location.hash]);
+  await p.click("#tabTips"); await p.click("#list .tcard"); await p.waitForSelector("#sheet .detail"); assert.deepEqual(await step(), [1, "#tips"]);
+  await back(); await hid("#sheet"); assert.deepEqual(await step(), [0, "#tips"]);
+  // ✕ 로 닫으면 남은 걸음도 치워서, 다음 뒤로 가기가 헛돌지 않아요
+  await p.click("#list .tcard"); await p.click("#sheet .x"); await hid("#sheet"); await p.clock.runFor(300); await p.waitForFunction(() => !history.state?.pop);
+  await back(); await p.waitForSelector("#homeView:not([hidden])");
+  // 팝업 위에 팝업: 위에 있는 것부터 하나씩
+  await p.click("#tabCal"); await p.click("#calGrid [data-d='2026-12-26'], #calGrid button:has-text('26')"); await p.waitForSelector("#calSheet:not([hidden])");
+  await p.evaluate(() => document.querySelector("#botPlus").click()); await p.waitForFunction(() => history.state?.pop === 2);
+  await back(); await p.waitForFunction(() => document.querySelector("#calSheet").hidden || document.querySelector("#botMenu").hidden); await p.waitForFunction(() => history.state?.pop === 1);
+  await back(); await hid("#calSheet"); await hid("#botMenu"); assert.deepEqual(await step(), [0, "#cal"]);
+  // + 메뉴를 연 채 다른 탭을 누르면 그 탭으로 가고, 되돌아오지 않아요
+  await p.click("#botPlus"); await p.waitForFunction(() => history.state?.pop === 1); await p.click("#tabTips"); await p.clock.runFor(600); await p.waitForTimeout(100);
+  assert.deepEqual(await step(), [0, "#tips"]); assert.equal(await p.isVisible("#botMenu"), false); await a.close();
+});
+await t("팝업 안의 것은 화면 너비를 넘지 않아요 (글 칸이 넓은 휴대폰 글꼴)", async () => {
+  for (const skin of ["", "clay"]) {
+    const a = await open("2026-12-26T14:30", { ls: { "yw.skin": skin } }), p = a.page; await p.setViewportSize({ width: 360, height: 780 });
+    await p.click("#tabTips"); await p.click("#list .tcard:has-text('재채기')"); await p.waitForSelector("#sheet .detail");
+    const [w, x] = await p.evaluate(() => { document.querySelector("#sheet .chat textarea").cols = 60; const s = document.querySelector("#sheet"); return [s.scrollWidth, document.querySelector("#sheet .x").getBoundingClientRect().right]; });
+    assert.ok(w <= 360 && x <= 350, `${skin} ${w} ${x}`); await a.close();
+  }
+});
 await t("1. 오전/오후가 없는 시각은 지금보다 앞선 가장 가까운 시각", async () => {
   for (const [now, text, d, tm] of [
     ["2026-12-22T16:00", "3시에 분유 80 먹였어", "20261222", "15:00"],
