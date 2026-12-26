@@ -118,7 +118,19 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 /* The record card is about 31% wide (user asked 1.5x the old content-fit width); longer lines wrap inside it. */
-.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 31%); gap: 8px; }
+.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* 홈 맨 위 카드: 대표 사진, 며칠째, 부부 기념일 */
+.hero { gap: 12px; padding: 14px; }
+.hero-t { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 18px; align-items: center; }
+.hphoto { display: block; width: 124px; height: 124px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--surface-2); cursor: pointer; }
+.hphoto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hphoto.nopic { display: grid; place-content: center; justify-items: center; gap: 2px; border: 1.5px dashed var(--line); color: var(--muted); font: inherit; font-size: .82rem; font-weight: 700; } .hphoto.nopic svg { color: var(--accent); }
+.hero h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 1.5rem; line-height: 1.3; }
+.hann { display: grid; gap: 2px; width: 100%; border: 0; background: none; padding: 6px 0 0; font: inherit; font-size: .86rem; line-height: 1.5; color: var(--muted); text-align: left; cursor: pointer; }
+.hev { margin: 2px 0 0; font-size: .86rem; font-weight: 700; line-height: 1.5; color: var(--accent); }
+.hrec { display: block; border-top: 1px solid var(--line); padding-top: 9px; font-size: .82rem; line-height: 1.45; color: var(--muted); text-decoration: none; text-align: center; } .hrec .shr { color: var(--danger); font-weight: 700; }
+.hcrop { position: relative; width: min(100%, 300px); justify-self: center; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--surface-2); touch-action: none; cursor: grab; }
+.hcrop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .tcell .v .sub { font-size: .76rem; color: var(--muted); } .tcell .v .ml { white-space: nowrap; }
 .tcell .v.evs { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px; align-items: start; }
 .tcell .v.evs div + div { margin-top: 0; }
@@ -545,7 +557,7 @@ body { overflow-x: clip; }
 .hmon > summary b { font-size: .9rem; }
 .hmon > summary span { color: var(--muted); font-size: .78rem; }
 .hmon > .recs { padding: 4px 12px 8px; }
-#careMonths > .more { justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 10px; }
+#careMonths > .more, #hMonCard > .more { text-decoration: none; justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 10px; }
 .mstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 10px 12px 4px; }
 .mst { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); min-width: 0; }
 .mst .k { font-size: max(var(--fmin), .74rem); color: var(--muted); }
@@ -1147,7 +1159,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .clay-only { display: none; }
 
 /* ---------- 소프트 클레이 :root[data-skin="clay"] 벤토 (data-skin="clay") ----------
-   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 홈 맨 위 묶음은 clayToday()가 그려요.
+   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 홈의 다가오는 일정은 clayUp()이 그려요.
    작은 글자는 12px 아래로 안 내려가고(--fmin), 글자색은 바탕과 4.5:1 이상. 흰 글자는 16px 이상일 때만 #FF7B89·#8B7CFF 위에 올려요. */
 :root[data-skin="clay"] {
   --m-live: #00B894; --m-baby: #F47230; --m-fix: #257DE0; --m-save: #F2A600;
@@ -1196,7 +1208,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 44 클레이 아이콘: 말랑한 덩어리. 한 카드에는 보라와 산호 두 색만 써요. */
 :root[data-skin="clay"] .clay, :root[data-skin="clay"] .qadd .e { width: 44px; height: 44px; flex: none; border-radius: 18px; display: grid; place-items: center; font-size: 0; color: var(--accent); background: #E6DFFF; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(139,124,255,.22); }
 :root[data-skin="clay"] .clay.p, :root[data-skin="clay"] .qadd [data-k="pump"] .e, :root[data-skin="clay"] .qadd [data-k="poop"] .e { color: var(--danger); background: #FFDCE1; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(255,123,137,.24); }
-:root[data-skin="clay"] .clay::before, :root[data-skin="clay"] .qadd .e::before, :root[data-skin="clay"] .htabs .e::before, :root[data-skin="clay"] .bento i::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-skin="clay"] .clay::before, :root[data-skin="clay"] .qadd .e::before, :root[data-skin="clay"] .htabs .e::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 :root[data-skin="clay"] [data-k="feed"] { --ic: var(--i-feed); } :root[data-skin="clay"] [data-k="pump"] { --ic: var(--i-pump); } :root[data-skin="clay"] [data-k="pee"] { --ic: var(--i-pee); } :root[data-skin="clay"] [data-k="poop"] { --ic: var(--i-poop); } :root[data-skin="clay"] [data-k="sleep"] { --ic: var(--i-sleep); }
 :root[data-skin="clay"] [data-t="temp"], :root[data-skin="clay"] [data-k="temp"] { --ic: var(--i-temp); } :root[data-skin="clay"] [data-t="med"] { --ic: var(--i-med); } :root[data-skin="clay"] [data-t="hosp"] { --ic: var(--i-hosp); } :root[data-skin="clay"] [data-t="diary"] { --ic: var(--i-diary); } :root[data-skin="clay"] [data-t="vax"], :root[data-skin="clay"] [data-k="vax"] { --ic: var(--i-vax); } :root[data-skin="clay"] [data-t="chk"], :root[data-skin="clay"] [data-k="chk"] { --ic: var(--i-chk); } :root[data-skin="clay"] [data-k="cal"] { --ic: var(--i-cal); }
 
@@ -1256,15 +1268,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
 /* 홈: 맨 위 요약 + 다가오는 일정 */
 :root[data-skin="clay"] .today { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-:root[data-skin="clay"] .hero { gap: 16px; }
-:root[data-skin="clay"] .hero-t { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; align-items: center; }
-:root[data-skin="clay"] .ring { position: relative; width: 124px; height: 124px; } :root[data-skin="clay"] .ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
-:root[data-skin="clay"] .ring circle { fill: none; stroke-width: 12; } :root[data-skin="clay"] .ring .tr { stroke: #EDE9F7; } :root[data-skin="clay"] .ring .pr { stroke: url(#clayRing); stroke-linecap: round; }
-:root[data-skin="clay"] .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } :root[data-skin="clay"] .ring b { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1.2; } :root[data-skin="clay"] .ring small { font-size: 12px; line-height: 1.4; color: var(--muted); }
-:root[data-skin="clay"] .hero-i { display: grid; gap: 4px; min-width: 0; } :root[data-skin="clay"] .hero-i h2, :root[data-skin="clay"] .up h2 { font-family: var(--f-display); font-weight: 400; font-size: 20px; line-height: 1.3; margin: 0; } :root[data-skin="clay"] .hero-i p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); } :root[data-skin="clay"] .hero-i p.shr { color: var(--danger); font-weight: 700; }
-:root[data-skin="clay"] .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-:root[data-skin="clay"] .bento > span { display: grid; justify-items: center; gap: 2px; padding: 12px 2px 10px; border-radius: 18px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); text-align: center; } :root[data-skin="clay"] .bento i { display: grid; color: var(--accent); } :root[data-skin="clay"] .bento i::before { width: 20px; height: 20px; }
-:root[data-skin="clay"] .bento b { font-size: 16px; line-height: 1.4; white-space: nowrap; letter-spacing: -.03em; } :root[data-skin="clay"] .bento small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+:root[data-skin="clay"] .hero h2 { font-size: 24px; }
+:root[data-skin="clay"] .up h2 { font-family: var(--f-display); font-weight: 400; font-size: 20px; line-height: 1.3; margin: 0; } :root[data-skin="clay"] :is(.hann, .hev) { font-size: 14px; } :root[data-skin="clay"] .hrec { font-size: 13px; }
 :root[data-skin="clay"] .up { gap: 12px; } :root[data-skin="clay"] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-skin="clay"] .up-h a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 8px 0 8px 12px; }
 :root[data-skin="clay"] .shifts { display: flex; flex-wrap: wrap; gap: 8px; } :root[data-skin="clay"] .shifts span { border-radius: 12px; padding: 4px 12px; font-size: 13px; line-height: 1.4; background: #F3F0FA; color: var(--muted); } :root[data-skin="clay"] .shifts b { color: var(--accent); } :root[data-skin="clay"] .shifts b.shr { color: var(--danger); }
 :root[data-skin="clay"] .up-r { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; color: var(--ink); text-decoration: none; padding: 4px 0; }
@@ -1326,10 +1331,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 움직임: 누르면 버튼은 0.96, 카드는 1.02 */
 :root[data-skin="clay"] :is(.btn, .icon-btn, .tab, .stage, .chip, .seg button, .mtabs button, .htabs a, .qadd button, .tadd, .pbtn, .x, .skin) { transition: transform var(--back) var(--ease), background-color var(--ms) ease-out, color var(--ms) ease-out; }
 :root[data-skin="clay"] :is(.btn, .icon-btn, .tab, .stage, .chip, .seg button, .mtabs button, .htabs a, .qadd button, .tadd, .pbtn, .x, .skin):not(:disabled):active { transform: scale(.96); transition-duration: 80ms; }
-:root[data-skin="clay"] :is(.hero, .up-r, .cat, .card, .tcard, .mnrow, .metric.diary) { transition: transform var(--ms) var(--ease); } :root[data-skin="clay"] :is(.hero, .up-r, .cat, .card, .tcard, .mnrow, .metric.diary):active { transform: scale(1.02); }
+:root[data-skin="clay"] :is(.up-r, .cat, .card, .tcard, .mnrow, .metric.diary) { transition: transform var(--ms) var(--ease); } :root[data-skin="clay"] :is(.up-r, .cat, .card, .tcard, .mnrow, .metric.diary):active { transform: scale(1.02); }
 @media (prefers-reduced-motion: no-preference) { :root[data-skin="clay"] .sheet:not([hidden]) { animation: clayUp var(--ms) ease-out; } :root[data-skin="clay"] .scrim:not([hidden]) { animation: clayIn var(--ms) ease-out; } }
 @media (prefers-reduced-motion: reduce) { :root[data-skin="clay"] { --ms: 120ms; --back: 120ms; --ease: ease-out; } :root[data-skin="clay"] :is(button, a, .cat, .card):active { transform: none !important; } }
-@media (max-width: 359px) { :root[data-skin="clay"] .wrap { padding-left: 16px; padding-right: 16px; } :root[data-skin="clay"] .logo { font-size: 24px; } :root[data-skin="clay"] .gcard, :root[data-skin="clay"] .tcell { padding: 16px; } :root[data-skin="clay"] .tab { font-size: 16px; letter-spacing: -.08em; } :root[data-skin="clay"] .tabs { grid-template-columns: 36px repeat(5, minmax(0, 1fr)); padding: 4px 3px; } :root[data-skin="clay"] .hero-t { grid-template-columns: 108px minmax(0, 1fr); gap: 12px; } :root[data-skin="clay"] .ring { width: 108px; height: 108px; } }
+@media (max-width: 359px) { .hero-t { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; } .hphoto { width: 104px; height: 104px; } :root[data-skin="clay"] .wrap { padding-left: 16px; padding-right: 16px; } :root[data-skin="clay"] .logo { font-size: 24px; } :root[data-skin="clay"] .gcard, :root[data-skin="clay"] .tcell { padding: 16px; } :root[data-skin="clay"] .tab { font-size: 16px; letter-spacing: -.08em; } :root[data-skin="clay"] .tabs { grid-template-columns: 36px repeat(5, minmax(0, 1fr)); padding: 4px 3px; } }
 @media (min-width: 768px) {
   :root[data-skin="clay"] .wrap { max-width: 600px; } :root[data-skin="clay"] .sheet-in { max-width: 600px; } :root[data-skin="clay"] #botBox.dock { max-width: 560px; }
   :root[data-skin="clay"] #homeView { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } :root[data-skin="clay"] #homeView > .today { grid-column: 1 / -1; }
@@ -1512,6 +1517,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <section class="gcard" id="hMonCard">
         <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
         <div id="hMonths"></div>
+        <a class="more" href="#health/day">비서에게 말로 적은 하루 기록 보기 ›</a>
       </section>
       <section class="gcard" data-ht="med">
         <h3>열이 날 때</h3>
@@ -2911,6 +2917,7 @@ async function joinFamily(code, isNew) {
     // Moving to another family: stop this phone's notifications from the old one. The new family starts with them off.
     const hadPush = !!(fam && pushId() && lsGet(LS.family) !== code);
     if (hadPush) { try { await pushDisable(); } catch {} pushKey = null; pushSubs = {}; }
+    if (lsGet(LS.family) !== code) lsSet("yw.home", "");
     lsSet(LS.family, code);
     if (hadPush) setTimeout(() => alertBanner("가족 코드를 바꿔서 이 휴대폰 알림은 꺼졌어요. 계속 받으려면 오른쪽 위 설정(톱니)에서 다시 켜고, GitHub 시크릿 WOONG_FAMILY 도 새 가족 코드로 바꿔 주세요."), 800);
     closeSheet();
@@ -2935,7 +2942,8 @@ function attach(seedIfEmpty) {
   let first = true;
   unsubs.push(tipsCol.orderBy("createdAt", "desc").onSnapshot(snap => {
     loaded = true;
-    allTips = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!fam) homeSet(snap.docs.find(d => d.id === HOME_DOC)?.data());
+    allTips = snap.docs.filter(d => d.id !== HOME_DOC).map(d => ({ id: d.id, ...d.data() }));
     applyVisible();
     if (first && seedIfEmpty && !allTips.length) EXAMPLES.forEach(ex => tipsCol.doc(ex.id).set(ex.data).catch(() => {}));
     if (first) setTimeout(syncFeed, 800);
@@ -3275,6 +3283,8 @@ function startFamily(code, isNew) {
   fam = fs.doc(`families/${code}`);
   db = { collection: n => fs.collection(`families/${code}/${n}`) };
   attach(isNew);
+  try { homeData = readHome(JSON.parse(lsGet("yw.home") || "{}")); } catch { homeData = {}; }
+  unsubs.push(db.collection("tips").doc(HOME_DOC).onSnapshot(s => { if (s.exists || !s.metadata.fromCache) homeSet(s.data()); }, () => {}));
   setTimeout(maybeHandleShare, 600);
   unsubs.push(fam.onSnapshot(s => {
     familyKey = str(s.data()?.geminiKey, 200); famBytes = docBytes(s.data() || {}); backupAt = +s.data()?.events?.bk || 0;
@@ -7658,88 +7668,129 @@ function careSummary(d) {
   const pumps = list.filter(e => e.k === "pump");
   return { feeds: feeds.length, ml, pee: n("pee"), poop: n("poop"), sleep: sl, last, any: list.length > 0, pump: pumps.length, pumpMl: pumps.reduce((s, e) => s + e.ml, 0) };
 }
-// While this month's records are still coming, the home summary shows "…" instead of numbers that may be too low.
-// After 3 seconds it shows what this phone has, and says so.
-let todayWait = 0, todayWaitT = null;
+// ---------- 홈 맨 위 카드: 대표 사진, 며칠째, 부부 기념일 ----------
+// tips/home-card = { img: "data:image/jpeg…" (줄인 사진), met: 처음 만난 날, wed: 결혼한 날 }. 가족 문서(1MB)를 채우지 않게 따로 두고,
+// 규칙을 바꾸지 않아도 되는 tips 자리를 빌려요. createdAt 이 없어서 꿀팁 목록에는 안 나와요. 저장소가 공개라 사진과 날짜는 코드에 적지 않아요.
+const HOME_DOC = "home-card", HOME_IMG_MAX = 200000;
+let homeData = {}, homeImg = null, homePick = null;
+const readHome = x => { const o = {}; if (typeof x?.img === "string" && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(x.img)) o.img = x.img; for (const k of ["met", "wed"]) if (ymdOk(x?.[k])) o[k] = x[k]; return o; };
+function homeSet(x) {
+  homeData = readHome(x);
+  if (fam) try { localStorage.setItem("yw.home", JSON.stringify(homeData)); } catch {}   // 앱을 열자마자 보이게. 못 두면 받아 온 뒤에 보여요
+  renderToday();
+}
+// patch 의 "" 는 지우기
+function homeSave(patch) {
+  const doc = db.collection("tips").doc(HOME_DOC), full = Object.fromEntries(Object.entries({ ...homeData, ...patch }).filter(([, v]) => v));
+  const p = fam ? doc.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || FV().delete()])), { merge: true }) : doc.set(full);
+  homeSet(full);
+  p.catch(() => alertBanner("저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."));
+}
+function homePickPhoto() {
+  if (!homePick) { homePick = el("input", { type: "file", accept: "image/*", id: "homePhotoIn", hidden: true, onchange: e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) homeCrop(f); } }); document.body.append(homePick); }
+  homePick.click();
+}
+// 고른 사진을 끌고 키워서 카드에 보일 자리를 맞춰요. 저장할 때 새로 그리니 촬영 장소 같은 사진 정보는 남지 않아요.
+async function homeCrop(file) {
+  const url = URL.createObjectURL(await shrinkPhoto(file, 2000)), im = el("img", { alt: "" });
+  try { im.src = url; await im.decode(); } catch { URL.revokeObjectURL(url); alertBanner("이 사진은 열지 못했어요. 다른 사진을 고르거나, 화면을 캡처해서 넣어 주세요."); return; }
+  const w = im.naturalWidth, h = im.naturalHeight, box = el("div", { class: "hcrop", role: "img", "aria-label": "카드에 보일 모습" }, im);
+  const zoom = el("input", { type: "range", min: "1", max: "3", step: "0.01", value: "1", "aria-label": "사진 크기" });
+  let z = 1, cx = .5, cy = .4, at = null;   // cx, cy = 카드 가운데에 오는 사진 자리 (0~1)
+  const geo = (W, H) => { const k = Math.max(W / w, H / h) * z, mx = W / 2 / (w * k), my = H / 2 / (h * k); cx = Math.min(1 - mx, Math.max(mx, cx)); cy = Math.min(1 - my, Math.max(my, cy)); return { k, x: W / 2 - cx * w * k, y: H / 2 - cy * h * k }; };
+  const draw = () => { const g = geo(box.clientWidth, box.clientHeight); im.style.transform = `translate(${g.x}px, ${g.y}px) scale(${g.k})`; };
+  box.addEventListener("pointerdown", e => { at = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => { if (!at) return; const { k } = geo(box.clientWidth, box.clientHeight); cx -= (e.clientX - at[0]) / (w * k); cy -= (e.clientY - at[1]) / (h * k); at = [e.clientX, e.clientY]; draw(); });
+  for (const n of ["pointerup", "pointercancel"]) box.addEventListener(n, () => { at = null; });
+  zoom.addEventListener("input", () => { z = +zoom.value; draw(); });
+  const save = () => {
+    const c = el("canvas", { width: 640, height: 640 }), x = c.getContext("2d"), g = geo(640, 640); x.fillStyle = "#fff"; x.fillRect(0, 0, 640, 640); x.drawImage(im, g.x, g.y, w * g.k, h * g.k);
+    let q = .86, out; do { out = c.toDataURL("image/jpeg", q); q -= .12; } while (out.length > HOME_IMG_MAX && q > .2);
+    closeSheet(); homeSave({ img: out });
+  };
+  openSheet("대표 사진", el("div", { style: "display:grid;gap:12px" }, box, el("p", { class: "note", text: "사진을 끌어서 자리를 맞추고, 아래 막대로 키울 수 있어요." }), zoom,
+    el("button", { type: "button", class: "btn", id: "homePhotoSave", text: "이 사진으로 저장", onclick: save }), el("button", { type: "button", class: "btn ghost", text: "다른 사진 고르기", onclick: homePickPhoto })));
+  sheetOnClose = () => URL.revokeObjectURL(url);
+  draw();
+}
+function homePhotoSheet() {
+  let ask = false; const box = el("div", { style: "display:grid;gap:10px" });
+  const draw = () => box.replaceChildren(el("img", { src: homeData.img || "", alt: "지한이 대표 사진", style: "width:min(100%,300px);aspect-ratio:1;border-radius:50%;display:block;margin:0 auto" }),
+    el("button", { type: "button", class: "btn", text: "다른 사진으로 바꾸기", onclick: homePickPhoto }),
+    el("button", { type: "button", class: "btn ghost", style: ask ? "color:var(--danger)" : "", text: ask ? "정말 지울게요" : "사진 지우기", onclick: () => { if (!ask) { ask = true; draw(); return; } closeSheet(); homeSave({ img: "" }); } }));
+  draw(); openSheet("대표 사진", box);
+}
+function homeAnnSheet() {
+  const day = (id, v) => el("input", { type: "date", id, value: v || "", min: "1950-01-01", max: ymd(new Date()) }), met = day("annMet", homeData.met), wed = day("annWed", homeData.wed);
+  const f = el("form", { class: "recform" }, el("label", { style: "grid-column: 1 / -1" }, "처음 만난 날", met), el("label", { style: "grid-column: 1 / -1" }, "결혼한 날", wed),
+    el("p", { class: "note", style: "grid-column: 1 / -1", text: "그날을 1일로 세요. 비워 두면 안 보여요. 두 휴대폰에 같이 보여요." }), el("button", { class: "btn", type: "submit", style: "grid-column: 1 / -1", text: "저장" }));
+  f.onsubmit = e => { e.preventDefault(); const v = x => ymdOk(x.value) ? x.value : ""; closeSheet(); homeSave({ met: v(met), wed: v(wed) }); };
+  openSheet("우리 기념일", f);
+}
+// 가장 가까운 대표 날 하나 (오늘이면 0일). 설날·추석 양력 날짜는 한국천문연구원 음력으로 확인했어요 (2027~2036년). 가족의 날은 가족 데이터에서 계산해요.
+const LUNAR_DAYS = { 설날: ["2027-02-07", "2028-01-27", "2029-02-13", "2030-02-03", "2031-01-23", "2032-02-11", "2033-01-31", "2034-02-19", "2035-02-08", "2036-01-28"],
+  추석: ["2027-09-15", "2028-10-03", "2029-09-22", "2030-09-12", "2031-10-01", "2032-09-19", "2033-09-08", "2034-09-27", "2035-09-16", "2036-10-04"] };
+const SOLAR_DAYS = [["새해 첫날", 1, 1], ["어린이날", 5, 5], ["어버이날", 5, 8], ["크리스마스", 12, 25]];
+function homeNextDay(t0) {
+  const y = t0.getFullYear(), all = [], yearly = (m, d, name) => { for (const yy of [y, y + 1]) { const n = name(yy); if (n) all.push([n, new Date(yy, m - 1, d)]); } };
+  if (birthDate) {   // 같은 날이 겹치면 앞에 적은 것(가족의 날)이 나와요
+    const b = birthDate; all.push(["지한이 백일", new Date(b.getFullYear(), b.getMonth(), b.getDate() + 99)]);   // 태어난 날이 1일
+    yearly(b.getMonth() + 1, b.getDate(), yy => { const n = yy - b.getFullYear(); return n < 1 ? "" : n === 1 ? "지한이 첫돌" : `지한이 ${n}번째 생일`; });
+  }
+  if (homeData.wed) { const w = parseYmd(homeData.wed); yearly(w.getMonth() + 1, w.getDate(), yy => yy > w.getFullYear() ? `결혼 ${yy - w.getFullYear()}주년` : ""); }
+  for (const [n, m, d] of SOLAR_DAYS) yearly(m, d, () => n);
+  for (const [n, l] of Object.entries(LUNAR_DAYS)) for (const d of l) all.push([n, parseYmd(d)]);
+  const [name, d] = all.filter(x => x[1] >= t0).sort((a, b) => a[1] - b[1])[0], left = Math.round((d - t0) / 864e5);
+  return `${name} ${left ? `D-${left}` : "D-day"}`;
+}
+// 비서에게 말로 적은 것은 오늘 적은 게 있을 때만 한 줄로. 누르면 하루 기록(#health/day)
+function homeRecLine(t0) {
+  const list = Object.values(care[dayKey(t0)] || {}), lt = careEntries(["temp"]).find(e => e.v), temp = lt && Date.now() - lt.at < 24 * 36e5 ? lt : null;
+  if (!list.length && !temp) return null;
+  const parts = Object.keys(CARE_K).filter(k => k !== "temp").map(k => { const l = list.filter(e => e.k === k), ml = l.reduce((n, e) => n + (e.ml || 0), 0); return l.length ? `${CARE_K[k]} ${l.length}번${ml ? ` ${ml}ml` : ""}` : ""; }).filter(Boolean);
+  const tx = temp ? el("span", { class: tempLevel(temp.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(temp.v)}° (${agoText(temp.at)})` }) : null;
+  return el("a", { class: "hrec", href: "#health/day", "aria-label": "오늘 적은 기록 보기" }, "오늘 적은 기록 · ", parts.join(" · "), parts.length && tx ? " · " : "", tx, " ›");
+}
+function homeCard(t0) {
+  const age = Math.round((t0 - birth()) / 864e5), nth = (n, d) => d ? `${n} ${(Math.round((t0 - parseYmd(d)) / 864e5) + 1).toLocaleString("ko-KR")}일` : "";
+  const ann = [nth("만난 지", homeData.met), nth("결혼", homeData.wed)].filter(Boolean);
+  if (homeData.img) { homeImg ||= el("img", { alt: "지한이 대표 사진" }); if (homeImg.getAttribute("src") !== homeData.img) homeImg.src = homeData.img; }   // 같은 그림 칸을 다시 써서 깜빡이지 않게
+  const empty = el("button", { type: "button", class: "hphoto nopic", id: "homePhoto", onclick: homePickPhoto });
+  empty.innerHTML = `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg><span>사진 넣기</span>`;
+  const pic = homeData.img ? el("button", { type: "button", class: "hphoto", id: "homePhoto", "aria-label": "대표 사진 바꾸기", onclick: homePhotoSheet }, homeImg) : empty;
+  return el("div", { class: "tcell hero" }, el("div", { class: "hero-t" }, pic, el("div", {}, el("h2", { text: age >= 0 ? `지한이 ${age + 1}일` : `지한이 D-${-age}` }),
+      el("button", { type: "button", class: "hann", id: "homeAnn", "aria-label": ann.length ? `${ann.join(", ")}, 우리 기념일 고치기` : "우리 기념일 넣기", onclick: homeAnnSheet }, (ann.length ? ann : ["+ 우리 기념일 넣기"]).map(x => el("span", { text: x }))),
+      el("p", { class: "hev", id: "homeEv", text: homeNextDay(t0) }))),
+    homeRecLine(t0));
+}
 function renderToday() {
   const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
-  const t0 = today0(), c = careSummary(t0);
-  syncMonths();
-  const loading = !monthReady(monthOfDate(t0)) || !monthReady(monthShift(monthOfDate(t0), -1));
-  if (!loading) todayWait = 0;
-  else if (!todayWait) { todayWait = Date.now(); clearTimeout(todayWaitT); todayWaitT = setTimeout(renderToday, 3100); }
-  const slow = loading && Date.now() - todayWait >= 3000, dots = loading && !slow;
-  let ago = "";
-  const lf = lastFeedAt();
-  if (lf) { const mins = Math.round((Date.now() - lf) / 6e4); ago = `마지막 수유 ${mins >= 60 ? Math.floor(mins / 60) + "시간 " : ""}${mins % 60}분 전`; }
+  const t0 = today0(), tm = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1); syncMonths();
   const up = allEvents().filter(e => evEnd(e) >= ymd(t0) && !e.done).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
-  if (isClay()) { clayToday(box, { t0, c, up, ago, dots, slow }); return; }
+  const a = shiftOn(ymd(t0)), b = shiftOn(ymd(tm));
+  if (isClay()) { box.replaceChildren(homeCard(t0), clayUp(t0, up, a, b)); return; }
   // Date in its own column, so a long title wraps under the title, not under the date.
   // A multi-day event takes the whole row (its long date would push every title right).
   const upRow = e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
     return e.d2 ? [el("div", { class: "rg" }, el("span", { class: "dt", text: evRangeDow(e) }), " " + ti)] : [el("div", { class: "dt", text: evRangeDow(e) }), el("div", { text: ti })]; };
-  // How many events do not fit goes in the card title, so every line below is left for events.
-  const upMore = el("span", { class: "more" }), upMoreText = n => { upMore.textContent = `+${up.length - n}개 ›`; upMore.hidden = n >= up.length; };
-  let upN = Math.min(1, up.length); upMoreText(upN);
-  box.replaceChildren(
-    el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k" }, "다가오는 일정", upMore),
-      el("span", { class: "v evs" }, ...(() => { const a = shiftOn(ymd(t0)), b = shiftOn(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1))); return a ? [el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l }))] : []; })(),
-        ...(up.length ? up.slice(0, upN).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))),
-    el("a", { class: "tcell", href: "#health/day" }, el("span", { class: "k", text: "오늘 기록" }),
-      // One item per line so this card stays narrow.
-      dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변"].map(k => el("div", { text: `${k} …` }))) :
-      el("span", { class: "v" }, el("div", {}, el("span", { class: "ml", text: `수유 ${c.feeds}번` }), c.ml ? el("span", { class: "sub ml", text: ` ${c.ml}ml` }) : null), el("div", { text: `소변 ${c.pee}번` }), el("div", { text: `대변 ${c.poop}번` }),
-        (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
-        ago ? el("div", { class: "sub", text: ago }) : null,
-        slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
-  // 오늘 기록 sets the height: show as many events as fit beside it, so the schedule never stretches the row.
-  const [upCell, recCell] = box.children, upList = upCell.querySelector(".evs");
-  box.style.alignItems = "start";
-  const room = Math.max(recCell.offsetHeight, 128);   // 오늘 기록이 세 줄뿐이어도 일정 한두 개는 들어가게
-  while (upN < up.length) {
-    const row = upRow(up[upN]); upList.append(...row); upMoreText(upN + 1);
-    if (upCell.offsetHeight > room) { row.forEach(x => x.remove()); upMoreText(upN); break; }
-    upN++;
-  }
-  box.style.alignItems = "";
+  const N = 4;
+  box.replaceChildren(homeCard(t0),
+    el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k" }, "다가오는 일정", up.length > N ? el("span", { class: "more", text: `+${up.length - N}개 ›` }) : null),
+      el("span", { class: "v evs" }, a ? el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l })) : null,
+        ...(up.length ? up.slice(0, N).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))));
 }
-
-// 클레이 테마의 홈 맨 위: 수유 링 + 작은 칸 둘, 그 아래 다가오는 일정 세 개.
-let clayFeeds = 0;   // 링에 마지막으로 보여 준 횟수. 바뀔 때만 숫자가 올라가요.
-function clayToday(box, { t0, c, up, ago, dots, slow }) {
-  const age = Math.round((t0 - birth()) / 864e5), N = careNorms(age), goal = N.feed[0] || (age < 180 ? 6 : 5), R = 56, LEN = 2 * Math.PI * R;
-  const num = el("b", {}), ring = el("div", { class: "ring" });
-  ring.innerHTML = `<svg viewBox="0 0 124 124" aria-hidden="true"><defs><linearGradient id="clayRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B7CFF"/><stop offset="1" stop-color="#FF7B89"/></linearGradient></defs><circle class="tr" cx="62" cy="62" r="${R}"/><circle class="pr" cx="62" cy="62" r="${R}" stroke-dasharray="${LEN}"/></svg>`;
-  ring.append(el("div", {}, num, el("small", { text: "오늘 수유" })));
-  const arc = ring.querySelector(".pr");
-  const put = v => { num.textContent = dots ? "…" : `${Math.round(v)}번`; const p = Math.min(1, v / goal); arc.style.strokeDashoffset = LEN * (1 - p); arc.style.visibility = p > 0 ? "" : "hidden"; };
-  const from = clayFeeds, to = dots ? 0 : c.feeds;
-  put(to);
-  if (!dots) clayFeeds = to;
-  if (!dots && from !== to && !calm()) {
-    const s = performance.now(), step = n => { const k = Math.min(1, Math.max(0, (n - s) / 250)); put(from + (to - from) * k); if (k < 1 && ring.isConnected) requestAnimationFrame(step); };
-    put(from); requestAnimationFrame(step);
-  }
-  const cell = (k, v, n) => el("span", {}, el("i", { "data-k": k, "aria-hidden": "true" }), el("b", { text: dots ? "…" : v }), el("small", { text: n }));
-  const lt = careEntries(["temp"]).find(e => e.v), tempNow = lt && Date.now() - lt.at < 24 * 36e5 ? lt : null;
-  const hero = el("a", { class: "tcell hero", href: "#health/day", "aria-label": "오늘 기록 보기" },
-    el("span", { class: "hero-t" }, ring, el("span", { class: "hero-i" },
-      el("h2", { text: age >= 0 ? `지한이 ${age + 1}일` : `지한이 D-${-age}` }),
-      c.ml ? el("p", { text: `오늘 ${c.ml}ml 먹었어요` }) : null,
-      ago ? el("p", { text: ago }) : null,
-      tempNow ? el("p", { class: tempLevel(tempNow.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(tempNow.v)}° · ${agoText(tempNow.at)}` }) : null,
-      slow ? el("p", { text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : el("p", { text: `보통 ${N.feed[1].replace(/^보통 /, "")}` }))),
-    el("span", { class: "bento" }, cell("pee", `${c.pee}번`, "소변"), cell("poop", `${c.poop}번`, "대변")));
+// 클레이 테마의 다가오는 일정 세 개.
+function clayUp(t0, up, a, b) {
   const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; };
   const row = e => { const k = e.title.startsWith("🩺") ? "chk" : e.vax || e.vk ? "vax" : "cal";
     return el("a", { class: "up-r", href: "#cal", onclick: go(e.d < ymd(t0) ? ymd(t0) : e.d) }, el("span", { class: "clay" + (k === "cal" ? "" : " p"), "data-k": k, "aria-hidden": "true" }),
       el("span", {}, el("b", { text: e.title.replace(/^(💉|🩺) /, "") }), el("small", { text: [evRangeDow(e), e.vax ? "" : e.t, e.vax ? "" : WHO_EV[e.who]?.[0]].filter(Boolean).join(" · ") }))); };
-  const a = shiftOn(ymd(t0)), b = shiftOn(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1))), sh = (n, s) => el("span", {}, n + " ", el("b", { class: s.work ? "" : "shr", text: s.l }));
-  box.replaceChildren(hero, el("div", { class: "tcell up" },
+  const sh = (n, s) => el("span", {}, n + " ", el("b", { class: s.work ? "" : "shr", text: s.l }));
+  return el("div", { class: "tcell up" },
     el("div", { class: "up-h" }, el("h2", { text: "다가오는 일정" }), el("a", { href: "#cal", text: up.length > 3 ? `+${up.length - 3}개 ›` : "일정 ›" })),
     a && b ? el("div", { class: "shifts", "aria-label": "아빠 근무" }, sh("오늘", a), sh("내일", b)) : null,
-    up.length ? up.slice(0, 3).map(row) : el("p", { class: "note", text: "일정이 없어요" })));
+    up.length ? up.slice(0, 3).map(row) : el("p", { class: "note", text: "일정이 없어요" }));
 }
 // 할 일을 끝내면 누른 자리에서 종이 가루가 잠깐 날려요 (클레이 테마만).
 function clayPop(btn) {

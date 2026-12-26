@@ -966,12 +966,11 @@ await t("위쪽 탭: 홈·일정·가계부·기록·꿀팁, 기록은 투약·�
   const a = await open("2026-12-22T14:30", { ls: { "yw.care": JSON.stringify(care), "yw.growth": JSON.stringify({ diary }) } }), p = a.page, cur = () => p.locator(".tabs [aria-current=page]").getAttribute("id"), sub = () => p.locator("#healthNav [aria-current=page]").evaluateAll(l => l[0]?.dataset.t || ""), panes = () => p.locator("#growView > .gpane:visible").evaluateAll(l => l.map(x => x.id));
   const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await p.clock.runFor(200); };
   assert.deepEqual(await p.locator(".tabs a").evaluateAll(l => l.map(x => x.id)), ["tabHome", "tabCal", "tabMoney", "tabGrow", "tabTips"]);
-  assert.doesNotMatch(await p.innerText("#today"), /유축|잠/);
   // 체온은 말로만 적고, 열 안내는 투약 칸에 잰 값과 함께 나와요
   await a.say("체온 38.5 기록"); await p.click("#tabGrow"); await p.waitForSelector("#gHealth:visible"); assert.equal(await sub(), "med"); assert.match(await p.innerText("#hAlert"), /체온 38\.5°.*생후 3개월 전/s);
   assert.deepEqual(await p.locator("#healthNav a").evaluateAll(l => l.map(x => x.dataset.t)), ["med", "hosp", "vax", "diary"]); assert.equal(await p.locator("#healthNav .bd").count(), 1);
   // 홈의 오늘 기록을 누르면 말로 적은 것과 예전에 적은 것이 다 보이고, 고칠 수 있어요
-  await p.click("#tabHome"); await p.click("#today a.tcell[href='#health/day']"); await p.waitForSelector("#gRec:visible"); assert.equal(await cur(), "tabGrow"); assert.equal(await sub(), ""); assert.deepEqual(await panes(), ["gRec"]);
+  await p.click("#tabHome"); await p.click("#today .hrec"); await p.waitForSelector("#gRec:visible"); assert.equal(await cur(), "tabGrow"); assert.equal(await sub(), ""); assert.deepEqual(await panes(), ["gRec"]);
   const list = await p.innerText("#careList"); for (const x of [/분유 80ml/, /유축 90ml/, /잠 1시간/, /대변/, /38\.5/]) assert.match(list, x);
   assert.match(await p.innerText("#dTempCard"), /38\.5°C · 열/); assert.equal(await p.isVisible("#dPoopCard"), true);
   // 접종·검진 한 칸에 표, 날짜별, 백신별, 검진이 다 있어요
@@ -995,18 +994,30 @@ await t("위쪽 탭: 홈·일정·가계부·기록·꿀팁, 기록은 투약·�
   await p.goto(URL0 + "?go=feed"); await p.waitForSelector("#careForm:visible"); assert.deepEqual(await panes(), ["gRec"]);
   assert.ok((await p.evaluate(() => localStorage.getItem("yw.care"))).includes('"sleep"')); assert.deepEqual(a.errors || [], []); await a.close();
 });
-await t("홈 다가오는 일정: 옆 카드 크기에 맞는 만큼만, 못 보인 건 몇 개인지", async () => {
-  const ev = (n, title) => Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: title + i, who: "all" }]));
-  let total; const shown = [];
-  for (const [title, care] of [["일정", {}], ["아주 길어서 두 줄로 넘어가는 산후조리원 일정 이름", {}], ["일정", { d20261223: { a: { k: "feed", t: "01:00", ml: 80 }, b: { k: "pump", t: "02:00", ml: 90 }, c: { k: "temp", t: "03:00", v: 37.2 } } }]]) {
-    const a = await open("2026-12-23T12:30", { ls: { "yw.events": JSON.stringify({ events: ev(7, title) }), "yw.care": JSON.stringify(care) } });
-    const r = await a.page.evaluate(() => { const [u, c] = document.querySelector("#today").children, m = u.querySelector(".more"), h = x => { x.style.alignSelf = "start"; const v = x.offsetHeight; x.style.alignSelf = ""; return v; }; return { shown: u.querySelectorAll(".dt").length, more: m.hidden ? 0 : parseInt(m.textContent.slice(1)), up: h(u), rec: h(c) }; });
-    total ??= r.shown + r.more; assert.ok(total > 7); assert.equal(r.shown + r.more, total); shown.push(r.shown);
-    assert.ok(r.up <= Math.max(r.rec, 128), JSON.stringify(r)); assert.ok(r.rec - r.up < 45, JSON.stringify(r)); await a.close();
+await t("홈 다가오는 일정: 네 개까지 보이고, 못 보인 건 몇 개인지", async () => {
+  const ev = n => ({ "yw.events": JSON.stringify({ events: Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: "일정" + i, who: "all" }])) }) });
+  const a = await open("2026-12-23T12:30", { ls: ev(7) }); assert.equal(await a.page.locator("#today .evs .dt").count(), 4); assert.match(await a.page.innerText("#today .more"), /^\+\d+개/); await a.close();
+  const b = await open("2026-12-23T12:30", { birth: "2010-01-01", ls: ev(2) }); assert.equal(await b.page.locator("#today .evs .dt").count(), 2); assert.equal(await b.page.locator("#today .more").count(), 0); await b.close();
+});
+await t("홈 맨 위 카드: 가장 가까운 대표 날 하나만 D-며칠, 지나면 다음 것", async () => {
+  for (const [now, want, wed] of [["2026-12-25", "크리스마스 D-day"], ["2026-12-27", "새해 첫날 D-5"], ["2027-01-02", "설날 D-36"], ["2027-01-02", "결혼 2주년 D-9", "2025-01-11"], ["2027-02-08", "지한이 백일 D-44"], ["2027-03-24", "지한이 백일 D-day"], ["2027-03-25", "어린이날 D-41"], ["2027-05-06", "어버이날 D-2"], ["2027-09-14", "추석 D-1"], ["2027-09-16", "지한이 첫돌 D-90"], ["2028-12-15", "지한이 2번째 생일 D-day"]]) {
+    const a = await open(now + "T10:00", {}), p = a.page; if (wed) { await p.click("#homeAnn"); await p.fill("#annWed", wed); await p.click("#sheet button[type=submit]"); }
+    await p.waitForFunction(w => document.querySelector("#homeEv")?.textContent === w, want, { timeout: 5000 }).catch(async () => assert.equal(await p.innerText("#homeEv"), want, now)); await a.close();
   }
-  assert.ok(shown[1] < shown[0] && shown[2] > shown[0], shown.join());   // 이름이 길면 덜, 기록이 많으면 더
-  const b = await open("2026-12-23T12:30", { birth: "2010-01-01", ls: { "yw.events": JSON.stringify({ events: ev(2, "일정") }) } });
-  assert.equal(await b.page.locator("#today .evs .dt").count(), 2); assert.equal(await b.page.locator("#today .more").isVisible(), false); await b.close();
+});
+// 시험 그림은 그 자리에서 칠한 네모예요 (진짜 사진·날짜는 저장소에 넣지 않아요)
+const testPic = (p, color) => p.evaluate(c => { const x = document.createElement("canvas"); x.width = 1200; x.height = 1600; const g = x.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1200, 1600); return x.toDataURL("image/png").split(",")[1]; }, color).then(b => ({ name: "a.png", mimeType: "image/png", buffer: Buffer.from(b, "base64") }));
+const pickPic = async (p, btn, color) => { const f = await testPic(p, color), [c] = await Promise.all([p.waitForEvent("filechooser"), p.click(btn)]); await c.setFiles(f); await p.waitForSelector("#homePhotoSave"); await p.click("#homePhotoSave"); await p.waitForSelector("#homePhoto img"); };
+await t("홈 맨 위 카드: 대표 사진을 넣고 바꾸고 지우고, 기념일은 며칠째인지, 말로 적은 기록은 있을 때만 한 줄", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page, hero = () => p.innerText(".hero");
+  assert.match(await hero(), /사진 넣기[\s\S]*지한이 8일[\s\S]*기념일 넣기/); assert.doesNotMatch(await hero(), /수유|소변|대변|기록/);
+  await pickPic(p, "#homePhoto", "#336699"); const src = () => p.getAttribute("#homePhoto img", "src"), one = await src(); assert.match(one, /^data:image\/jpeg/); assert.ok(one.length <= 200000);
+  assert.deepEqual(await p.evaluate(async () => { const i = document.querySelector("#homePhoto img"); await i.decode(); return [i.naturalWidth, i.naturalHeight]; }), [640, 640]);
+  await p.click("#homeAnn"); await p.fill("#annMet", "2026-12-13"); await p.fill("#annWed", "2025-12-22"); await p.click("#sheet button[type=submit]"); await p.waitForFunction(() => /만난 지 10일\s*결혼 366일/.test(document.querySelector(".hero").innerText));
+  await p.reload(); await p.waitForSelector("#homePhoto img"); assert.equal(await src(), one); assert.match(await hero(), /결혼 366일/);
+  await p.click("#homePhoto"); await pickPic(p, "#sheet button:text-is('다른 사진으로 바꾸기')", "#993333"); assert.notEqual(await src(), one);
+  await p.click("#homePhoto"); await p.click("#sheet button:text-is('사진 지우기')"); assert.equal(await p.locator("#homePhoto img").count(), 1); await p.click("#sheet button:text-is('정말 지울게요')"); await p.waitForSelector("#homePhoto.nopic"); assert.match(await hero(), /결혼 366일/);
+  await a.say("분유 80ml 기록해"); await p.click("#tabHome"); await p.waitForSelector(".hrec"); assert.match(await p.innerText(".hrec"), /수유 1번 80ml/); await p.click(".hrec"); await p.waitForSelector("#gRec:visible"); assert.deepEqual(a.errors || [], []); await a.close();
 });
 await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바뀌고, 골라 둔 색은 안 지워져요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
@@ -1014,9 +1025,9 @@ await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바�
   assert.equal(await p.locator("#setView h4").first().innerText(), "화면 테마"); assert.equal(await root("data-theme"), "dark");
   await p.click(".skin[data-v=clay]"); assert.deepEqual([await root("data-skin"), await root("data-theme")], ["clay", "light"]);
   assert.equal(await p.locator(".skin[data-v=sage]").isVisible(), false);
-  await p.click("#tabHome"); await p.clock.runFor(1000); assert.equal(await p.innerText(".ring b"), "1번"); assert.match(await p.innerText(".hero"), /지한이 8일/);
+  await p.click("#tabHome"); await p.clock.runFor(1000); assert.match(await p.innerText(".hero"), /지한이 8일[\s\S]*수유 1번/); assert.equal(await p.locator(".up").count(), 1);
   await p.click("#setBtn"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme")], [null, "dark"]);
-  await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".ring") && document.querySelector("#today .tcell")); await a.close();
+  await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".up") && document.querySelector("#today .evs")); await a.close();
 });
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
@@ -1065,6 +1076,13 @@ if (EMU) {
     await b.page.click("#tabMoney"); await b.say("기저귀 3만원 샀어"); await b.page.click("#mForm [data-c=baby]"); await b.page.click("#mForm button[type=submit]"); await until(async () => Object.keys((await famGet("t-sup")).growth.money || {}).length === 1, "가계부 저장"); await new Promise(r => setTimeout(r, 500));
     assert.equal(await p.inputValue(".sp-card[data-id=b06] .sp-amt"), "20"); assert.equal(await p.evaluate(() => document.activeElement.dataset.amt), "b06");
     await p.click(".sp-tabs button:has-text('빠른 질문')"); assert.equal(await p.locator(".sp-q [aria-pressed=true]").innerText(), "둘째"); await a.close(); await b.close();
+  });
+  await t("두 폰: 대표 사진과 기념일이 같이 보이고, 꿀팁 목록과 가족 문서에는 안 들어가요", async () => {
+    await famPut("t-home", base); const [a, b] = await two("t-home"); for (const x of [a, b]) await x.page.waitForSelector("#homePhoto");
+    await pickPic(a.page, "#homePhoto", "#336699"); await b.page.waitForSelector("#homePhoto img"); assert.equal(await b.page.getAttribute("#homePhoto img", "src"), await a.page.getAttribute("#homePhoto img", "src"));
+    await b.page.click("#homeAnn"); await b.page.fill("#annWed", "2025-12-22"); await b.page.click("#sheet button[type=submit]"); await a.page.waitForFunction(() => /결혼 366일/.test(document.querySelector(".hero").textContent)); assert.equal(await a.page.locator("#homePhoto img").count(), 1);
+    assert.equal(JSON.stringify(await famGet("t-home")).includes("data:image"), false);
+    await a.page.click("#homePhoto"); await a.page.click("#sheet button:text-is('사진 지우기')"); await a.page.click("#sheet button:text-is('정말 지울게요')"); await b.page.waitForSelector("#homePhoto.nopic"); assert.match(await b.page.innerText(".hero"), /결혼 366일/); await a.close(); await b.close();
   });
   await t("두 폰: 각자 보냈다고 누르면 둘 다 남아요", async () => {
     await famPut("t-house", { ...base, growth: { fix: { faa1: { t: "통신비", k: "m", a: 100000, d: 10, p: "card" } }, hset: { full: 1, bud: 900000 } } }); const [a, b] = await two("t-house");
