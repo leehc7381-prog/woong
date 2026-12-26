@@ -911,14 +911,16 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 /* 화면 테마: 이 휴대폰에만 저장. yw.skin = 종이 (갱지·줄노트·모눈종이·메모지), yw.color = 색 ("" 원래색, "dark" 다크, 그 밖은 색 이름).
    화면이 그려지기 전에 붙여서 깜빡임이 없게 해요. */
 (function () {
-  var FONTS = { kraft: "Gowun+Batang:wght@400;700", note: "Gaegu:wght@400;700", memo: "Gaegu:wght@400;700", clay: "Jua" };
+  var FONTS = { kraft: "Gowun+Batang:wght@400;700", note: "Gaegu:wght@400;700", memo: "Gaegu:wght@400;700", clay: "Jua", board: "Gaegu:wght@400;700" };
+  var FLAT = { board: 1 };   // 명세대로 색·글꼴·배치가 정해진 테마 (data-flat)
   var PRETENDARD = "https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css";
   window.applySkin = function () {
     var s = "", c = "";
     try { s = localStorage.getItem("yw.skin") || ""; c = localStorage.getItem("yw.color") || ""; } catch (e) {}
-    if (s === "clay") c = "light";   // 클레이는 정해진 밝은 색만 써요. 골라 둔 색은 지우지 않아서 다른 종이로 돌아가면 다시 나와요.
+    if (s === "clay" || FLAT[s]) c = "light";   // 클레이와 명세 테마는 정해진 밝은 색만 써요. 골라 둔 색은 지우지 않아서 다른 종이로 돌아가면 다시 나와요.
     var r = document.documentElement;
     if (s) r.setAttribute("data-skin", s); else r.removeAttribute("data-skin");
+    r.toggleAttribute("data-flat", !!FLAT[s]);
     // 원래색: 휴대폰이 어두운 모드면 지금처럼 자동으로 어두워져요. 다크: 늘 어둡게. 다른 색: 늘 밝게.
     if (c && c !== "dark" && c !== "light") r.setAttribute("data-color", c); else r.removeAttribute("data-color");
     if (c === "dark") r.setAttribute("data-theme", "dark"); else if (c) r.setAttribute("data-theme", "light"); else r.removeAttribute("data-theme");
@@ -926,7 +928,7 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
     var l = document.getElementById("skinFont");
     if (href && !l) { l = document.createElement("link"); l.id = "skinFont"; l.rel = "stylesheet"; document.head.appendChild(l); }
     if (href) l.href = href;
-    if (s === "clay" && !document.getElementById("clayFont")) { l = document.createElement("link"); l.id = "clayFont"; l.rel = "stylesheet"; l.href = PRETENDARD; document.head.appendChild(l); }
+    if ((s === "clay" || FLAT[s]) && !document.getElementById("clayFont")) { l = document.createElement("link"); l.id = "clayFont"; l.rel = "stylesheet"; l.href = PRETENDARD; document.head.appendChild(l); }
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) requestAnimationFrame(function () { meta.content = getComputedStyle(r).getPropertyValue("--bg").trim() || "#23735F"; });
   };
@@ -1042,8 +1044,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 .skin i[data-s="kraft"] { background: linear-gradient(#EFE6D0 0 0) 10px 12px / 60% 14px no-repeat, linear-gradient(#8A4B2C 0 0) 10px 32px / 30% 8px no-repeat, #E3D7BC; }
 .skin i[data-s="note"] { background: linear-gradient(90deg, transparent 8px, rgba(220,80,80,.6) 8px 9px, transparent 9px), repeating-linear-gradient(transparent 0 9px, rgba(90,130,200,.35) 9px 10px), #FBFAF4; }
 .skin i[data-s="grid"] { background: linear-gradient(rgba(70,140,170,.3) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(70,140,170,.3) 1px, transparent 1px) 0 0 / 8px 8px, #F6FAFB; }
-.skin i[data-s="clay"] { height: 64px; border-radius: 12px; background: radial-gradient(circle at 34px 32px, #fff 0 9px, #8B7CFF 9px 16px, transparent 17px), linear-gradient(#FF7B89 0 0) 88px 38px / 52px 12px no-repeat, linear-gradient(#DCD5EE 0 0) 88px 18px / 96px 10px no-repeat, #F8F6FA; }
-.skins.one { grid-template-columns: minmax(0, 1fr); margin-bottom: 4px; }
+.skin i[data-s="clay"] { height: 64px; border-radius: 12px; background: radial-gradient(circle at 34px 32px, #fff 0 9px, #8B7CFF 9px 16px, transparent 17px), linear-gradient(#FF7B89 0 0) 64px 38px / 40px 12px no-repeat, linear-gradient(#DCD5EE 0 0) 64px 18px / 72px 10px no-repeat, #F8F6FA; }
+.skin i[data-s="board"] { height: 64px; background: linear-gradient(#FEF08A 0 0) 50% 8px / 84% 22px no-repeat, linear-gradient(#FBCFE8 0 0) 14% 38px / 38% 18px no-repeat, linear-gradient(#BAE6FD 0 0) 86% 38px / 38% 18px no-repeat, radial-gradient(circle, #94A3B870 1px, transparent 1.2px) 0 0 / 10px 10px, #F8FAFC; }
+.skins.one { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 4px; }
 .skin i[data-s="memo"] { background: linear-gradient(#FFF1A6 0 0) 8px 8px / 34% 60% no-repeat, linear-gradient(#FFD3DE 0 0) 52% 14px / 34% 60% no-repeat, #D9C3A0; }
 .skin i.pal { height: 30px; background: linear-gradient(var(--pa) 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(var(--ps) 0 0) 50% 50% / 70% 60% no-repeat, var(--pb); }
 .skin i.pal.dk { background: linear-gradient(#5BC1A4 0 0) 50% 50% / 18px 18px no-repeat, linear-gradient(#1A2421 0 0) 50% 50% / 70% 60% no-repeat, #121917; }
@@ -1158,22 +1161,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
 #botBox.dock .batt { margin-bottom: 0; box-shadow: var(--shadow); }
 #botBox.dock .pmenu { top: auto; bottom: calc(100% + 10px); }
 .clay-only { display: none; }
-
-/* ---------- 소프트 클레이 :root[data-skin="clay"] 벤토 (data-skin="clay") ----------
-   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 홈의 다가오는 일정은 clayUp()이 그려요.
-   작은 글자는 12px 아래로 안 내려가고(--fmin), 글자색은 바탕과 4.5:1 이상. 흰 글자는 16px 이상일 때만 #FF7B89·#8B7CFF 위에 올려요. */
-:root[data-skin="clay"] {
-  --m-live: #00B894; --m-baby: #F47230; --m-fix: #257DE0; --m-save: #F2A600;
-  --bg: #F8F6FA; --surface: #FFFFFF; --surface-2: #FBF9FE; --ink: #2B2440; --muted: #6B6385; --faint: #9A93B2; --line: rgba(139,124,255,.16);
-  --accent: #5F4FD6; --accent-ink: #FFFFFF; --accent-soft: #EEE9FF; --yolk: #FFC65C; --yolk-soft: #FFF3DA; --danger: #B53D52;
-  --coral: #FF7B89; --coral-d: #E85F70; --coral-soft: #FFE9EC; --violet: #8B7CFF; --ok: #5FCB9B; --bad: #FF6B7A;
-  --shadow: 0 2px 4px rgba(61,47,107,.08), 0 10px 24px rgba(61,47,107,.10);
-  --well: inset 0 2px 4px rgba(61,47,107,.08);
-  --f-display: "Jua", "Pretendard Variable", "Noto Sans KR", sans-serif;
-  --f-body: "Pretendard Variable", "Pretendard", "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
-  --c-docs: #4C62C4; --c-feed: #A85A1C; --c-sleep: #5F4FD6; --c-bath: #1F7A93; --c-clean: #28795A; --c-play: #B53D52; --c-health: #B53D52; --c-gear: #7A5F30; --c-mom: #98489A;
-  --r-card: 24px; --fmin: 12px; --ease: cubic-bezier(.34,1.56,.64,1); --ms: 200ms; --back: 320ms;
-  color-scheme: light;
+/* 선 아이콘 (마스크). 클레이와 명세 테마(data-flat)가 같이 써요. */
+:root {
   --i-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 21v-6h4v6'/%3E%3C/svg%3E");
   --i-set: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'/%3E%3C/svg%3E");
   --i-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'/%3E%3C/svg%3E");
@@ -1189,6 +1178,32 @@ body { background-image: var(--tex); background-attachment: fixed; }
   --i-diary: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3'/%3E%3C/svg%3E");
   --i-chk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v4H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 14l2 2 4-4'/%3E%3C/svg%3E");
   --i-cal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  --i-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+  --i-mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6'/%3E%3C/svg%3E");
+  --i-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E");
+  --i-cam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/%3E%3C/svg%3E");
+  --i-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 5 5 2-2 4 4M15 8v.01'/%3E%3C/svg%3E");
+  --i-clip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7'/%3E%3C/svg%3E");
+  --i-money: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3 10h18M7 15h4'/%3E%3C/svg%3E");
+  --i-tip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E");
+  --i-smile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14.5c2 2.5 5 2.5 7 0M9 9.5v.01M15 9.5v.01'/%3E%3C/svg%3E");
+}
+
+/* ---------- 소프트 클레이 & 벤토 (data-skin="clay") ----------
+   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 홈의 다가오는 일정은 clayUp()이 그려요.
+   작은 글자는 12px 아래로 안 내려가고(--fmin), 글자색은 바탕과 4.5:1 이상. 흰 글자는 16px 이상일 때만 #FF7B89·#8B7CFF 위에 올려요. */
+:root[data-skin="clay"] {
+  --m-live: #00B894; --m-baby: #F47230; --m-fix: #257DE0; --m-save: #F2A600;
+  --bg: #F8F6FA; --surface: #FFFFFF; --surface-2: #FBF9FE; --ink: #2B2440; --muted: #6B6385; --faint: #9A93B2; --line: rgba(139,124,255,.16);
+  --accent: #5F4FD6; --accent-ink: #FFFFFF; --accent-soft: #EEE9FF; --yolk: #FFC65C; --yolk-soft: #FFF3DA; --danger: #B53D52;
+  --coral: #FF7B89; --coral-d: #E85F70; --coral-soft: #FFE9EC; --violet: #8B7CFF; --ok: #5FCB9B; --bad: #FF6B7A;
+  --shadow: 0 2px 4px rgba(61,47,107,.08), 0 10px 24px rgba(61,47,107,.10);
+  --well: inset 0 2px 4px rgba(61,47,107,.08);
+  --f-display: "Jua", "Pretendard Variable", "Noto Sans KR", sans-serif;
+  --f-body: "Pretendard Variable", "Pretendard", "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --c-docs: #4C62C4; --c-feed: #A85A1C; --c-sleep: #5F4FD6; --c-bath: #1F7A93; --c-clean: #28795A; --c-play: #B53D52; --c-health: #B53D52; --c-gear: #7A5F30; --c-mom: #98489A;
+  --r-card: 24px; --fmin: 12px; --ease: cubic-bezier(.34,1.56,.64,1); --ms: 200ms; --back: 320ms;
+  color-scheme: light;
 }
 :root[data-skin="clay"] body { font-size: 15px; line-height: 1.6; }
 :root[data-skin="clay"] .wrap { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); padding-top: 16px; gap: 24px; grid-template-columns: minmax(0, 1fr); }
@@ -1342,6 +1357,198 @@ body { background-image: var(--tex); background-attachment: fixed; }
 }
 @keyframes clayUp { from { transform: translateY(32px); opacity: 0; } }
 @keyframes clayIn { from { opacity: 0; } }
+
+/* ---------- 명세로 만든 테마의 공통 바탕 (data-flat) ----------
+   board(메모지 보드)처럼 색·글꼴·배치가 정해진 밝은 테마가 같이 써요. 여기에는 크기·간격·부품의 기본값만 두고, 모양은 아래 각 테마(data-skin)가 정해요.
+   그림 글자는 el()의 flatTx()가 빼거나 선 아이콘(.fi)으로 바꿔요. 글자는 12px 이상, 바탕과 4.5:1 이상, 누르는 곳은 44px 이상. */
+:root[data-flat] {
+  --m-live: #00876C; --m-baby: #D9601F; --m-fix: #257DE0; --m-save: #B87B00;
+  --f-body: "Pretendard Variable", "Pretendard", "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --fmin: 12px; --side: 20px; --sec: 40px; --pad: 16px; --rb: 10px; --ri: 10px; --ms: 200ms; --ease: ease-out;
+  --sel: var(--accent-soft); --sel-ink: var(--accent); --btn: var(--accent); --btn-ink: #FFFFFF; --focus: var(--accent); --h2: 20px; --w2: 700;
+  color-scheme: light;
+}
+:root[data-flat] body { font-size: 15px; line-height: 1.6; }
+:root[data-flat] .wrap { padding-left: max(var(--side), env(safe-area-inset-left, 0px)); padding-right: max(var(--side), env(safe-area-inset-right, 0px)); gap: 20px; grid-template-columns: minmax(0, 1fr); }
+:root[data-flat] .view, :root[data-flat] #homeView, :root[data-flat] .gpane, :root[data-flat] #moneyView, :root[data-flat] .today { gap: var(--sec); grid-template-columns: minmax(0, 1fr); } :root[data-flat] .sec, :root[data-flat] #growView { grid-template-columns: minmax(0, 1fr); } :root[data-flat] #growView, :root[data-flat] .sec { gap: 20px; }
+:root[data-flat] .logo, :root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .flatup h2, :root[data-flat] .group-h h3, :root[data-flat] .hero h2 { font-family: var(--f-display); font-weight: var(--w2); color: var(--ink); line-height: 1.3; letter-spacing: var(--ls, 0); }
+:root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .flatup h2, :root[data-flat] .group-h h3 { font-size: var(--h2) !important; margin: 0; }
+:root[data-flat] :is(.gcard-h, .grow-h, .sec-h, .group-h) small, :root[data-flat] .gcard h3 small { font: 400 13px/1.4 var(--f-body); color: var(--muted); }
+:root[data-flat] :where(small) { font-size: max(12px, .8em); }
+:root[data-flat] :is(.cc, .shpill, .twit.on, .twsep, .pbg, .vx.done .ic) { font-weight: 700; } :root[data-flat] :is(.vx .nm .gv, .medp .sub b, .hdate, .evprev) { font-weight: 400; }
+
+/* 선 아이콘 */
+:root[data-flat] .em { display: none; }
+:root[data-flat] .fi { display: inline-block; width: 1.35em; height: 1.35em; font-size: inherit; vertical-align: -.25em; color: var(--muted); overflow: hidden; text-indent: 200%; white-space: nowrap; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-flat] .mrow .fi { width: 20px; height: 20px; justify-self: center; } :root[data-flat] .htabs .e.fi { width: 22px; height: 22px; color: inherit; }
+:root[data-flat] [data-ic="feed"] { --ic: var(--i-feed); } :root[data-flat] [data-ic="pump"] { --ic: var(--i-pump); } :root[data-flat] [data-ic="pee"] { --ic: var(--i-pee); } :root[data-flat] [data-ic="poop"] { --ic: var(--i-poop); } :root[data-flat] [data-ic="sleep"] { --ic: var(--i-sleep); } :root[data-flat] [data-ic="temp"] { --ic: var(--i-temp); } :root[data-flat] [data-ic="med"] { --ic: var(--i-med); } :root[data-flat] [data-ic="hosp"] { --ic: var(--i-hosp); } :root[data-flat] [data-ic="vax"] { --ic: var(--i-vax); } :root[data-flat] [data-ic="chk"] { --ic: var(--i-chk); } :root[data-flat] [data-ic="cal"] { --ic: var(--i-cal); } :root[data-flat] [data-ic="diary"] { --ic: var(--i-diary); }
+:root[data-flat] .home-tab svg, :root[data-flat] #setBtn svg, :root[data-flat] .bot .pbtn svg, :root[data-flat] .pmenu svg { display: none; }
+:root[data-flat] .home-tab::before, :root[data-flat] #setBtn::before, :root[data-flat] #findBtn::before, :root[data-flat] .pbtn::before, :root[data-flat] .pmenu button::before { content: ""; width: 22px; height: 22px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-flat] .home-tab { --ic: var(--i-home); } :root[data-flat] #setBtn { --ic: var(--i-set); } :root[data-flat] #findBtn { --ic: var(--i-find); } :root[data-flat] .pbtn.plus { --ic: var(--i-plus); } :root[data-flat] .pbtn.mic { --ic: var(--i-mic); } :root[data-flat] .pbtn.send { --ic: var(--i-up); } :root[data-flat] #botCam { --ic: var(--i-cam); } :root[data-flat] #botAlbum { --ic: var(--i-img); } :root[data-flat] #botFileBtn { --ic: var(--i-clip); }
+
+/* 위쪽: 이름, 탭 */
+:root[data-flat] .icon-btn { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--ink); }
+:root[data-flat] .tabs { grid-template-columns: 48px repeat(4, minmax(0, 1fr)); background: none; border: 0; border-radius: 0; padding: 0; gap: 4px; }
+:root[data-flat] .tab { min-height: 44px; padding: 0; display: grid; place-items: center; border-radius: var(--rb); font-size: 15px; font-weight: 400; color: var(--muted); white-space: nowrap; background-image: none !important; }
+:root[data-flat] .tab[aria-current="page"] { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
+
+/* 고르는 것들: 고른 것만 색 */
+:root[data-flat] :is(.stage, .chip, .sexpick button, .tsort button, .chips button, .shpick button, .sp-q button, .evpal button.auto, .tadd, .albtn, .sp-tabs button) { min-height: 44px; border: 0; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); box-shadow: none; padding: 0 14px; font-size: 14px; font-weight: 400; }
+:root[data-flat] .evpal button.auto { height: 44px; } :root[data-flat] .evpal .sw { width: 36px; height: 36px; }
+:root[data-flat] :is(.stage[aria-selected="true"], .chip[aria-pressed="true"], .sexpick button[aria-pressed="true"], .tsort button[aria-pressed="true"], .chips button[aria-pressed="true"], .shpick button[aria-pressed="true"], .sp-q button[aria-pressed="true"], .evpal button.auto[aria-pressed="true"], .sp-tabs button[aria-pressed="true"], .sp-tabs button[aria-selected="true"]) { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
+:root[data-flat] .stage .now { background: none; color: inherit; padding: 0; font-size: 12px; }
+:root[data-flat] .stages, :root[data-flat] .tsort, :root[data-flat] .chips { gap: 8px !important; margin-top: 0; }
+:root[data-flat] .seg, :root[data-flat] .mtabs { border: 0; border-radius: var(--rb); padding: 0; gap: 4px; background: var(--surface-2); }
+:root[data-flat] .seg button, :root[data-flat] .mtabs button { flex: 1 1 auto; min-height: 44px; border: 0; border-radius: var(--rb); padding: 0 6px; background: none; color: var(--muted); font-size: 15px; font-weight: 400; white-space: nowrap; }
+:root[data-flat] .seg button[aria-pressed="true"], :root[data-flat] .mtabs button[aria-selected="true"] { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
+:root[data-flat] .seg.mini { width: 112px; }
+:root[data-flat] .htabs { background: none; border: 0; padding: 0; gap: 8px; margin: 0; }
+:root[data-flat] .htabs a { min-height: 60px; justify-content: center; gap: 4px; padding: 0; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 400; box-shadow: none; } :root[data-flat] .htabs a[aria-current="page"] { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
+:root[data-flat] .htabs .bd { background: var(--danger); top: 6px; right: 6px; min-width: 20px; line-height: 20px; text-align: center; font-weight: 700; }
+
+/* 묶음과 줄 */
+:root[data-flat] .gcard { gap: 16px; padding: var(--pad); }
+:root[data-flat] .gcard :is(.metric, .mst, .medp, .evalsec, .htop, .hmon, .alrow, .hsumrows), :root[data-flat] :is(.pushdevs li, .status, .summary, .saved-note, .banner, .warnbox, .sp-os, .sp-sum, .check, .crow) { border-radius: var(--ri) !important; }
+:root[data-flat] :is(.metric, .mst) { border: 0; box-shadow: none; }
+:root[data-flat] .metric .v, :root[data-flat] .mhead .mtot > b, :root[data-flat] .msum b { font-variant-numeric: tabular-nums; }
+:root[data-flat] .group { border-left: 0; } :root[data-flat] .group-h { padding: 0; } :root[data-flat] .tcard { padding: 14px 0; } :root[data-flat] .tcard h3 { font-size: 16px; font-weight: 700; } :root[data-flat] .tcard p { font-size: 13px; }
+:root[data-flat] .sp-entry { border: 0; border-radius: var(--r-card); padding: var(--pad); } :root[data-flat] .sp-entry .ic { display: none; } :root[data-flat] .vxtbl { border-radius: var(--r-card); }
+:root[data-flat] .htop { background: none; padding: 0; } :root[data-flat] .htop .hsum .metric { padding: 0; }
+:root[data-flat] :is(.badge, .vx .tag, .vx .st, .todos .late, .duec, .todos .cal, .sp-card .tg span) { border-radius: 999px; border: 0; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+:root[data-flat] .todos .late, :root[data-flat] .vx .st.late { background: color-mix(in srgb, var(--danger) 12%, #fff); color: var(--danger); } :root[data-flat] .duec, :root[data-flat] .todos .cal { background: var(--accent-soft); color: var(--accent); }
+:root[data-flat] .mnrow:has(> .mi) { grid-template-columns: minmax(0, 1fr) auto; } :root[data-flat] .mnrow .mi { display: none; }
+:root[data-flat] .mnrow { min-height: 48px; font-size: 15px; } :root[data-flat] .rec { min-height: 48px; padding: 4px 0; font-size: 14px; } :root[data-flat] .rec button { min-height: 44px; } :root[data-flat] .mbar { font-size: 13px; }
+:root[data-flat] .mnav > button { border: 0; border-radius: var(--rb); background: var(--surface-2); min-height: 44px; } :root[data-flat] .daynav button { width: 44px; height: 44px; border: 0; background: none; } :root[data-flat] .daynav b { font-size: 15px; }
+:root[data-flat] .drop-btn { border-radius: var(--ri); } :root[data-flat] .mpick, :root[data-flat] .bot .pmenu { border-radius: var(--ri); }
+
+/* 할 일 */
+:root[data-flat] .todos .tx, :root[data-flat] .todos button.tx { font-size: 15px; line-height: 1.45; } :root[data-flat] .todos .ci { display: none; }
+:root[data-flat] :is(.todos, .check, .oneday) input[type=checkbox], :root[data-flat] .sp-ck { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; flex: none; border-radius: 6px; border: 2px solid var(--muted); background: #fff center / 16px no-repeat; }
+:root[data-flat] :is(.todos, .check, .oneday) input[type=checkbox]:checked, :root[data-flat] .sp-ck:checked { border-color: var(--ink); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+:root[data-flat] .todos .del { width: 44px; height: 44px; margin: 0; border-radius: var(--rb); } :root[data-flat] :is(.okask, .delask) button { min-height: 44px; border-radius: var(--rb) !important; padding: 0 14px !important; font-size: 14px !important; }
+:root[data-flat] :is(.todos li.asking, .todos li.drag) { border-radius: var(--ri); }
+
+/* 버튼 */
+:root[data-flat] .btn { min-height: 48px; padding: 0 20px; border-radius: var(--rb); font-size: 16px; font-weight: 700; background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+:root[data-flat] .btn:disabled { opacity: 1; background: #E2E4E8; color: #6B7280; }
+:root[data-flat] .btn.ghost, :root[data-flat] .recform .btn.ghost { background: var(--surface-2); color: var(--ink); border: 0; box-shadow: none; } :root[data-flat] .btn.danger { background: none; color: var(--danger); border: 1px solid var(--danger); }
+:root[data-flat] .btn.sm { min-height: 44px; padding: 0 14px; font-size: 14px; } :root[data-flat] .medp .give.done { background: var(--accent-soft); color: var(--accent); }
+:root[data-flat] .toggle, :root[data-flat] .linkbtn { min-height: 44px; color: var(--accent); }
+:root[data-flat] .x { width: 44px; height: 44px; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); }
+:root[data-flat] #gHealth .htop .qadd button { min-height: 44px; border: 0; border-radius: var(--rb); padding: 0 14px; font-size: 14px; background: var(--ink); color: #fff; align-content: center; }
+:root[data-flat] .tohome { min-height: 44px; border: 0; border-radius: var(--rb); }
+:root[data-flat] .fab { position: static; width: 100%; background: var(--surface-2); color: var(--ink); box-shadow: none; }
+
+/* 입력 */
+:root[data-flat] :is(.field, .recform, .todoform, .diaryform, .medform, .search, .shpick, .altime, .ask-form, .chat, .vx .acts) :is(input:not([type=checkbox]):not(.wtype), textarea, select) { border: 1px solid var(--line2, var(--line)); border-radius: var(--ri); background: var(--field, #FFFFFF); box-shadow: none; padding: 10px 14px; min-height: 48px; min-width: 0; }
+:root[data-flat] :is(.recform, .todoform) :is(input[type=date], input[type=time]) { padding: 10px; }
+:root[data-flat] :is(input, textarea, select):not([type=checkbox]):focus { outline: 2px solid var(--focus); outline-offset: -1px; } :root[data-flat] ::placeholder { color: var(--hint); opacity: 1; }
+:root[data-flat] #mForm .hv :is(input, select) { border: 0; background: none; padding: 8px 2px; }
+:root[data-flat] .recform .hdate input, :root[data-flat] .evpal .sw.own input { min-height: 0; padding: 0; border: 0; background: none; } :root[data-flat] .hdate { border: 0; background: var(--surface-2); min-height: 44px; border-radius: var(--rb); padding: 10px 14px; }
+:root[data-flat] .recform .btn { grid-column: 1 / -1; }
+
+/* 아래 비서 줄 */
+:root[data-flat] #botBox.dock form.pill { box-shadow: none; } :root[data-flat] #botBox.dock .bmsgs { box-shadow: 0 3px 12px rgba(0,0,0,.12); border: 1px solid var(--line2, var(--line)); border-radius: var(--ri); }
+:root[data-flat] .bot form.pill textarea:focus { outline: none; } :root[data-flat] .bot .pbtn { width: 44px; height: 44px; border-radius: var(--rb); background: none; color: var(--muted); }
+:root[data-flat] .bot :is(.qm, .am) { border-radius: var(--ri); border: 0; }
+
+/* 시트 */
+:root[data-flat] .scrim { background: rgba(0,0,0,.4); } :root[data-flat] .sheet { background: var(--sheet, #FFFFFF); border-radius: 16px 16px 0 0; } :root[data-flat] .sheet-h { background: inherit; } :root[data-flat] .sheet { --bg: var(--sheet, #FFFFFF); }
+:root[data-flat] .sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 999px; background: #C9CDD3; margin: 10px auto 0; }
+:root[data-flat] .sheet-in { padding-left: 20px; padding-right: 20px; gap: 20px; }
+
+/* 일정 */
+:root[data-flat] .cc { border-radius: 4px; font-weight: 400; letter-spacing: -.05em; } :root[data-flat] .cc.sh { font-weight: 700; } :root[data-flat] .cal-m button.today .dn { background: var(--ink); color: #fff; } :root[data-flat] .cal-m .dn.sat { color: var(--c-docs); }
+:root[data-flat] #calView .gcard.calbig { padding-left: 6px; padding-right: 6px; }
+:root[data-flat] .flatup { display: grid; gap: 16px; } :root[data-flat] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-flat] .up-h a { min-height: 44px; display: grid; align-items: center; color: var(--accent); font-size: 14px; }
+:root[data-flat] .shifts { display: flex; gap: 16px; margin-top: -12px; font-size: 14px; color: var(--muted); } :root[data-flat] .shifts b { color: var(--ink); } :root[data-flat] .shifts b.shr { color: var(--danger); }
+:root[data-flat] .up-l { display: grid; gap: 12px; } :root[data-flat] .up-r { display: block; color: var(--ink); text-decoration: none; min-width: 0; } :root[data-flat] .up-r b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.4; } :root[data-flat] .up-r small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
+:root[data-flat] .hero { box-shadow: none; } :root[data-flat] .hann { min-height: 44px; font-size: 14.5px; } :root[data-flat] .hev { font-size: 14.5px; } :root[data-flat] .hrec { font-size: 13px; }
+
+/* 비었을 때 */
+:root[data-flat] .empty { border: 0; background: none; } :root[data-flat] .empty::before { content: ""; width: 48px; height: 48px; background: var(--muted); -webkit-mask: var(--i-smile) center / contain no-repeat; mask: var(--i-smile) center / contain no-repeat; } :root[data-flat] .todos .empty::before { display: none; } :root[data-flat] .todos .empty { font-size: 15px; color: var(--muted); }
+
+:root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat, .up-r):not(:disabled):active { transform: scale(.97); } :root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat, .up-r) { transition: transform var(--ms) var(--ease); }
+@media (prefers-reduced-motion: no-preference) { :root[data-flat] .sheet:not([hidden]) { animation: clayUp var(--ms) ease-out; } }
+@media (prefers-reduced-motion: reduce) { :root[data-flat] *, :root[data-flat] *::before { transition: none !important; animation: none !important; } }
+@media (min-width: 768px) { :root[data-flat] .wrap, :root[data-flat] .sheet-in { max-width: calc(560px + 2 * var(--side)); } :root[data-flat] #botBox.dock { max-width: 560px; } }
+
+/* 설정: 갈래마다 제목을 키우고 선으로 나눠요 */
+:root[data-flat] #setView > .grow-h + div { gap: 28px !important; } :root[data-flat] #setView .grow-h + div > :is(.blk, .field):not(:first-child) { border-top: 1px solid var(--line2, var(--line)); padding-top: 24px; } :root[data-flat] #setView .grow-h + div > :is(.actions, .status) { margin-top: -14px; }
+:root[data-flat] #setView .blk { display: grid; gap: 10px; } :root[data-flat] #setView .blk > * { margin-top: 0; margin-bottom: 0; } :root[data-flat] #setView :is(.blk > h4, .field > label:not(.check)) { font: 700 17px/1.4 var(--f-body); color: var(--ink); } :root[data-flat] #setView .blk .field > label { font-size: 15px; }
+:root[data-flat] #setView :is(.note, .hint) { font-size: 13.5px; line-height: 1.6; } :root[data-flat] :is(.note, .hint, .field) a { color: var(--accent); }
+:root[data-flat] #setView .row input { border: 1px solid var(--line2, var(--line)); border-radius: var(--ri); background: var(--field, #FFFFFF); padding: 10px 14px; min-height: 48px; min-width: 0; }
+/* 달별 기록: 달 줄, 합계, 표 사이를 띄워요 */
+:root[data-flat] .mstats { padding: 16px 0 8px; } :root[data-flat] .mdays { padding: 8px 0; }
+:root[data-flat] #q::placeholder { letter-spacing: -.03em; } :root[data-flat] #q { padding-left: 12px; padding-right: 8px; }
+:root[data-flat] .bot form.pill { align-items: end; } :root[data-flat] .bot form.pill textarea { padding: 10px 4px; line-height: 24px; min-height: 44px; align-self: center; }
+@media (max-width: 359px) { :root[data-flat] .bot form.pill ::placeholder { font-size: 14px; letter-spacing: -.05em; } :root[data-flat] .htabs .bd { top: 2px; right: 2px; } }
+
+/* ---------- 메모지 보드 (data-skin="board") ----------
+   점 찍힌 밝은 판에 종이를 2열로 붙여요. 두 칸짜리 노란 종이(홈 맨 위)에만 핀을 꽂고, 달력·가계부처럼 줄이 많은 곳은 반듯한 흰 종이 한 장이에요. */
+:root[data-skin="board"][data-flat] {
+  --bg: #F8FAFC; --surface: #FFFFFF; --surface-2: #F1F5F9; --ink: #1E293B; --muted: #475569; --hint: #64748B; --line: #0F172A1F; --line2: #64748B8C;
+  --accent: #1D4ED8; --accent-ink: #FFFFFF; --accent-soft: #E0ECFF; --yolk: #F59E0B; --yolk-soft: #FEF6C3; --danger: #B91C1C;
+  --accent: #1E293B; --accent-soft: #FEF6C3; --sel: #FEF08B; --sel-ink: #1E293B; --btn: #1E293B; --focus: #1E293B;
+  --c-docs: #1D4ED8; --c-feed: #B45309; --c-sleep: #6D28D9; --c-bath: #0E7490; --c-clean: #047857; --c-play: #BE185D; --c-health: #B91C1C; --c-gear: #854D0E; --c-mom: #A21CAF;
+  --f-display: "Gaegu", "Pretendard Variable", "Noto Sans KR", sans-serif;
+  --side: 16px; --pad: 14px; --rb: 10px; --ri: 6px; --r-card: 4px; --h2: 26px; --ease: cubic-bezier(.34,1.4,.64,1); --shadow: 0 3px 8px #0F172A1F;
+  --tex: radial-gradient(circle, #94A3B847 1.5px, transparent 1.6px);
+  --ls: -.05em;
+}
+:root[data-skin="board"][data-flat] body { background-size: 20px 20px; }
+:root[data-skin="board"][data-flat] .logo { font-size: 28px; }
+:root[data-skin="board"][data-flat] #dday { background: none; padding: 0; } :root[data-skin="board"][data-flat] #dday b { font: 700 15px/1 var(--f-body); }
+:root[data-skin="board"][data-flat] #findBtn { display: none; }
+
+/* 종이 */
+:root[data-skin="board"][data-flat] :is(.hero, .up-r, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard, .htabs a) { position: relative; border: 0; border-radius: 4px; box-shadow: var(--shadow); color: var(--ink); }
+:root[data-skin="board"][data-flat] :is(.hero, .up-r, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard)::after { content: ""; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; background: linear-gradient(135deg, #0F172A24 0 50%, #F8FAFC 50.5%); border-radius: 3px 0 0 0; pointer-events: none; }
+:root[data-skin="board"][data-flat] :is(.up-l, .todo .todos, .cats, .htabs) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+:root[data-skin="board"][data-flat] .hero { background: #FEF08A; transform: rotate(-1deg); padding: 26px 16px 18px; gap: 14px; margin-top: 8px; }
+:root[data-skin="board"][data-flat] .hero::before { content: ""; position: absolute; left: 50%; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FCA5A5 0 3px, #EF4444 4px); box-shadow: 0 3px 3px #0F172A40; }
+:root[data-skin="board"][data-flat] .hphoto { border-radius: 4px; background: #FFFFFF; } :root[data-skin="board"][data-flat] .hphoto.nopic { border: 1.5px dashed #475569; color: #1E293B; } :root[data-skin="board"][data-flat] .hphoto.nopic svg { color: #1E293B; }
+:root[data-skin="board"][data-flat] .hero h2 { font-size: 32px; } :root[data-skin="board"][data-flat] .hann, :root[data-skin="board"][data-flat] .hrec { color: #475569; } :root[data-skin="board"][data-flat] .hev { color: #1E293B; } :root[data-skin="board"][data-flat] .hrec { text-align: left; }
+:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+1), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+1) { background: #FBCFE8; transform: rotate(-1.2deg); }
+:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+2), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+2) { background: #A7F3D0; transform: rotate(1deg); }
+:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+3), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+3) { background: #BAE6FD; transform: rotate(1.4deg); }
+:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n) { background: #FBCFE8; transform: rotate(-1deg); }
+:root[data-skin="board"][data-flat] .up-r { padding: 14px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; } :root[data-skin="board"][data-flat] .up-r b { font: 700 18px/1.35 var(--f-body); } :root[data-skin="board"][data-flat] .up-r small { margin-top: auto; color: #334155; }
+
+/* 할 일: 한 장에 하나. 직접 순서를 바꿀 때와 확인을 물을 때만 두 칸 */
+:root[data-skin="board"][data-flat] .todo { background: none; box-shadow: none; padding: 0; }
+:root[data-skin="board"][data-flat] .todo .todos > li { display: flex; flex-wrap: wrap; align-content: space-between; align-items: center; gap: 4px 8px; min-height: 116px; padding: 12px 8px 10px 14px; }
+:root[data-skin="board"][data-flat] .todo .todos > li > .tx { order: -1; flex: 1 0 100%; min-height: 44px; font-weight: 700; padding-right: 4px; color: var(--ink); } :root[data-skin="board"][data-flat] .todos li > .del { margin-left: auto; color: #334155; }
+:root[data-skin="board"][data-flat] .todos > li.done > .tx { font-weight: 400; } :root[data-skin="board"][data-flat] .todos > li :is(.late, .duec, .when) { background: #FFFFFFB3; color: #1E293B; font-size: 12px; } :root[data-skin="board"][data-flat] .todos > li .late { color: #991B1B; }
+:root[data-skin="board"][data-flat] .todos > li.asking, :root[data-skin="board"][data-flat] .todos > li:has(> .delask), :root[data-skin="board"][data-flat] .todos > li:has(> .grip) { grid-column: 1 / -1; min-height: 0; transform: none; }
+:root[data-skin="board"][data-flat] .todos > li:has(> .grip) { flex-wrap: nowrap; } :root[data-skin="board"][data-flat] .todos > li:has(> .grip) > .tx { order: 0; flex: 1; min-height: 0; } :root[data-skin="board"][data-flat] .todos .grip { min-width: 28px; min-height: 44px; display: grid; place-items: center; color: #334155; }
+:root[data-skin="board"][data-flat] .todo .todos > li:is(.empty, .donetog, .clrdone) { grid-column: 1 / -1; min-height: 44px; padding: 0; background: none; transform: none; border: 0; } :root[data-skin="board"][data-flat] .todos li.donetog button { min-height: 44px; font-size: 14px; }
+:root[data-skin="board"][data-flat] .todos > li :is(.okask, .delask) button:not(.yes) { background: #FFFFFF; border: 0; }
+
+/* 꿀팁·기록 */
+:root[data-skin="board"][data-flat] .cat { height: auto; min-height: 72px; padding: 12px 14px; } :root[data-skin="board"][data-flat] .cat .nm { font-size: 15px; } :root[data-skin="board"][data-flat] .cat .dot, :root[data-skin="board"][data-flat] .cat .ic { display: none; } :root[data-skin="board"][data-flat] .cat .ct { color: #334155; } :root[data-skin="board"][data-flat] .cat[aria-pressed="true"] { background: #FEF08B; box-shadow: var(--shadow), inset 0 0 0 2px #1E293B; }
+:root[data-skin="board"][data-flat] .group { background: none; box-shadow: none; overflow: visible; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; border-radius: 0 !important; } :root[data-skin="board"][data-flat] .group-h { grid-column: 1 / -1; } :root[data-skin="board"][data-flat] .groups { gap: var(--sec); }
+:root[data-skin="board"][data-flat] .tcard { padding: 14px; min-height: 128px; overflow: hidden; } :root[data-skin="board"][data-flat] .tcard .bd { min-width: 0; } :root[data-skin="board"][data-flat] .tcard .mt { flex-wrap: wrap; white-space: normal; color: #334155; } :root[data-skin="board"][data-flat] .tcard .mt .sub { color: inherit; } :root[data-skin="board"][data-flat] .tcard h3 { -webkit-line-clamp: 2; } :root[data-skin="board"][data-flat] .tcard p { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #334155; } :root[data-skin="board"][data-flat] .tcard .badge { background: #FFFFFFB3; color: #1E293B; } :root[data-skin="board"][data-flat] .tcard .star { color: #1E293B; }
+:root[data-skin="board"][data-flat] .htabs a { background: #FFFFFF; flex-direction: row; gap: 8px; min-height: 52px; font-size: 15px; transform: rotate(-.6deg); } :root[data-skin="board"][data-flat] .htabs a:nth-child(even) { transform: rotate(.6deg); } :root[data-skin="board"][data-flat] .htabs a[aria-current="page"] { background: #FEF08B; box-shadow: var(--shadow); }
+:root[data-skin="board"][data-flat] :is(.stage, .chip, .tsort button, .tadd) { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); } :root[data-skin="board"][data-flat] .tadd { font-weight: 700; }
+:root[data-skin="board"][data-flat] .tabs { background: #FFFFFF; border-radius: 4px; box-shadow: var(--shadow); padding: 4px; } :root[data-skin="board"][data-flat] .tab { border-radius: 4px; }
+:root[data-skin="board"][data-flat] .seg button, :root[data-skin="board"][data-flat] .mtabs button { border-radius: 6px; } :root[data-skin="board"][data-flat] .seg, :root[data-skin="board"][data-flat] .mtabs { border-radius: 6px; }
+
+/* 바닥 띠 */
+:root[data-skin="board"][data-flat] #botBox.dock { left: 0; right: 0; bottom: 0; max-width: none; padding: 0 0 calc(max(var(--kb, 0px), env(safe-area-inset-bottom, 0px))); background: #1E293B; gap: 0; }
+:root[data-skin="board"][data-flat] #botBox.dock form.pill { width: 100%; max-width: 592px; margin: 0 auto; background: none; border: 0; border-radius: 0; padding: 10px 12px; }
+:root[data-skin="board"][data-flat] .bot form.pill textarea { color: #FFFFFF; } :root[data-skin="board"][data-flat] .bot form.pill ::placeholder { color: #CBD5E1; } :root[data-skin="board"][data-flat] .bot .pbtn, :root[data-skin="board"][data-flat] .bot .pbtn.mic { color: #FFFFFF; background: none; } :root[data-skin="board"][data-flat] .bot .pbtn.send, :root[data-skin="board"][data-flat] .bot .pbtn.send:disabled { background: #334155; color: #FFFFFF; opacity: 1; } :root[data-skin="board"][data-flat] .bot .pbtn.send.lit { background: #FEF08B; color: #1E293B; } :root[data-skin="board"][data-flat] .bot .mic.on { background: #DC2626; }
+:root[data-skin="board"][data-flat] #botBox.dock .bmsgs, :root[data-skin="board"][data-flat] #botBox.dock .ask-chips, :root[data-skin="board"][data-flat] #botBox.dock .batt { width: calc(100% - 24px); max-width: 560px; margin: 10px auto 0; }
+:root[data-skin="board"][data-flat] #botBox.dock .ask-chips { background: none; box-shadow: none; padding: 0; } :root[data-skin="board"][data-flat] .ask-chips button { min-height: 44px; border: 0; border-radius: 6px; background: #334155; color: #FFFFFF; font-size: 14px; } :root[data-skin="board"][data-flat] .ask-form .ask-chips button { background: var(--surface-2); color: var(--ink); }
+:root[data-skin="board"][data-flat] .btn { min-height: 46px; } :root[data-skin="board"][data-flat] .fab { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-skin="board"][data-flat] .bot .qm { background: #FEF08B; }
+@media (prefers-reduced-motion: no-preference) { :root[data-skin="board"][data-flat] .stuck { animation: boardStick 200ms cubic-bezier(.34,1.4,.64,1); } }
+@media (max-width: 359px) { :root[data-skin="board"][data-flat] .hero-t { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; } :root[data-skin="board"][data-flat] .hphoto { width: 96px; height: 96px; } :root[data-skin="board"][data-flat] .hero h2 { font-size: 28px; } }
+:root[data-skin="board"][data-flat] .pin { border-left: 0; border-radius: 4px; }
+:root[data-skin="board"][data-flat] #setView > .grow-h + div { background: #FFFFFF; border-radius: 4px; box-shadow: var(--shadow); padding: 18px 14px; }
+:root[data-skin="board"][data-flat] .ask-form { background: none; box-shadow: none; border: 0; padding: 0; gap: 12px; }
+@media (max-width: 359px) { :root[data-skin="board"][data-flat] .logo { font-size: 24px; } }
+@keyframes boardStick { from { scale: 1.1; } }
 </style>
 </head>
 <body>
@@ -1439,10 +1646,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <div class="grow-h"><h2 id="growTitle">지한이 기록</h2><small id="growSub"></small></div>
 
     <nav class="htabs" id="healthNav" aria-label="기록 보기">
-      <a href="#grow" data-t="med"><span class="e" aria-hidden="true">💊</span>투약</a>
-      <a href="#health/hosp" data-t="hosp"><span class="e" aria-hidden="true">🏥</span>병원</a>
-      <a href="#health/vax" data-t="vax"><span class="e" aria-hidden="true">💉</span>접종·검진</a>
-      <a href="#health/diary" data-t="diary"><span class="e" aria-hidden="true">✏️</span>육아 일기</a>
+      <a href="#grow" data-t="med"><span class="e fi" data-ic="med" aria-hidden="true">💊</span>투약</a>
+      <a href="#health/hosp" data-t="hosp"><span class="e fi" data-ic="hosp" aria-hidden="true">🏥</span>병원</a>
+      <a href="#health/vax" data-t="vax"><span class="e fi" data-ic="vax" aria-hidden="true">💉</span>접종·검진</a>
+      <a href="#health/diary" data-t="diary"><span class="e fi" data-ic="diary" aria-hidden="true">✏️</span>육아 일기</a>
     </nav>
 
     <div class="gpane" id="gRec" hidden>
@@ -1458,18 +1665,18 @@ body { background-image: var(--tex); background-attachment: fixed; }
     </section>
 
     <section class="gcard" id="dTempCard">
-      <div class="gcard-h"><h3>🌡️ 체온</h3><small>최근 72시간</small></div>
+      <div class="gcard-h"><h3><span class="em">🌡️ </span>체온</h3><small>최근 72시간</small></div>
       <div class="tchart" id="hTempChart"></div>
       <div class="recs" id="hTemp"></div>
     </section>
 
     <section class="gcard" id="dPoopCard">
-      <div class="gcard-h"><h3>💩 대변 간격</h3><small>최근 7번</small></div>
+      <div class="gcard-h"><h3><span class="em">💩 </span>대변 간격</h3><small>최근 7번</small></div>
       <div id="hPoop"></div>
     </section>
 
     <section class="gcard">
-      <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
+      <div class="gcard-h"><h3><span class="em">📅 </span>달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
       <div id="careMonths"></div>
     </section>
 
@@ -1503,20 +1710,20 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <p class="warnbox" id="hAlert" role="note" hidden></p>
       </section>
       <section class="gcard" data-ht="med">
-        <div class="gcard-h"><h3>💊 투약</h3><small>최근 72시간</small></div>
+        <div class="gcard-h"><h3><span class="em">💊 </span>투약</h3><small>최근 72시간</small></div>
         <div id="hMeds"></div>
         <div class="recs" id="hMed"></div>
       </section>
       <section class="gcard" data-ht="hosp">
-        <div class="gcard-h"><h3>📅 다가오는 예약</h3><small>캘린더·할 일과 같은 예약</small></div>
+        <div class="gcard-h"><h3><span class="em">📅 </span>다가오는 예약</h3><small>캘린더·할 일과 같은 예약</small></div>
         <div class="recs" id="hBook"></div>
       </section>
       <section class="gcard" data-ht="hosp">
-        <div class="gcard-h"><h3>🏥 병원</h3><small>최근 3번</small></div>
+        <div class="gcard-h"><h3><span class="em">🏥 </span>병원</h3><small>최근 3번</small></div>
         <div class="recs" id="hHosp"></div>
       </section>
       <section class="gcard" id="hMonCard">
-        <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
+        <div class="gcard-h"><h3><span class="em">📅 </span>달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
         <div id="hMonths"></div>
         <a class="more" href="#health/day">비서에게 말로 적은 하루 기록 보기 ›</a>
       </section>
@@ -1530,21 +1737,21 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
     <div class="gpane" id="gDiary" hidden>
       <section class="gcard">
-        <div class="gcard-h"><h3>✏️ 육아 일기</h3>
+        <div class="gcard-h"><h3><span class="em">✏️ </span>육아 일기</h3>
           <div class="daynav"><button type="button" id="diaPrev" aria-label="전날">‹</button><b id="diaLabel"></b><button type="button" id="diaNext" aria-label="다음날">›</button></div></div>
         <div id="diaDay"></div>
       </section>
       <section class="gcard">
-        <div class="gcard-h"><h3>📅 지난 일기</h3><small>누르면 고칠 수 있어요</small></div>
+        <div class="gcard-h"><h3><span class="em">📅 </span>지난 일기</h3><small>누르면 고칠 수 있어요</small></div>
         <div id="diaMonths"></div>
       </section>
     </div>
 
     <div class="gpane" id="gVax" hidden>
       <section class="gcard">
-        <div class="gcard-h"><h3 id="vxHead">💉 예방접종</h3><small id="vxCount"></small></div>
+        <div class="gcard-h"><h3 id="vxHead"><span class="em">💉 </span>예방접종</h3><small id="vxCount"></small></div>
         <div class="mtabs" role="tablist" aria-label="접종·검진 보기">
-          <button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button><button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">검진</button>
+          <button type="button" role="tab" id="vxByTbl"><span class="em">📋 </span>한눈에 표</button><button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">검진</button>
         </div>
         <p class="note" id="vxIntro"></p>
       </section>
@@ -1653,17 +1860,28 @@ let images = [];        // [{file, url}]
 
 // ---------- Helpers ----------
 const $ = s => document.querySelector(s);
+// 명세 테마에서는 앱이 붙인 그림 글자를 빼고(글자가 그것뿐이면 같은 뜻의 선 아이콘), 가운뎃점으로 이은 말은 쉼표로 이어요. 보이는 글만 바꾸고 저장된 값은 그대로예요.
+// 가족이 직접 쓴 글(일기·메모·대화)은 건드리지 않아요.
+const isFlat = () => document.documentElement.hasAttribute("data-flat");
+const EM_IC = { "🍼": "feed", "🥛": "pump", "💧": "pee", "💩": "poop", "😴": "sleep", "🌡️": "temp", "💊": "med", "🏥": "hosp", "💉": "vax", "🩺": "chk", "🦷": "chk", "📅": "cal", "📝": "diary", "✏️": "diary" };
+const EM_RE = /(?:🍼|🥛|💧|💩|😴|🌡️|💊|🏥|💉|🩺|🦷|📅|📝|✏️|📋|📌|🧾|❓|💰|💸|📂|💾|📷|🗑|📎|🔄|🔔|⏰|🧷|🛒|👕|🛁|🤱|🧸|📦|📍) /gu;
+const OWN_TX = /(?:^| )(?:qm|am|evmemo|calmemo|tx|ph)(?: |$)/;
+function flatTx(v, n) {
+  const s = String(v); if (!isFlat() || OWN_TX.test(n?.className || "")) return s;
+  const only = EM_IC[s.trim()]; if (only && n) { n.classList.add("fi"); n.dataset.ic = only; return s; }
+  return s.replace(EM_RE, "").replace(/ · /g, ", ").replace(/(\S) ›$/, "$1");
+}
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
     if (k === "class") n.className = v;
-    else if (k === "text") n.textContent = v;
+    else if (k === "text") n.textContent = flatTx(v, n);
     else if (k === "style") n.setAttribute("style", v);
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v === true ? "" : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : document.createTextNode(flatTx(k, n)));
   return n;
 }
 const arr = v => Array.isArray(v) ? v.filter(x => typeof x === "string" && x.trim()).map(x => x.trim()) : [];
@@ -1841,6 +2059,7 @@ function showView() {
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   if (v !== "cal" && !$("#calSheet").hidden) closeCalDay();
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
+  if (isFlat()) $("#tipsView .search").after($("#addBtn")); else if ($("#addBtn").parentElement !== document.body) $("#scrim").before($("#addBtn"));   // 명세 테마는 떠서 가리지 않게 검색 아래에 둬요
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set")); keepBarDraw();
@@ -2745,17 +2964,17 @@ const COLORS = [
 const isClay = () => document.documentElement.dataset.skin === "clay";
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function themeBlock() {
-  const pick = (key, val, box) => { lsSet(key, val); applySkin(); colorWrap.hidden = isClay(); box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === val))); };
+  const pick = (key, val, box) => { lsSet(key, val); applySkin(); colorWrap.hidden = isClay() || isFlat(); box.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === val))); };
   const cur = lsGet("yw.skin"), bold = (text, top) => el("p", { class: "note", style: `font-weight:700;color:var(--ink)${top ? ";margin-top:6px" : ""}`, text });
   const skinBtn = ([v, n]) => el("button", { type: "button", class: "skin", "data-v": v, "aria-pressed": String(v === cur), onclick: () => pick("yw.skin", v, skinBox) },
     el("i", { "data-s": v, "aria-hidden": "true" }), n);
-  const skinBox = el("div", { style: "display:grid;gap:8px" }, bold("새 디자인 시제품"), el("div", { class: "skins one" }, skinBtn(["clay", "소프트 클레이 & 벤토"])),
+  const skinBox = el("div", { style: "display:grid;gap:8px" }, bold("새 디자인 시제품"), el("div", { class: "skins one" }, [["clay", "소프트 클레이 & 벤토"], ["board", "메모지 보드"]].map(skinBtn)),
     bold("종이"), el("div", { class: "skins" }, SKINS.map(skinBtn)));
   const colorBox = el("div", { style: "display:grid;gap:8px" }), curC = lsGet("yw.color");
   for (const [g, list] of COLORS) colorBox.append(el("p", { class: "note", text: g }),
     el("div", { class: "skins sm" }, ...list.map(([v, n, bg, sf, ac]) => el("button", { type: "button", class: "skin", "data-v": v, "aria-pressed": String(v === curC), onclick: () => pick("yw.color", v, colorBox) },
       el("i", { class: "pal" + (v === "dark" ? " dk" : ""), style: bg ? `--pb:${bg};--ps:${sf};--pa:${ac}` : "", "aria-hidden": "true" }), n))));
-  const colorWrap = el("div", { style: "display:grid;gap:8px" }, bold("색", true), colorBox); colorWrap.hidden = isClay();
+  const colorWrap = el("div", { style: "display:grid;gap:8px" }, bold("색", true), colorBox); colorWrap.hidden = isClay() || isFlat();
   return el("div", { class: "blk" },
     el("h4", { text: "화면 테마" }),
     el("p", { class: "note", text: "이 휴대폰에만 적용돼요. 시제품은 색까지 정해져 있고, 종이는 색을 따로 골라요. 원래색은 휴대폰이 어두운 모드일 때 저절로 어두워져요." }),
@@ -5518,7 +5737,7 @@ function renderCare(ageDays, born) {
 function renderGrow() {
   if (curView() !== "grow") return;
   const t = today0(), ageDays = Math.round((t - birth()) / 864e5), born = ageDays >= 0, nowM = ageDays / 30.4375;
-  $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
+  $("#growSub").textContent = flatTx(born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`);
   const ht = healthTab(), care = ht === "med" || ht === "hosp";
   $("#growTitle").textContent = ht === "day" ? "지한이 하루" : "지한이 기록";
   for (const a of document.querySelectorAll("#healthNav a")) { if (a.dataset.t === ht) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
@@ -6153,12 +6372,12 @@ let vxSheetDraw = null;     // 표에서 연 창이 떠 있을 때 다시 그리
 function vxDraw() { renderGrow(); if (vxSheetDraw) vxSheetDraw(); }
 function renderVax(born) {
   const nat = VDOSES.filter(d => d.kind !== "o" && vaxDone[d.id] !== "skip"), doneN = nat.filter(d => ymdOk(vaxDone[d.id])).length, late = VDOSES.filter(d => vStatus(d) === "late").length;
-  $("#vxCount").textContent = `국가접종 ${doneN}/${nat.length}${late ? ` · 놓친 것 ${late}` : ""}`;
+  $("#vxCount").textContent = flatTx(`국가접종 ${doneN}/${nat.length}${late ? ` · 놓친 것 ${late}` : ""}`);
   $("#vxByDate").setAttribute("aria-selected", String(!vxTbl && vxMode === "date")); $("#vxByVac").setAttribute("aria-selected", String(!vxTbl && vxMode === "vac")); $("#vxByChk").setAttribute("aria-selected", String(!vxTbl && vxMode === "chk")); $("#vxByTbl").setAttribute("aria-selected", String(vxTbl));
   $("#vxSrcs").replaceChildren(...VAX_SRCS.map(([n, u]) => el("li", {}, el("a", { href: u, target: "_blank", rel: "noopener noreferrer", text: n }))));
   if (vxTbl) return renderVaxTable();
   if (vxMode === "chk") return renderChecks();
-  $("#vxHead").textContent = "💉 예방접종";
+  $("#vxHead").textContent = flatTx("💉 예방접종");
   $("#vxIntro").textContent = (birthDate ? `생일(${dotYmd(ymd(birthDate))}) 기준으로 계산했어요.` : `아직 태어나기 전이라 예정일(${dotYmd(ymd(DUE))}) 기준으로 계산했어요. 설정에서 생일을 넣으면 다시 계산해요.`)
     + " 맞은 날 '맞았어요'를 누르면 캘린더에도 완료로 보여요.";
   const box = $("#vxList");
@@ -6247,8 +6466,8 @@ function vxChkRow(c) {
 }
 function renderChecks() {
   const list = chkList(), doneN = list.filter(c => ymdOk(vaxDone[c.id])).length;
-  $("#vxHead").textContent = "🩺 영유아검진";
-  $("#vxCount").textContent = `받은 검진 ${doneN}/${list.length}`;
+  $("#vxHead").textContent = flatTx("🩺 영유아검진");
+  $("#vxCount").textContent = flatTx(`받은 검진 ${doneN}/${list.length}`);
   $("#vxIntro").textContent = (birthDate ? `생일(${dotYmd(ymd(birthDate))}) 기준이에요.` : `예정일(${dotYmd(ymd(DUE))}) 기준이에요. 설정에서 생일을 넣으면 다시 계산해요.`)
     + ` 모두 무료예요. 기간이 시작되기 4주 전에 홈 오늘 할 일에 '예약하기'가 떠요. 소아과에 전화나 똑닥으로 예약하고 체크해 주세요.`;
   const lim = ymd(babyDate(36, 0)), shown = list.filter(c => vxAll || c.a < lim || ymdOk(vaxDone[c.id]));
@@ -6297,8 +6516,8 @@ function vtRows() {
 function renderVaxTable() {
   const { vac, chk } = vtRows(), t = today0(), cur = VT_COLS.findLastIndex(m => babyDate(m, 0) <= t);
   const nat = VDOSES.filter(d => d.kind !== "o" && vaxDone[d.id] !== "skip"), nd = nat.filter(d => ymdOk(vaxDone[d.id])).length;
-  $("#vxHead").textContent = "📋 접종·검진 한눈에";
-  $("#vxCount").textContent = `접종 ${nd}/${nat.length} · 검진 ${CHECK_EV.filter(c => ymdOk(vaxDone[c[0]])).length}/${CHECK_EV.length}`;
+  $("#vxHead").textContent = flatTx("📋 접종·검진 한눈에");
+  $("#vxCount").textContent = flatTx(`접종 ${nd}/${nat.length} · 검진 ${CHECK_EV.filter(c => ymdOk(vaxDone[c[0]])).length}/${CHECK_EV.length}`);
   $("#vxIntro").textContent = "표를 옆으로 밀면 다음 나이가 나와요. 줄을 누르면 날짜가 나오고, 거기서 바로 체크할 수 있어요.";
   const ST = { done: "완료", skip: "해당 없음", late: "시기 지남", now: "지금", soon: "곧", later: "예정" };
   const row = r => {
@@ -6830,7 +7049,7 @@ function renderCal() {
       sh.chg ? el("button", { type: "button", text: `원래대로 (${sh.base})`, onclick: () => { shiftPickOpen = false; shiftSet(calSel, ""); } }) : null,
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
         fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
-  $("#calDayTitle").textContent = fmtDay(sd) + (calSel === todayS ? " · 오늘" : "");
+  $("#calDayTitle").textContent = flatTx(fmtDay(sd) + (calSel === todayS ? " · 오늘" : ""));
   // While the add/edit form is open, the header shows only the date.
   const fo = !$("#evForm").hidden;
   $("#calAddBtn").hidden = fo; $("#calShift").hidden = fo;
@@ -7247,6 +7466,7 @@ function todoDragStart(e, id) {
   // Listen on the window: moving the row in the page would drop a capture held by the handle.
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
 }
+const todoSeen = {};
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
@@ -7255,6 +7475,7 @@ function renderTodos() {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
+    const was = todoSeen[k], now = new Set([...top, ...list].map(x => x.b?.id || x.e?.id || x.id)); todoSeen[k] = now;   // 새로 생긴 할 일만 '톡' 붙어요 (메모지 보드)
     $(ul).replaceChildren(...(n ? [...top.map(item), ...list.map(v => todoItem(v, hand))] : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
@@ -7264,6 +7485,7 @@ function renderTodos() {
             el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.filter(v => !v.e && !v.b).map(v => v.id); ids.forEach(id => delete todos[id]); renderTodos(); todoWriteMany(ids); } }),
             el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
+    if (was && isFlat()) for (const li of $(ul).children) if (li.dataset.id && now.has(li.dataset.id) && !was.has(li.dataset.id)) li.classList.add("stuck");
     $(k === "T" ? "#todoSortT" : "#todoSort").replaceChildren(...TODO_SORT.map(([m, nm]) => el("button", { type: "button", "aria-pressed": String(todoSort[k] === m), text: nm,
       onclick: () => { todoSort[k] = m; lsSet("yw.todoSort", JSON.stringify(todoSort)); renderTodos(); } })));
   }
@@ -7763,7 +7985,7 @@ function homeRecLine(t0) {
   if (!list.length && !temp) return null;
   const parts = Object.keys(CARE_K).filter(k => k !== "temp").map(k => { const l = list.filter(e => e.k === k), ml = l.reduce((n, e) => n + (e.ml || 0), 0); return l.length ? `${CARE_K[k]} ${l.length}번${ml ? ` ${ml}ml` : ""}` : ""; }).filter(Boolean);
   const tx = temp ? el("span", { class: tempLevel(temp.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(temp.v)}° (${agoText(temp.at)})` }) : null;
-  return el("a", { class: "hrec", href: "#health/day", "aria-label": "오늘 적은 기록 보기" }, "오늘 적은 기록 · ", parts.join(" · "), parts.length && tx ? " · " : "", tx, " ›");
+  return el("a", { class: "hrec", href: "#health/day", "aria-label": "오늘 적은 기록 보기" }, isFlat() ? "오늘 적은 기록 " : "오늘 적은 기록 · ", parts.join(" · "), parts.length && tx ? " · " : "", tx, isFlat() ? null : " ›");
 }
 function homeCard(t0) {
   const age = Math.round((t0 - birth()) / 864e5), nth = (n, d) => d ? `${n} ${(Math.round((t0 - parseYmd(d)) / 864e5) + 1).toLocaleString("ko-KR")}일` : "";
@@ -7784,6 +8006,7 @@ function renderToday() {
   const up = allEvents().filter(e => evEnd(e) >= ymd(t0) && !e.done).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
   const a = shiftOn(ymd(t0)), b = shiftOn(ymd(tm));
   if (isClay()) { box.replaceChildren(homeCard(t0), clayUp(t0, up, a, b)); return; }
+  if (isFlat()) { box.replaceChildren(homeCard(t0), flatUp(t0, up, a, b)); return; }
   // Date in its own column, so a long title wraps under the title, not under the date.
   // A multi-day event takes the whole row (its long date would push every title right).
   const upRow = e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
@@ -7795,6 +8018,15 @@ function renderToday() {
         ...(up.length ? up.slice(0, N).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))));
 }
 // 클레이 테마의 다가오는 일정 세 개.
+// 명세 테마의 다가오는 일정: 이름과 날짜만 있는 종이(항목) 네 개. 모양은 테마 CSS가 정해요.
+function flatUp(t0, up, a, b) {
+  const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; }, sh = (n, s) => el("span", {}, n + " ", el("b", { class: s.work ? "" : "shr", text: s.l }));
+  return el("section", { class: "flatup", "aria-label": "다가오는 일정" },
+    el("div", { class: "up-h" }, el("h2", { text: "다가오는 일정" }), up.length > 4 ? el("a", { href: "#cal", text: `모두 보기 (${up.length}개)` }) : null),
+    a && b ? el("div", { class: "shifts", "aria-label": "아빠 근무" }, sh("오늘", a), sh("내일", b)) : null,
+    up.length ? el("div", { class: "up-l" }, up.slice(0, 4).map(e => el("a", { class: "up-r", href: "#cal", onclick: go(e.d < ymd(t0) ? ymd(t0) : e.d) },
+      el("b", { text: e.title.replace(/^(💉|🩺) /, "") }), el("small", { text: [evRangeDow(e), e.vax ? "" : e.t, e.vax ? "" : WHO_EV[e.who]?.[0]].filter(Boolean).join(" ") })))) : el("p", { class: "note", text: "일정이 없어요" }));
+}
 function clayUp(t0, up, a, b) {
   const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; };
   const row = e => { const k = e.title.startsWith("🩺") ? "chk" : e.vax || e.vk ? "vax" : "cal";
