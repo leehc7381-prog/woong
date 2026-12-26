@@ -729,7 +729,11 @@ if (EMU) {
     for (const x of [a, b]) { await x.page.waitForSelector("#trashBar:not([hidden])"); assert.match(await x.page.innerText("#trashBar"), /구글에서 지운 일정 1개/); }
     await b.page.click("#trashBar button:has-text('되돌리기')"); await b.page.click(".trashbox button:has-text('되돌리기')");
     const mine = async () => Object.entries((await famGet("t-cal")).events).filter(([, e]) => e?.title);
-    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].g && !l[0][1].gs; }, "되돌리기");
+    // 되돌리기도 구글 창을 저절로 열지 않아요: 앱에 먼저 살아나고, 위 줄 '구글에 넣기'로 구글에도.
+    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].gs === 1; }, "되돌리기 (앱)");
+    if (await b.page.isVisible("#sheet .x")) await b.page.click("#sheet .x");
+    await b.page.waitForSelector("#gcalBar:not([hidden])"); await b.page.click("#gcalBar button");
+    await until(async () => { const l = await mine(); return l.length === 1 && l[0][1].g && !l[0][1].gs; }, "되돌리기 (구글)");
     assert.equal((await mine())[0][1].m, "수첩"); assert.equal(cal.live().length, 1); assert.equal(Object.keys((await famGet("t-cal")).events.trash || {}).length, 0);
     await a.page.click("#gcalPull button"); await a.page.clock.runFor(1500); assert.equal((await mine()).length, 1); await a.close(); await b.close();
   });
