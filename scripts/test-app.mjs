@@ -1089,7 +1089,7 @@ await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바�
 await t("명세 테마: 색이 정해져 있고, 홈이 바뀌고, 고른 색과 저장된 글은 그대로예요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
   await a.say("오늘 할 일 추가 💊 약 · 분유 사기"); if (await p.isVisible("#sheet")) await p.keyboard.press("Escape");
-  for (const s of ["board"]) {
+  for (const s of ["board", "photo"]) {
     await p.click("#setBtn"); await p.click(`.skin[data-v=${s}]`);
     assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [s, "light", ""]); assert.equal(await p.locator(".skin[data-v=sage]").isVisible(), false);
     await p.click("#tabHome"); await p.waitForSelector(".flatup .up-r"); assert.ok(await p.locator(".flatup .up-r").count() <= 4);

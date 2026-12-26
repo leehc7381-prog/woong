@@ -9,7 +9,7 @@
 - `firestore.rules`: Firestore 보안 규칙(2단계). Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요. 기록을 새 방식으로 옮긴 뒤 **예전 사본이 정리된 다음**(앱 설정 → 백업 아래 "예전 사본 정리 끝")에 게시해요. 그 전에는 `firestore-step1.rules`. 자세한 건 `docs/storage-plan.md`.
   - **새 가족 코드를 만들 때:** 평소에는 규칙이 새 가족 문서를 못 만들게 막아요(`create: if false`). 꼭 만들어야 하면 ① Firebase 콘솔 → Firestore → 규칙에서 `match /families/{code}` 안의 `allow create: if false;` 를 `allow create: if request.auth != null && request.resource.data.keys().hasOnly(famFields()) && famShapeOk(request.resource.data);` 로 바꿔 게시 → ② 앱에서 "새 가족 코드 만들기" → ③ **바로** `if false` 로 되돌려 게시해요. 꿀팁·기록 문서는 가족 문서가 있을 때만 쓸 수 있어요. 이미 쓰는 코드는 규칙을 바꿔도 그대로 돼요.
 - `manifest.webmanifest`, `icon-*.png`: 홈 화면 앱 설정
-- 화면 테마: `index.html` 의 `data-skin` 블록. 설정 맨 위에서 골라요. `clay`(소프트 클레이 & 벤토, 시제품)는 색까지 정해져 있고 홈 맨 위는 `clayToday()` 가 그려요. `board`(메모지 보드)처럼 명세로 만든 테마는 `data-flat` 공통 바탕 위에 색과 모양만 얹어요. 홈 일정은 `flatUp()`, 그림 글자를 선 아이콘으로 바꾸는 일은 `flatTx()` 가 맡아요. 더 만들 때는 `applySkin()` 의 `FLAT` 과 `themeBlock()` 의 목록에 한 줄씩 넣어요.
+- 화면 테마: `index.html` 의 `data-skin` 블록. 설정 맨 위에서 골라요. `clay`(소프트 클레이 & 벤토, 시제품)는 색까지 정해져 있고 홈 맨 위는 `clayToday()` 가 그려요. `board`(메모지 보드), `photo`(화이트 포토)처럼 명세로 만든 테마는 `data-flat` 공통 바탕 위에 색과 모양만 얹어요. 홈 일정은 `flatUp()`, 그림 글자를 선 아이콘으로 바꾸는 일은 `flatTx()` 가 맡아요. 더 만들 때는 `applySkin()` 의 `FLAT` 과 `themeBlock()` 의 목록에 한 줄씩 넣어요.
 
 ## 시험 (PR 마다 자동)
 - `node scripts/test-digest.mjs`: 날짜·알림·말로 기록하기·구글 가져오기 계산
