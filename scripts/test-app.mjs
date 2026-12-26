@@ -575,6 +575,18 @@ await t("탭 가계부: 고정비는 같은 항목을 한 줄로 합치고, 환�
   await p.click(".lsub:has-text('집 대출') summary"); await moveRow(p, "[aria-label^='집 대출 30,000원']", "live"); assert.equal(await tot(), "107,000원"); assert.equal(await p.locator(".lsub").count(), 1);
   await moneyTab(p, "요약"); assert.match(await p.innerText("[data-go=fix]"), /107,000원/); await p.click("#moneyView [aria-label='다음 달']"); assert.match(await p.innerText("[data-go=fix]"), /13,000원/); await a.close();
 });
+await t("탭 가계부: 고정비 목록은 달마다 같고, 1년에 한 번 나가는 것은 이벤트비로, 환급은 원래 항목에서 빼요", async () => {
+  const F = (id, d, t, a, s) => [id, d, t, "fix", s, a, "공동 통장", ""], file = ledFile([F("tnnn1", "2026-09-10", "아파트 관리비", 50000, "관리비"), F("tnnn2", "2026-10-10", "아파트 관리비", 50000, "관리비"), F("tnnn3", "2026-10-15", "관리비 환급", -20000, "관리비"), F("tnnn4", "2026-12-10", "아파트 관리비", 60000, "관리비"), F("tnnn5", "2026-12-12", "새 보험", 8000, "보험"), F("tnnn6", "2026-11-12", "인터넷", 30000, "통신"), F("tnnn7", "2026-12-12", "인터넷", 30000, "통신"), F("tnnn8", "2026-03-05", "옛 학원", 9000, "학원"), F("tnnn9", "2026-04-05", "옛 학원", 9000, "학원"), F("tnnna", "2026-10-20", "재산세", 70000, "세금")]);
+  const fix = { faa1: { t: "자동차 보험", k: "y", bm: 10, a: 400000, d: 5, p: "bank", f: "2026-01" }, faa2: { t: "정수기", k: "m", a: 5000, d: 3, p: "bank", f: "2026-12" } };
+  const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix }) } }), p = a.page, names = () => p.locator("#moneyView .lflat").evaluate(b => [...b.children].map(x => x.matches("details") ? x.querySelector("summary span").firstChild.textContent : x.querySelector(".lnm").firstChild.textContent)), tot = () => p.innerText("#ledTot"), prev = () => p.click("#moneyView [aria-label='이전 달']"); await p.click("#tabMoney"); await putLed(p, file);
+  await moneyTab(p, "고정비"); await p.click("button:text-is('모두 펼치기')"); const M = ["새 보험", "아파트 관리비", "인터넷", "정수기"]; assert.deepEqual(await names(), M); assert.equal(await p.locator("#ledWait").count(), 0); assert.equal(await tot(), "103,000원");
+  await prev(); assert.deepEqual(await names(), M); assert.equal(await tot(), "30,000원"); const v = await p.innerText("#moneyView"); assert.match(v, /고정비 목록\s*4가지 중 1가지 나감/); assert.match(v, /새 보험\s*26년 12월부터 나가요\s*-\s*아파트 관리비\s*이달에는 안 나갔어요\s*-/); assert.equal(await p.locator("#ledWait").count(), 0);
+  // 10월: 환급은 관리비에서 빼고, 파일에 고정비로 온 재산세는 그달에만
+  await prev(); assert.deepEqual(await names(), ["새 보험", "아파트 관리비", "인터넷", "재산세", "정수기"]); assert.match(await p.innerText("#moneyView"), /아파트 관리비\s*2번\s*30,000원/); assert.equal(await tot(), "100,000원");
+  await moneyTab(p, "이벤트비"); assert.equal(await tot(), "400,000원"); assert.match(await p.innerText("#moneyView"), /보험\s*1건\s*400,000원/); await moneyTab(p, "요약"); await putLed(p, ledFile([["tnnna", "2026-10-20", "재산세", "baby", "세금", 70000, "공동 통장", ""]])); await p.click("#moneyView [aria-label='이전 달']"); await p.click("#moneyView [aria-label='이전 달']"); await moneyTab(p, "고정비"); assert.deepEqual(await names(), M); assert.equal(await tot(), "30,000원"); await moneyTab(p, "이벤트비"); assert.equal(await tot(), "470,000원");
+  // 오래전에 끝난 것은 끝난 뒤 넉 달까지만
+  await moneyTab(p, "고정비"); for (let i = 0; i < 7; i++) await prev(); assert.match(await p.innerText(".mlbl"), /3월/); assert.deepEqual(await names(), ["새 보험", "아파트 관리비", "옛 학원", "인터넷", "정수기"]); await a.close();
+});
 await t("탭 가계부: 직접 넣은 고정비는 파일의 같은 이름 묶음에 들어가고 안 나간 것에서 빠져요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page, view = () => p.innerText("#moneyView"); await p.click("#tabMoney");
   await putLed(p, ledFile([["tiii1", "2026-10-25", "아빠 용돈", "fix", "용돈", 40000, "공동 통장", ""], ["tiii2", "2026-11-25", "아빠 용돈", "fix", "용돈", 40000, "공동 통장", ""], ["tiii3", "2026-12-02", "보험사", "fix", "보험", 25000, "공동 통장", ""]]));
