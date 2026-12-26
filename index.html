@@ -788,7 +788,7 @@ button { cursor: pointer; }
 details.orig summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 12px; max-height: 260px; overflow: auto; }
 .confirm { background: var(--surface); border: 1px solid var(--danger); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
-.note { font-size: .8rem; color: var(--muted); margin: 0; }
+.note { font-size: .8rem; color: var(--muted); margin: 0; } .recform .lown { grid-column: 1 / -1; }
 .twheel { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 132px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
 .twheel::before { content: ""; position: absolute; left: 6px; right: 6px; top: 48px; height: 36px; border-radius: 8px; background: var(--accent-soft); pointer-events: none; }
 .twcol { position: relative; height: 132px; width: 52px; flex: 0 1 52px; min-width: 36px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; text-align: center; overscroll-behavior: contain; outline: none; }
@@ -1840,6 +1840,7 @@ function showView() {
   const v = curView();
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   if (v !== "cal" && !$("#calSheet").hidden) closeCalDay();
+  if (v !== "money" && houseTab !== "house") { houseTab = "house"; ledPeek = ""; lsSet("yw.moneyTab", "house"); }   // 다른 탭에 갔다가 가계부로 돌아오면 요약부터
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
@@ -4543,7 +4544,7 @@ function ledSheet(id, c0, dir = 1, pre = null) {
   d.addEventListener("change", () => { if (c === "save") draw(); });
   const del = hBtn("btn ghost", "이 내역 지우기", () => { if (!del.dataset.ask) { del.dataset.ask = 1; del.textContent = "정말 지울까요? 한 번 더 눌러 주세요"; return; } closeSheet(); ledSave({ [`lad.${id}`]: null, [`lmv.${id}`]: null, [`lkp.${id}`]: null, [`lsp.${id}`]: null }, `${old.t}, 지웠어요`); });
   // 순서: 어디에 썼는지, 할부인지, 날짜, 얼마, 메모
-  f.append(...[c0 === "in" && !old && !pre ? hBtn("btn ghost", "월급에서 빼고 보냈어요", () => ledPaySheet()) : null, pcBox, fr.node, own ? null : el("div", { class: "pick", role: "group", "aria-label": ask }, ask, chips, need), more, sav, tBox, own ? null : inst.node, el("label", { style: "grid-column: 1 / -1" }, dLab, d), el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, mBox, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old && cur?.s !== GIFT ? ledPartBox(cur) : null, old ? del : null].filter(Boolean)); draw();
+  f.append(...[c0 === "in" && !old && !pre ? hBtn("btn ghost", "월급에서 빼고 보냈어요", () => ledPaySheet()) : null, own ? el("p", { class: "note lown", text: "소비 합계에서는 빠져요. 같은 금액을 공동통장에 다시 채워 넣으면 돼요." }) : null, pcBox, fr.node, own ? null : el("div", { class: "pick", role: "group", "aria-label": ask }, ask, chips, need), more, sav, tBox, own ? null : inst.node, el("label", { style: "grid-column: 1 / -1" }, dLab, d), el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, mBox, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old && cur?.s !== GIFT ? ledPartBox(cur) : null, old ? del : null].filter(Boolean)); draw();
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a), pot = c === "pot", gone = id ? { [`lmv.${id}`]: null, [`lkp.${id}`]: c === "out" && old.c !== "out" ? 1 : null } : {}, key = id || newHouseId("a"); if (!n) { a.focus(); return; } if (!c) { need.hidden = false; need.scrollIntoView({ block: "center" }); return; }
     // 개인 돈으로 넣는 것으로 등록한 적금은 그 통장의 이번 달로. 자동으로 넣는 금액과 같으면 그대로 한 번, 아니면 그달에 넣은 것에 더해요
     const sv = c === "save" && !old && Object.entries(growth.lsv || {}).find(([, x]) => x.own && lsvName(x) === t.value.trim());
