@@ -48,32 +48,6 @@
   },
   "shortcuts": [
     {
-      "name": "기록",
-      "short_name": "기록",
-      "description": "수유·기저귀·잠 기록을 열어요",
-      "url": "./#grow",
-      "icons": [
-        {
-          "src": "sc-grow.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "건강",
-      "short_name": "건강",
-      "description": "체온·투약·병원·접종·검진을 열어요",
-      "url": "./#health",
-      "icons": [
-        {
-          "src": "sc-health.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
       "name": "캘린더",
       "short_name": "캘린더",
       "description": "일정과 아빠 근무를 봐요",
@@ -94,6 +68,19 @@
       "icons": [
         {
           "src": "sc-money.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "기록",
+      "short_name": "기록",
+      "description": "투약·병원·접종·검진·육아 일기를 열어요",
+      "url": "./#grow",
+      "icons": [
+        {
+          "src": "sc-grow.png",
           "sizes": "192x192",
           "type": "image/png"
         }

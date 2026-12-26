@@ -114,7 +114,7 @@ img.th { object-fit: cover; display: block; background: var(--surface-2); }
 .th.ph { display: grid; place-items: center; background: color-mix(in srgb, var(--cc, var(--accent)) 16%, var(--surface)); color: var(--cc, var(--accent)); font-family: var(--f-display); font-size: 1.5rem; }
 .fav .th.ph { font-size: 2rem; }
 .more-stage { justify-self: start; }
-.tabs { display: grid; grid-template-columns: 40px repeat(5, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+.tabs { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
 .tab { text-align: center; padding: 7px 0; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .9rem; }
 .home-tab { display: grid; place-items: center; padding: 6px 0; }
 /* The record card is about 31% wide (user asked 1.5x the old content-fit width); longer lines wrap inside it. */
@@ -342,7 +342,6 @@ body { overflow-x: clip; }
 .sexpick button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 3px 12px; font-size: .8rem; }
 .sexpick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.metrics.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metric .n { font-size: max(var(--fmin), .72rem); color: var(--muted); line-height: 1.35; }
 .metric .warn { color: var(--danger); }
 .daynav { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
@@ -371,6 +370,10 @@ body { overflow-x: clip; }
 .metric.diary .dt { font-size: .82rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .metric.diary .dt.ph { color: var(--muted); }
 .metric.diary .n { color: var(--accent); font-weight: 700; }
+#diaDay .metric.diary { width: 100%; min-height: 110px; } #diaDay .metric.diary .dt { -webkit-line-clamp: 12; font-size: .92rem; }
+.dialist { display: grid; margin-top: 8px; }
+.dialist button { display: grid; gap: 3px; width: 100%; padding: 11px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dialist b { font-size: .82rem; color: var(--muted); } .dialist span { font-size: .92rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .diaryform { display: grid; gap: 10px; }
 .diaryform textarea { width: 100%; box-sizing: border-box; min-height: 140px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; font-size: .95rem; line-height: 1.55; color: var(--ink); resize: vertical; }
 .diaryform .cnt { font-size: max(var(--fmin), .72rem); color: var(--muted); text-align: right; margin-top: -6px; }
@@ -410,13 +413,11 @@ body { overflow-x: clip; }
 .recform .btn.ghost { background: none; border: 1px solid var(--line); color: var(--ink); }
 .rec .warn { color: var(--danger); }
 .gpane { display: grid; gap: 16px; min-width: 0; }
-.htabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
+.htabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; margin-bottom: 12px; }
 .htabs a { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 700; font-size: .8rem; position: relative; }
 .htabs a .e { font-size: 1.15rem; line-height: 1.2; }
 .htabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .htabs .bd { position: absolute; top: 2px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: max(var(--fmin), .66rem); line-height: 16px; }
-#gRec .qadd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.qadd.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 건강 칸 기록: 최근 기록 한 줄 + 작은 ＋기록, 열면 값 휠과 시간 휠이 나란히 (시안 C) */
 .htop { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 14px; padding-right: 10px; }
 .htop .hsum { flex: 1; min-width: 0; grid-template-columns: 1fr; }
@@ -555,6 +556,7 @@ body { overflow-x: clip; }
 .mrow.mh { border-top: 0; color: var(--muted); font-size: .8rem; padding-top: 2px; }
 .mrow .dd { text-align: left; color: var(--muted); white-space: nowrap; }
 .mrow small { display: block; font-size: max(var(--fmin), .68rem); color: var(--muted); }
+.mrow.drow { grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr)); }
 button.mrow { cursor: pointer; }
 button.mrow:active { background: var(--surface-2); }
 /* 약봉투로 등록한 약: 한 번 눌러 투약 기록 */
@@ -1171,6 +1173,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
   --i-med: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7zM8.5 8.5l7 7'/%3E%3C/svg%3E");
   --i-hosp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14M2 21h20M12 8v6M9 11h6M10 21v-4h4v4'/%3E%3C/svg%3E");
   --i-vax: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 2l4 4M17 7l3-3M19 9L8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5M9 11l4 4M5 19l-3 3M14 4l6 6'/%3E%3C/svg%3E");
+  --i-diary: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3'/%3E%3C/svg%3E");
   --i-chk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v4H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 14l2 2 4-4'/%3E%3C/svg%3E");
   --i-cal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
 }
@@ -1195,7 +1198,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .clay.p, :root[data-skin="clay"] .qadd [data-k="pump"] .e, :root[data-skin="clay"] .qadd [data-k="poop"] .e { color: var(--danger); background: #FFDCE1; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(255,123,137,.24); }
 :root[data-skin="clay"] .clay::before, :root[data-skin="clay"] .qadd .e::before, :root[data-skin="clay"] .htabs .e::before, :root[data-skin="clay"] .bento i::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 :root[data-skin="clay"] [data-k="feed"] { --ic: var(--i-feed); } :root[data-skin="clay"] [data-k="pump"] { --ic: var(--i-pump); } :root[data-skin="clay"] [data-k="pee"] { --ic: var(--i-pee); } :root[data-skin="clay"] [data-k="poop"] { --ic: var(--i-poop); } :root[data-skin="clay"] [data-k="sleep"] { --ic: var(--i-sleep); }
-:root[data-skin="clay"] [data-t="temp"], :root[data-skin="clay"] [data-k="temp"] { --ic: var(--i-temp); } :root[data-skin="clay"] [data-t="med"] { --ic: var(--i-med); } :root[data-skin="clay"] [data-t="hosp"] { --ic: var(--i-hosp); } :root[data-skin="clay"] [data-t="vax"], :root[data-skin="clay"] [data-k="vax"] { --ic: var(--i-vax); } :root[data-skin="clay"] [data-t="chk"], :root[data-skin="clay"] [data-k="chk"] { --ic: var(--i-chk); } :root[data-skin="clay"] [data-k="cal"] { --ic: var(--i-cal); }
+:root[data-skin="clay"] [data-t="temp"], :root[data-skin="clay"] [data-k="temp"] { --ic: var(--i-temp); } :root[data-skin="clay"] [data-t="med"] { --ic: var(--i-med); } :root[data-skin="clay"] [data-t="hosp"] { --ic: var(--i-hosp); } :root[data-skin="clay"] [data-t="diary"] { --ic: var(--i-diary); } :root[data-skin="clay"] [data-t="vax"], :root[data-skin="clay"] [data-k="vax"] { --ic: var(--i-vax); } :root[data-skin="clay"] [data-t="chk"], :root[data-skin="clay"] [data-k="chk"] { --ic: var(--i-chk); } :root[data-skin="clay"] [data-k="cal"] { --ic: var(--i-cal); }
 
 /* 헤더 */
 :root[data-skin="clay"] #dday { display: none; }
@@ -1203,7 +1206,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .icon-btn[aria-pressed="true"] { background: var(--violet); color: #fff; }
 
 /* 탭·필터: 알약 */
-:root[data-skin="clay"] .tabs { grid-template-columns: 44px repeat(5, minmax(0, 1fr)); background: var(--surface); border: 0; border-radius: 999px; padding: 4px; gap: 0; box-shadow: var(--shadow); }
+:root[data-skin="clay"] .tabs { grid-template-columns: 44px repeat(4, minmax(0, 1fr)); background: var(--surface); border: 0; border-radius: 999px; padding: 4px; gap: 0; box-shadow: var(--shadow); }
 :root[data-skin="clay"] .tab { height: 44px; padding: 0; display: grid; place-items: center; border-radius: 999px; font-size: 16px; font-weight: 500; letter-spacing: -.04em; white-space: nowrap; }
 :root[data-skin="clay"] .tab[aria-current="page"] { background: var(--violet); color: #fff; font-weight: 700; box-shadow: none; }
 :root[data-skin="clay"] .stages { gap: 8px; padding: 2px 2px 16px; margin: -2px -2px -14px; }
@@ -1216,7 +1219,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .htabs { background: none; border: 0; padding: 0; gap: 8px; margin: 0; }
 :root[data-skin="clay"] .htabs a { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 10px 0 8px; gap: 4px; font-size: 13px; font-weight: 500; }
 :root[data-skin="clay"] .htabs a .e { font-size: 0; display: grid; }
-:root[data-skin="clay"] .htabs a[aria-current="page"] { background: var(--violet); color: #fff; font-size: 16px; line-height: 21px; font-weight: 700; box-shadow: var(--shadow); }
+:root[data-skin="clay"] .htabs a[aria-current="page"] { background: var(--violet); color: #fff; font-size: 14px; line-height: 21px; font-weight: 700; box-shadow: var(--shadow); }
 :root[data-skin="clay"] .htabs .bd { top: -4px; right: -2px; min-width: 20px; line-height: 20px; text-align: center; font-weight: 700; }
 :root[data-skin="clay"] .sexpick button, :root[data-skin="clay"] .tsort button, :root[data-skin="clay"] .recform .chips button, :root[data-skin="clay"] .todoform .chips button, :root[data-skin="clay"] .shpick button, :root[data-skin="clay"] .sp-q button, :root[data-skin="clay"] .evpal button.auto { border: 0; background: #F3F0FA; color: var(--muted); }
 :root[data-skin="clay"] .sexpick button[aria-pressed="true"], :root[data-skin="clay"] .tsort button[aria-pressed="true"], :root[data-skin="clay"] .recform .chips button[aria-pressed="true"], :root[data-skin="clay"] .shpick button[aria-pressed="true"], :root[data-skin="clay"] .sp-q button[aria-pressed="true"], :root[data-skin="clay"] .evpal button.auto[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--violet); }
@@ -1259,7 +1262,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .ring circle { fill: none; stroke-width: 12; } :root[data-skin="clay"] .ring .tr { stroke: #EDE9F7; } :root[data-skin="clay"] .ring .pr { stroke: url(#clayRing); stroke-linecap: round; }
 :root[data-skin="clay"] .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } :root[data-skin="clay"] .ring b { font-family: var(--f-display); font-weight: 400; font-size: 22px; line-height: 1.2; } :root[data-skin="clay"] .ring small { font-size: 12px; line-height: 1.4; color: var(--muted); }
 :root[data-skin="clay"] .hero-i { display: grid; gap: 4px; min-width: 0; } :root[data-skin="clay"] .hero-i h2, :root[data-skin="clay"] .up h2 { font-family: var(--f-display); font-weight: 400; font-size: 20px; line-height: 1.3; margin: 0; } :root[data-skin="clay"] .hero-i p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); } :root[data-skin="clay"] .hero-i p.shr { color: var(--danger); font-weight: 700; }
-:root[data-skin="clay"] .bento { display: grid; grid-template-columns: 1fr 1fr 1.5fr 1.1fr; gap: 8px; }
+:root[data-skin="clay"] .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 :root[data-skin="clay"] .bento > span { display: grid; justify-items: center; gap: 2px; padding: 12px 2px 10px; border-radius: 18px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); text-align: center; } :root[data-skin="clay"] .bento i { display: grid; color: var(--accent); } :root[data-skin="clay"] .bento i::before { width: 20px; height: 20px; }
 :root[data-skin="clay"] .bento b { font-size: 16px; line-height: 1.4; white-space: nowrap; letter-spacing: -.03em; } :root[data-skin="clay"] .bento small { font-size: 12px; line-height: 1.4; color: var(--muted); }
 :root[data-skin="clay"] .up { gap: 12px; } :root[data-skin="clay"] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-skin="clay"] .up-h a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 8px 0 8px 12px; }
@@ -1355,9 +1358,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
     <a href="#cal" class="tab" id="tabCal">일정</a>
-    <a href="#grow" class="tab" id="tabGrow">기록</a>
-    <a href="#health" class="tab" id="tabHealth">건강</a>
     <a href="#money" class="tab" id="tabMoney">가계부</a>
+    <a href="#grow" class="tab" id="tabGrow">기록</a>
     <a href="#tips" class="tab" id="tabTips">꿀팁</a>
   </nav>
 
@@ -1430,23 +1432,34 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="growView" class="view" hidden>
     <div class="grow-h"><h2 id="growTitle">지한이 기록</h2><small id="growSub"></small></div>
 
-    <div class="gpane" id="gRec">
+    <nav class="htabs" id="healthNav" aria-label="기록 보기">
+      <a href="#grow" data-t="med"><span class="e" aria-hidden="true">💊</span>투약</a>
+      <a href="#health/hosp" data-t="hosp"><span class="e" aria-hidden="true">🏥</span>병원</a>
+      <a href="#health/vax" data-t="vax"><span class="e" aria-hidden="true">💉</span>접종·검진</a>
+      <a href="#health/diary" data-t="diary"><span class="e" aria-hidden="true">✏️</span>육아 일기</a>
+    </nav>
+
+    <div class="gpane" id="gRec" hidden>
     <section class="gcard">
-      <div class="gcard-h"><h3>지한이는</h3>
+      <div class="gcard-h"><h3>하루 기록</h3>
         <div class="daynav"><button type="button" id="dayPrev" aria-label="전날">‹</button><b id="dayLabel"></b><button type="button" id="dayNext" aria-label="다음날">›</button></div></div>
-      <div class="qadd" role="group" aria-label="기록 추가">
-        <button type="button" data-k="feed"><span class="e" aria-hidden="true">🍼</span>수유</button>
-        <button type="button" data-k="pump"><span class="e" aria-hidden="true">🥛</span>유축</button>
-        <button type="button" data-k="pee"><span class="e" aria-hidden="true">💧</span>소변</button>
-        <button type="button" data-k="poop"><span class="e" aria-hidden="true">💩</span>대변</button>
-        <button type="button" data-k="sleep"><span class="e" aria-hidden="true">😴</span>잠</button>
-      </div>
         <div class="albar" id="alarmBar"></div>
         <p class="saved-note" id="careFlash" role="status" hidden></p>
         <form id="careForm" class="recform" hidden></form>
-      <div class="metrics two" id="careSum"></div>
+      <div class="metrics" id="careSum"></div>
       <div class="recs" id="careList"></div>
       <p class="note" id="careNote"></p>
+    </section>
+
+    <section class="gcard" id="dTempCard">
+      <div class="gcard-h"><h3>🌡️ 체온</h3><small>최근 72시간</small></div>
+      <div class="tchart" id="hTempChart"></div>
+      <div class="recs" id="hTemp"></div>
+    </section>
+
+    <section class="gcard" id="dPoopCard">
+      <div class="gcard-h"><h3>💩 대변 간격</h3><small>최근 7번</small></div>
+      <div id="hPoop"></div>
     </section>
 
     <section class="gcard">
@@ -1472,29 +1485,16 @@ body { background-image: var(--tex); background-attachment: fixed; }
     </section>
     </div>
 
-    <nav class="htabs" id="healthNav" aria-label="건강 보기" hidden>
-      <a href="#health" data-t="temp"><span class="e" aria-hidden="true">🌡️</span>체온</a>
-      <a href="#health/med" data-t="med"><span class="e" aria-hidden="true">💊</span>투약</a>
-      <a href="#health/hosp" data-t="hosp"><span class="e" aria-hidden="true">🏥</span>병원</a>
-      <a href="#health/vax" data-t="vax"><span class="e" aria-hidden="true">💉</span>접종</a>
-      <a href="#health/chk" data-t="chk"><span class="e" aria-hidden="true">🩺</span>검진</a>
-    </nav>
-    <div class="gpane" id="gHealth" hidden>
+    <div class="gpane" id="gHealth">
       <section class="gcard">
         <div class="htop">
         <div class="hsum" id="hSum"></div>
-        <div class="qadd three" role="group" aria-label="건강 기록 추가">
-          <button type="button" data-h="temp" aria-label="체온 기록하기">＋ 기록</button>
+        <div class="qadd" role="group" aria-label="건강 기록 추가">
           <button type="button" data-h="med" aria-label="투약 기록하기">＋ 기록</button>
           <button type="button" data-h="hosp" aria-label="병원 기록하기">＋ 기록</button>
         </div>
         </div>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
-      </section>
-      <section class="gcard" data-ht="temp">
-        <div class="gcard-h"><h3>🌡️ 체온</h3><small>최근 72시간</small></div>
-        <div class="tchart" id="hTempChart"></div>
-        <div class="recs" id="hTemp"></div>
       </section>
       <section class="gcard" data-ht="med">
         <div class="gcard-h"><h3>💊 투약</h3><small>최근 72시간</small></div>
@@ -1509,15 +1509,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <div class="gcard-h"><h3>🏥 병원</h3><small>최근 3번</small></div>
         <div class="recs" id="hHosp"></div>
       </section>
-      <section class="gcard" data-ht="hosp">
-        <div class="gcard-h"><h3>💩 대변 간격</h3><small>최근 7번</small></div>
-        <div id="hPoop"></div>
-      </section>
       <section class="gcard" id="hMonCard">
         <div class="gcard-h"><h3>📅 달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
         <div id="hMonths"></div>
       </section>
-      <section class="gcard" data-ht="temp med">
+      <section class="gcard" data-ht="med">
         <h3>열이 날 때</h3>
         <ul class="hguide" id="hGuide"></ul>
         <div class="blk src"><h4>출처</h4><ul class="srcs" id="hSrcs"></ul></div>
@@ -1525,11 +1521,23 @@ body { background-image: var(--tex); background-attachment: fixed; }
       </section>
     </div>
 
+    <div class="gpane" id="gDiary" hidden>
+      <section class="gcard">
+        <div class="gcard-h"><h3>✏️ 육아 일기</h3>
+          <div class="daynav"><button type="button" id="diaPrev" aria-label="전날">‹</button><b id="diaLabel"></b><button type="button" id="diaNext" aria-label="다음날">›</button></div></div>
+        <div id="diaDay"></div>
+      </section>
+      <section class="gcard">
+        <div class="gcard-h"><h3>📅 지난 일기</h3><small>누르면 고칠 수 있어요</small></div>
+        <div id="diaMonths"></div>
+      </section>
+    </div>
+
     <div class="gpane" id="gVax" hidden>
       <section class="gcard">
         <div class="gcard-h"><h3 id="vxHead">💉 예방접종</h3><small id="vxCount"></small></div>
         <div class="mtabs" role="tablist" aria-label="접종·검진 보기">
-          <button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button><button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">목록</button>
+          <button type="button" role="tab" id="vxByTbl">📋 한눈에 표</button><button type="button" role="tab" id="vxByDate">날짜별</button><button type="button" role="tab" id="vxByVac">백신별</button><button type="button" role="tab" id="vxByChk">검진</button>
         </div>
         <p class="note" id="vxIntro"></p>
       </section>
@@ -1815,19 +1823,18 @@ function renderList() {
   }
 }
 
-// 기록 tab = #grow, 건강 tab = #health with 5 small tabs: #health (체온), #health/med, #health/hosp, #health/vax, #health/chk.
-// Old #grow/health, #grow/vax links still work.
-const growSub = () => { const h = location.hash; return h === "#health" || h.startsWith("#health/") || h === "#grow/health" || h === "#grow/vax" ? "health" : "rec"; };
-const H_TABS = ["temp", "med", "hosp", "vax", "chk"];
-const healthTab = () => { const h = location.hash; if (h === "#grow/vax") return "vax"; const t = h.startsWith("#health/") ? h.slice(8) : ""; return H_TABS.includes(t) ? t : "temp"; };
+// 기록 tab = #grow with 4 small tabs: #grow (투약), #health/hosp, #health/vax (접종·검진), #health/diary.
+// #health/day has no small tab: 홈의 "오늘 기록"을 누르면 열리는 하루 기록 (비서에게 말로 적은 수유·대변·체온 등을 보고 고치는 곳).
+// Older links still work: #health, #health/temp, #health/med, #health/chk, #grow/health, #grow/vax.
+const H_TABS = ["med", "hosp", "vax", "diary", "day"];
+const healthTab = () => { const t = location.hash.split("/")[1]; return t === "chk" ? "vax" : H_TABS.includes(t) ? t : "med"; };
 function curView() { const h = location.hash; return h === "#grow" || h.startsWith("#grow/") || h === "#health" || h.startsWith("#health/") ? "grow" : h === "#cal" ? "cal" : h === "#money" ? "money" : h === "#tips" || h === "#all" ? "tips" : h === "#set" ? "set" : "home"; }
 function showView() {
   const v = curView();
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   if (v !== "cal" && !$("#calSheet").hidden) closeCalDay();
   $("#askSec").hidden = v !== "tips"; $("#addBtn").hidden = v !== "tips";
-  const tv = v === "grow" && growSub() !== "rec" ? "health" : v;
-  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabHealth", "health"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (tv === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
+  for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set")); keepBarDraw();
 }
@@ -1837,8 +1844,8 @@ function render() { renderCats(); renderList(); const v = curView(); if (v === "
 // Swiping sideways anywhere on the page moves to the tab beside the current one, in the order of the tab bar.
 // Left = next tab, right = previous. Skipped where a sideways move already means something else:
 // the calendar grid (changes month), open sheets, text boxes, the 비서 bar, sideways-scrolling rows and to-do drag handles.
-const TAB_ORDER = ["#", "#cal", "#grow", "#health", "#money", "#tips"];
-function tabIndex() { const v = curView(); if (v === "set") return -1; const t = v === "grow" && growSub() !== "rec" ? "health" : v; return ["home", "cal", "grow", "health", "money", "tips"].indexOf(t); }
+const TAB_ORDER = ["#", "#cal", "#money", "#grow", "#tips"];
+const tabIndex = () => ["home", "cal", "money", "grow", "tips"].indexOf(curView());   // 설정 = -1
 function swipeBlocked(t) {
   if (!$("#sheet").hidden || !$("#calSheet").hidden) return true;
   for (let n = t; n && n !== document.body; n = n.parentElement) {
@@ -3649,6 +3656,21 @@ function diaryCard(day) {
     el("span", { class: "dt" + (e ? "" : " ph"), text: e ? e.t : day.getTime() === today0().getTime() ? "오늘 지한이는 어땠나요?" : "이날 지한이는 어땠나요?" }),
     el("span", { class: "n", text: dr?.t.trim() ? "✏️ 쓰던 글 · 아직 저장 안 됨" : e ? "눌러서 고치기" : "눌러서 쓰기" }));
 }
+// 기록 탭 → 육아 일기: 위는 하루 한 편 쓰기, 아래는 달별로 넘겨 보는 지난 일기.
+let diaDay = null;
+function renderDiary() {
+  const t = today0(); if (!diaDay || diaDay > t) diaDay = t;
+  const isToday = diaDay.getTime() === t.getTime(), days = Object.keys(growth.diary).sort().reverse();
+  $("#diaLabel").textContent = `${diaDay.getMonth() + 1}월 ${diaDay.getDate()}일${isToday ? " (오늘)" : ""}`; $("#diaNext").disabled = isToday;
+  $("#diaDay").replaceChildren(diaryCard(diaDay));
+  const ymD = dk => `${dk.slice(1, 5)}-${dk.slice(5, 7)}`, now = ymOf(t), n = m => days.filter(dk => ymD(dk) === m).length;
+  const oldest = days.length ? ymD(days.at(-1)) : now, newest = days.length && ymD(days[0]) > now ? ymD(days[0]) : now;
+  const [nav, ym] = monthNav("dia", monthRange(oldest < now ? oldest : now, newest), m => n(m) ? `${n(m)}편` : "");
+  const list = days.filter(dk => ymD(dk) === ym);
+  $("#diaMonths").replaceChildren(nav, list.length ? el("div", { class: "dialist" }, ...list.map(dk => { const d = parseYmd(`${ymD(dk)}-${dk.slice(7)}`);
+    return el("button", { type: "button", "data-day": dk, "aria-label": `${d.getMonth() + 1}월 ${d.getDate()}일 일기 고치기`, onclick: () => diarySheet(d) }, el("b", { text: `${d.getDate()}일 (${DOW[d.getDay()]})` }), el("span", { text: growth.diary[dk].t })); }))
+    : emptyS("이 달에는 일기가 없어요"));
+}
 const moneyAll = () => Object.entries(growth.money || {}).map(([id, e]) => ({ id, ...e })).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 let moneyMode = "month", moneyFlash = "";
 function moneyBars(list) {
@@ -5295,7 +5317,6 @@ function careNorms(d) {
 }
 function careForm(k) {
   const f = $("#careForm"), same = careOpen === k; careOpen = k;
-  document.querySelectorAll(".qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
   if (!k) { f.hidden = true; f.replaceChildren(); poopSel = { c: "", tx: "" }; return; }
   const prevT = same ? $("#cfT")?.value : "";
   if (!same) poopSel = { c: "", tx: "" };
@@ -5439,20 +5460,17 @@ function renderCare(ageDays, born) {
     .map(([id, e]) => ({ id, day: pk, prev: true, ...e })).sort((a, b) => b.t.localeCompare(a.t));
   const dAge = Math.round((careDay - birth()) / 864e5), N = careNorms(dAge);
   const feeds = list.filter(e => e.k === "feed"), ml = feeds.reduce((s, e) => s + e.ml, 0);
-  const cnt = k => list.filter(e => e.k === k).length, sleepMin = careSummary(careDay).sleep;
+  const cnt = k => list.filter(e => e.k === k).length;
   let last = "";
   const lf = isToday ? lastFeedAt() : null;
   if (lf) { const ago = Math.round((Date.now() - lf) / 6e4); last = ` · 마지막 ${ago >= 60 ? `${Math.floor(ago / 60)}시간 ` : ""}${ago % 60}분 전`; }
   const low = ([min], v) => !isToday && list.length && min && v < min;   // only judge finished days
   const card = (k, v, sub, norm, warn) => el("div", { class: "metric" }, el("span", { class: "k", text: CARE_K[k] }), el("span", { class: "v", text: loading ? "…" : v }),
-    sub ? el("span", { class: "n", text: sub }) : null, el("span", { class: "n" + (warn ? " warn" : ""), text: (warn ? "보통보다 적어요 · " : k === "pump" ? "" : "보통 ") + norm.replace(/^보통 /, "") }));
+    sub ? el("span", { class: "n", text: sub }) : null, el("span", { class: "n" + (warn ? " warn" : ""), text: (warn ? "보통보다 적어요 · " : "보통 ") + norm.replace(/^보통 /, "") }));
   $("#careSum").replaceChildren(
     card("feed", `${feeds.length}번`, (ml ? `총 ${ml}ml` : "") + last || null, N.feed[1], low(N.feed, feeds.length)),
-    card("pump", `${cnt("pump")}번`, (() => { const p = list.filter(e => e.k === "pump").reduce((s, e) => s + e.ml, 0); return p ? `총 ${p}ml` : null; })(), "짜낸 모유는 실온 4시간, 냉장 4일까지 (CDC)"),
     card("pee", `${cnt("pee")}번`, null, N.pee[1], low(N.pee, cnt("pee"))),
-    card("poop", `${cnt("poop")}번`, null, N.poop[1], low(N.poop, cnt("poop"))),
-    card("sleep", sleepMin ? `${Math.floor(sleepMin / 60)}시간 ${sleepMin % 60}분` : "0시간", null, N.sleep),
-    diaryCard(careDay));
+    card("poop", `${cnt("poop")}번`, null, N.poop[1], low(N.poop, cnt("poop"))));
   const desc = e => e.k === "pump" ? `유축${e.ml ? ` ${e.ml}ml` : ""}${PUMP_SIDE[e.side] ? ` · ${PUMP_SIDE[e.side]}` : ""}${e.min ? ` · ${e.min}분` : ""}`
     : e.k === "feed" ? `${FEED_T[e.ft] || "수유"}${e.ml ? ` ${e.ml}ml` : ""}${e.min ? ` ${e.min}분` : ""}`
     : e.k === "sleep" ? `잠 ${Math.floor(e.min / 60) ? Math.floor(e.min / 60) + "시간 " : ""}${e.min % 60}분`
@@ -5467,7 +5485,7 @@ function renderCare(ageDays, born) {
         el("button", { type: "button", class: "yes", "aria-label": `${e.t} ${CARE_K[e.k]} 기록 정말 지우기`, text: "지울게요", onclick: () => { careDelAsk = null; careDelete(e.day, e.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { careDelAsk = null; renderGrow(); } }))
       : el("button", { type: "button", "aria-label": `${e.t} ${CARE_K[e.k]} 기록 지우기`, text: "지우기", onclick: () => { careDelAsk = e.id; renderGrow(); } }))));
-  $("#careNote").textContent = loading ? "이 날 기록을 불러오는 중이에요. 잠시만 기다려 주세요." : list.length || carried.length ? `기록을 누르면 시간이나 양을 고칠 수 있어요. ${N.ml}. 소변이 계속 적거나 잘 안 먹으면 소아과에 물어보세요.` : !list.length ? (born ? "위 버튼을 누르고 확인하면 기록돼요. 엄마 아빠 휴대폰에 같이 보여요." : "태어나면 위 버튼으로 수유, 기저귀, 잠을 기록해 보세요. 엄마 아빠 휴대폰에 같이 보여요.")
+  $("#careNote").textContent = loading ? "이 날 기록을 불러오는 중이에요. 잠시만 기다려 주세요." : list.length || carried.length ? `기록을 누르면 시간이나 양을 고칠 수 있어요. ${N.ml}. 소변이 계속 적거나 잘 안 먹으면 소아과에 물어보세요.` : !list.length ? "아직 기록이 없어요. 비서에게 '분유 80ml 기록해', '체온 37.2 기록'처럼 말하면 여기에 적혀요."
     : `${N.ml}. 소변이 계속 적거나 잘 안 먹으면 소아과에 물어보세요.`;
 }
 
@@ -5475,29 +5493,27 @@ function renderGrow() {
   if (curView() !== "grow") return;
   const t = today0(), ageDays = Math.round((t - birth()) / 864e5), born = ageDays >= 0, nowM = ageDays / 30.4375;
   $("#growSub").textContent = born ? `생후 ${ageDays + 1}일 · ${Math.floor(nowM)}개월` : `태어나기 ${-ageDays}일 전`;
-  const sub = growSub();
-  $("#growTitle").textContent = sub !== "rec" ? "지한이 건강" : born ? `지한이 생후 ${ageDays + 1}일` : "지한이 기록";
-  $("#gRec").hidden = sub !== "rec"; $("#healthNav").hidden = sub === "rec";
-  if (sub !== "rec") {
-    const ht = healthTab(), care = ["temp", "med", "hosp"].includes(ht);
-    for (const a of document.querySelectorAll("#healthNav a")) { if (a.dataset.t === ht) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-    const vxDue = VDOSES.filter(d => ["now", "late"].includes(vStatus(d)) && d.kind !== "o").length;
-    const chkDue = CHECK_EV.filter(([id, m, d, , , to]) => ["now", "late"].includes(chkStatus(id, ymd(babyDate(m, d)), ymd(babyDate(...to))))).length;
-    for (const [t, n, w] of [["vax", vxDue, "맞을 것"], ["chk", chkDue, "받을 것"]]) {
-      const a = document.querySelector(`#healthNav a[data-t="${t}"]`); a.querySelector(".bd")?.remove();
-      if (n) a.append(el("span", { class: "bd", "aria-label": `${w} ${n}개`, text: String(n) }));
-    }
-    $("#gHealth").hidden = !care; $("#gVax").hidden = care;
+  const ht = healthTab(), care = ht === "med" || ht === "hosp";
+  $("#growTitle").textContent = ht === "day" ? "지한이 하루" : "지한이 기록";
+  for (const a of document.querySelectorAll("#healthNav a")) { if (a.dataset.t === ht) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  const vxDue = VDOSES.filter(d => ["now", "late"].includes(vStatus(d)) && d.kind !== "o").length;
+  const chkDue = CHECK_EV.filter(([id, m, d, , , to]) => ["now", "late"].includes(chkStatus(id, ymd(babyDate(m, d)), ymd(babyDate(...to))))).length;
+  const due = document.querySelector('#healthNav a[data-t="vax"]'); due.querySelector(".bd")?.remove();
+  if (vxDue + chkDue) due.append(el("span", { class: "bd", "aria-label": [vxDue ? `맞을 것 ${vxDue}개` : "", chkDue ? `받을 검진 ${chkDue}개` : ""].filter(Boolean).join(", "), text: String(vxDue + chkDue) }));
+  $("#gRec").hidden = ht !== "day"; $("#gHealth").hidden = !care; $("#gVax").hidden = ht !== "vax"; $("#gDiary").hidden = ht !== "diary";
+  if (ht !== "day") {
     for (const sec of document.querySelectorAll("#gHealth [data-ht]")) sec.hidden = !sec.dataset.ht.split(" ").includes(ht);
     if (care) {
       if (hOpen && hOpen !== ht) healthForm(null);
       for (const b of document.querySelectorAll("#gHealth .qadd button")) b.hidden = b.dataset.h !== ht;
       renderHealth(ageDays, born, ht);
     }
-    else { vxMode = ht === "chk" ? "chk" : vxMode === "chk" ? "date" : vxMode; for (const [b, on] of [["vxByDate", ht === "vax"], ["vxByVac", ht === "vax"], ["vxByChk", ht === "chk"]]) $("#" + b).hidden = !on; renderVax(born); }
+    else if (ht === "vax") renderVax(born);
+    else renderDiary();
     return;
   }
   renderCare(ageDays, born);
+  renderDayHealth();
   renderCareMonths();
   // milestones
   const cur = bandFor(born ? nowM : 0);
@@ -5638,7 +5654,7 @@ function healthForm(k) {
   } else if (k === "med") {
     const keep = $("#hfDs")?.value || "", other = $("#hfNm")?.value || "";
     const ps = medPresets().filter(p => !p.ended);
-    // 약봉투 사진으로 약 등록 (건강 탭 투약 카드와 같은 기능). 사진을 고르면 이 창 대신 약봉투 읽기 창이 떠요.
+    // 약봉투 사진으로 약 등록 (기록 탭 투약 카드와 같은 기능). 사진을 고르면 이 창 대신 약봉투 읽기 창이 떠요.
     const bagIn = el("input", { type: "file", accept: "image/*", hidden: true, onchange: e => { const fl = e.target.files?.[0]; e.target.value = ""; if (fl) medFromPhoto(fl); } });
     kids.push(el("div", { class: "pick" }, bagIn,
       el("div", { class: "medadd" }, el("button", { type: "button", class: "btn ghost sm", text: "📷 약봉투 사진 올리기", onclick: () => bagIn.click() }),
@@ -5737,9 +5753,9 @@ function hMoreList(k, box, recent, all, sum, row, recentNodes) {
   const more = all.length > recent.length || (fam && logsOn && !olderCare);
   $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
     ...(more ? [el("button", { type: "button", class: "more", text: "지난 기록은 달별로 보기 ›",
-      onclick: () => $("#hMonCard").scrollIntoView({ block: "start", behavior: "smooth" }) })] : []));
+      onclick: () => { if (healthTab() === "day") { location.hash = "#health/med"; showView(); } $("#hMonCard").scrollIntoView({ block: "start", behavior: "smooth" }); } })] : []));
 }
-// 건강 탭 "달별로 보기": 한 달의 체온·투약·병원·대변·예방접종을 한 표로. 날짜를 누르면 그날 기록이 펼쳐져요.
+// 기록 탭(투약·병원) "달별로 보기": 한 달의 체온·투약·병원·대변·예방접종을 한 표로. 날짜를 누르면 그날 기록이 펼쳐져요.
 let hMonDay = null;
 function renderHealthMonths() {
   const box = $("#hMonths"); if (!box) return;
@@ -5827,37 +5843,17 @@ function historyCare() {
   for (const [d, day] of careDays(olderCare)) if (!logMonths.get(monthOfDay(d))?.ready) old[d] = day;
   return { ...readCare(old), ...care };
 }
-function renderHealth(ageDays, born, ht) {
+// 하루 기록(#health/day) 아래쪽: 비서에게 말로 적은 체온과 대변 간격. 적은 게 없으면 카드를 숨겨요.
+function renderDayHealth() {
   olderRefresh(false);
   const cut = Date.now() - 72 * 36e5;
-  const temps = careEntries(["temp"]).filter(e => e.v), meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare()), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
-  const lt = temps[0], lm = meds[0], ms = medStatus(), nx = ms.nx;
-  // 칸마다 그 칸의 최근 기록 하나만: 체온 칸 → 최근 체온, 투약 칸 → 최근 투약, 병원 칸 → 최근 병원.
-  const lh = hosp[0];
-  $("#hSum").replaceChildren(ht === "med"
-    ? el("div", { class: "metric" }, el("span", { class: "k", text: "💊 최근 투약" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lm ? lm.nm.replace(/^해열제 \((.+)\)$/, "$1") : "기록 없음" }),
-      lm ? el("span", { class: "n", text: agoText(lm.at) + (lm.ds ? ` · ${lm.ds}` : "") }) : null, nx ? el("span", { class: "n", text: nx }) : null)
-    : ht === "hosp"
-    ? el("div", { class: "metric" }, el("span", { class: "k", text: "🏥 최근 병원" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lh ? lh.nm : "기록 없음" }),
-      lh ? el("span", { class: "n", text: agoText(lh.at) + (lh.memo ? ` · ${lh.memo}` : "") }) : null)
-    : el("div", { class: "metric" }, el("span", { class: "k", text: "🌡️ 최근 체온" }), el("span", { class: "v" + (lt && tempLevel(lt.v) === "hot" ? " hot" : ""), text: lt ? `${fmtT(lt.v)}°` : "기록 없음" }),
-      lt ? el("span", { class: "n", text: agoText(lt.at) }) : null));
-  const alert = [lt && Date.now() - lt.at < 24 * 36e5 ? feverNote(lt.v, Math.round((lt.at - birth()) / 864e5)) : "", ...ms.warns].filter((x, i, a) => x && a.indexOf(x) === i).join(" ");
-  $("#hAlert").hidden = !alert; $("#hAlert").textContent = alert;
+  const temps = careEntries(["temp"]).filter(e => e.v), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
+  $("#dTempCard").hidden = !temps.length; $("#dPoopCard").hidden = !poops.length;
   const t72 = temps.filter(e => e.at >= cut);
   tempChart(t72);
   hMoreList("temp", "#hTemp", t72, careEntries(["temp"], historyCare()).filter(e => e.v),
     list => { const hot = list.filter(e => tempLevel(e.v) === "hot").length; return `${list.length}번 · 최고 ${fmtT(Math.max(...list.map(e => e.v)))}°${hot ? ` · 열 ${hot}번` : ""}`; },
     e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v)));
-  const m72 = meds.filter(e => e.at >= cut);
-  renderMedPresets(ms);
-  hMoreList("med", "#hMed", m72, careEntries(["med"], historyCare()),
-    list => { const c = {}; for (const e of list) { const n = e.nm.replace(/^해열제 \((.+)\)$/, "$1"); c[n] = (c[n] || 0) + 1; } const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, x]) => Object.keys(c).length > 1 ? `${n} ${x}번` : n).join(", "); return `${list.length}번 · ${top}${Object.keys(c).length > 2 ? " 등" : ""}`; },
-    e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null)));
-  if (ht === "hosp") hBookDraw();
-  // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
-  hMoreList("hosp", "#hHosp", hosp.slice(0, 3), hosp, list => `${list.length}번 · ${[...new Set(list.map(e => e.nm))].slice(0, 2).join(", ")}`,
-    e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null)));
   // Gaps between the last 8 poops (7 gaps), newest first.
   const gaps = poops.slice(0, 8).map((e, i, a) => i + 1 < a.length ? { at: e.at, m: Math.round((e.at - a[i + 1].at) / 6e4) } : null).filter(Boolean);
   let poopNodes;
@@ -5867,13 +5863,39 @@ function renderHealth(ageDays, born, ht) {
         el("span", {}, el("div", { class: "bar", style: `width:${Math.max(3, g.m / mx * 100)}%` })), el("b", { text: durText(g.m) }))),
       el("p", { class: "avg", text: `평균 ${durText(avg)}마다 · 마지막 대변 ${durText(since)} 전` })),
       el("p", { class: "note", text: "생후 한 달쯤까지는 하루 여러 번이 보통이고, 그 뒤로는 며칠에 한 번인 아기도 있어요. 배가 빵빵하고 토하거나 잘 안 먹으면 소아과에 물어보세요." })];
-  } else poopNodes = [emptyS(poops.length ? "대변 기록이 2번 이상 있으면 간격을 보여 줘요" : "기록 없음"), el("p", { class: "note", text: "대변은 기록 탭의 💩 버튼이나 홈 채팅으로 기록해요." })];
+  } else poopNodes = [emptyS("대변 기록이 2번 이상 있으면 간격을 보여 줘요")];
   const poopAll = careEntries(["poop"], historyCare()).filter(e => e.at <= Date.now());
   const poopDesc = e => [POOP_C[e.c]?.[0], POOP_X[e.tx]].filter(Boolean).join(" · ") || "대변";
   hMoreList("poop", "#hPoop", poops.slice(0, 8), poopAll, list => {
       const days = new Set(list.map(e => e.day)).size; return `${list.length}번 · ${days}일 동안 · 하루 평균 ${+(list.length / days).toFixed(1)}번`; },
     e => { const nx = poopAll[poopAll.indexOf(e) + 1]; return hRecRow(e, el("span", {}, poopDesc(e), nx ? el("small", { text: `앞 대변과 ${durText(Math.round((e.at - nx.at) / 6e4))}` }) : null), POOP_C[e.c]?.[2] ? "warn" : ""); },
     poopNodes);
+}
+function renderHealth(ageDays, born, ht) {
+  olderRefresh(false);
+  const cut = Date.now() - 72 * 36e5;
+  const meds = careEntries(["med"]), hosp = careEntries(["hosp"], historyCare());
+  const lt = careEntries(["temp"]).find(e => e.v), lm = meds[0], ms = medStatus(), nx = ms.nx;
+  // 칸마다 그 칸의 최근 기록 하나만: 투약 칸 → 최근 투약, 병원 칸 → 최근 병원.
+  const lh = hosp[0];
+  $("#hSum").replaceChildren(ht === "med"
+    ? el("div", { class: "metric" }, el("span", { class: "k", text: "💊 최근 투약" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lm ? lm.nm.replace(/^해열제 \((.+)\)$/, "$1") : "기록 없음" }),
+      lm ? el("span", { class: "n", text: agoText(lm.at) + (lm.ds ? ` · ${lm.ds}` : "") }) : null, nx ? el("span", { class: "n", text: nx }) : null)
+    : el("div", { class: "metric" }, el("span", { class: "k", text: "🏥 최근 병원" }), el("span", { class: "v", style: "font-size:.95rem; font-family:inherit; font-weight:700", text: lh ? lh.nm : "기록 없음" }),
+      lh ? el("span", { class: "n", text: agoText(lh.at) + (lh.memo ? ` · ${lh.memo}` : "") }) : null));
+  // 체온은 따로 칸이 없으니 열 안내에 잰 값을 같이 적어요.
+  const fv = lt && Date.now() - lt.at < 24 * 36e5 ? feverNote(lt.v, Math.round((lt.at - birth()) / 864e5)) : "";
+  const alert = [fv && `체온 ${fmtT(lt.v)}° (${agoText(lt.at)}). ${fv}`, ...ms.warns].filter((x, i, a) => x && a.indexOf(x) === i).join(" ");
+  $("#hAlert").hidden = !alert; $("#hAlert").textContent = alert;
+  const m72 = meds.filter(e => e.at >= cut);
+  renderMedPresets(ms);
+  hMoreList("med", "#hMed", m72, careEntries(["med"], historyCare()),
+    list => { const c = {}; for (const e of list) { const n = e.nm.replace(/^해열제 \((.+)\)$/, "$1"); c[n] = (c[n] || 0) + 1; } const top = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, x]) => Object.keys(c).length > 1 ? `${n} ${x}번` : n).join(", "); return `${list.length}번 · ${top}${Object.keys(c).length > 2 ? " 등" : ""}`; },
+    e => hRecRow(e, el("span", {}, healthDesc(e), e.dr ? el("small", { text: e.dr }) : null)));
+  if (ht === "hosp") hBookDraw();
+  // Whole-period lists show the months that are open; older ones come with "이전 기록 더 보기".
+  hMoreList("hosp", "#hHosp", hosp.slice(0, 3), hosp, list => `${list.length}번 · ${[...new Set(list.map(e => e.nm))].slice(0, 2).join(", ")}`,
+    e => hRecRow(e, el("span", {}, e.nm, e.memo ? el("small", { text: e.memo }) : null)));
   renderHealthMonths();
   $("#hGuide").replaceChildren(...[
     born && ageDays < 90 ? "지금 지한이는 생후 3개월 전이에요. 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요." : "생후 3개월 전 아기가 38.0도 이상이면 약을 먹이기 전에 바로 소아과에 연락하거나 응급실로 가세요.",
@@ -6046,7 +6068,7 @@ function medEditSheet(id, p, fromPhoto) {
     if (!id && Object.keys(growth.meds).length >= MED_MAX_N) { alertBanner(`약은 ${MED_MAX_N}개까지 등록돼요. '다 먹은 약'에서 안 쓰는 약을 빼 주세요.`); return; }
     closeSheet(); saveMedP(id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), np);
     // Registered from the home chat: say where it went and how to log a dose.
-    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 건강 탭에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
+    if (!id && curView() === "home") { botLog.push({ r: "a", x: `💊 '${np.nm}'을(를) 등록했어요. 먹일 때 "${np.nm} 먹였어"라고 말하거나, 기록 탭 → 투약에서 '먹였어요'를 누르면 기록돼요.` }); drawBot(); }
   };
   openSheet(id ? "약 정보 고치기" : fromPhoto ? "약봉투에서 읽은 약" : "약 직접 등록", f);
 }
@@ -6100,7 +6122,7 @@ let vxMode = "date", vxPick = null, vxAll = false;
 const VAX_SRCS = [["질병관리청 예방접종도우미 · 표준예방접종일정", "https://nip.kdca.go.kr/irhp/infm/goVcntInfo.do?menuLv=1&menuCd=1101"],
   ["질병관리청 · 12세 남자아이 HPV 무료접종 (2026년 5월)", "https://www.kdca.go.kr/bbs/kdca/42/310947/artclView.do"],
   ["국민건강보험공단 · 영유아 건강검진", "https://www.nhis.or.kr/"]];
-let vxTbl = true;           // 📋 한눈에 표 (접종·검진 탭이 같이 써요)
+let vxTbl = true;           // 📋 한눈에 표
 let vxSheetDraw = null;     // 표에서 연 창이 떠 있을 때 다시 그리기
 function vxDraw() { renderGrow(); if (vxSheetDraw) vxSheetDraw(); }
 function renderVax(born) {
@@ -6298,10 +6320,9 @@ function setupGrow() {
   $("#vxByChk").addEventListener("click", () => { vxTbl = false; vxMode = "chk"; renderGrow(); });
   $("#vxByVac").addEventListener("click", () => { vxTbl = false; vxMode = "vac"; renderGrow(); });
   $("#vxByTbl").addEventListener("click", () => { vxTbl = true; vxPick = null; renderGrow(); });
-  document.querySelectorAll(".qadd button").forEach(b => b.addEventListener("click", () => {
-    const k = b.dataset.k;
-    careForm(careOpen === k ? null : k);
-  }));
+
+  const diaGo = n => { diaDay = new Date(diaDay.getFullYear(), diaDay.getMonth(), diaDay.getDate() + n); renderGrow(); };
+  $("#diaPrev").addEventListener("click", () => diaGo(-1)); $("#diaNext").addEventListener("click", () => diaGo(1));
   $("#dayPrev").addEventListener("click", () => { careDay = new Date(careDay.getFullYear(), careDay.getMonth(), careDay.getDate() - 1); careDelAsk = null; careForm(null); renderGrow(); });
   $("#dayNext").addEventListener("click", () => { if (careDay < today0()) careDay = new Date(careDay.getFullYear(), careDay.getMonth(), careDay.getDate() + 1); careDelAsk = null; careForm(null); renderGrow(); });
 }
@@ -6991,7 +7012,7 @@ function bkEvDelete(eid) {
 }
 // 예약 일정의 이름: "BCG 접종 (서구보건소)", 장소를 안 적었으면 "BCG 접종 (예약)"
 const bkTitle = (b, p) => { const tail = ` (${p || "예약"})`; return str(b.title, 60 - tail.length) + tail; };
-// 장소를 적은 예약을 완료하면 건강 탭 병원 기록에도 한 줄 남기고, 완료를 취소하면 그 줄을 지워요.
+// 장소를 적은 예약을 완료하면 기록 탭 병원 기록에도 한 줄 남기고, 완료를 취소하면 그 줄을 지워요.
 // 기록 id 는 예약 id 로 만들어서 두 번 눌러도 한 줄이에요. 그 줄을 직접 고쳤으면 취소해도 지우지 않아요.
 const bkDone = () => Object.fromEntries([...vaxCalGroups().map(g => [g.bk, g.done]), ...CHECK_EV.map(([id]) => ["bk_" + id, ymdOk(vaxDone[id]) ? vaxDone[id] : undefined])].filter(([, d]) => d));
 function bkHosp(was) {
@@ -7067,7 +7088,7 @@ function bookSheet(b, fromCal) {
     spots.length ? el("div", { class: "chips", role: "group", "aria-label": "전에 간 곳" }, spots.map(x => el("button", { type: "button", text: x, onclick: () => { place.value = x; } }))) : null,
     el("span", { class: "lbl", text: "메모" }), memo,
     el("button", { type: "submit", class: "btn", text: b.booked || fromCal ? "저장" : "예약했어요" }), memoBtn, cancelBtn,
-    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxTbl = true; vxMode = b.kind === "chk" ? "chk" : "date"; const h = b.kind === "chk" ? "#health/chk" : "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } }));
+    el("button", { type: "button", class: "btn ghost", text: b.kind === "chk" ? "영유아검진 전체 보기" : "예방접종 전체 보기", onclick: () => { closeSheet(); vxTbl = true; vxMode = b.kind === "chk" ? "chk" : "date"; const h = "#health/vax"; if (location.hash === h) renderGrow(); else location.hash = h; } }));
   f.onsubmit = e => { e.preventDefault(); kept = true; const d = ymdOk(date.value) ? date.value : ""; bookSave(b, d, d && tOn ? tWheel.value : "", mNow(), pNow()); closeSheet(); if (fromCal && d) { calSel = d; calCursor = parseYmd(d); renderCal(); } };
   openSheet(fromCal ? `${b.title} 날짜·장소` : b.booked ? `${b.title} 예약` : `${b.title} 예약하기`, f);
   // 저장을 안 누르고 닫아도 쓰던 메모는 남겨요.
@@ -7573,7 +7594,7 @@ function lastFeedAt() {
   }
   return best;
 }
-// 기록 탭 "달별로 보기": one folding box per month, a summary of the month and one row per day.
+// 하루 기록 "달별로 보기": one folding box per month, a summary of the month and one row per day.
 function careDaySums(src) {
   const toM = t => +t.slice(0, 2) * 60 + +t.slice(3), out = {};
   const get = dk => out[dk] ||= { feed: 0, ml: 0, pump: 0, pml: 0, pee: 0, poop: 0, sleep: 0 };
@@ -7611,20 +7632,16 @@ function renderCareMonths() {
   box.replaceChildren(nav,
     el("div", { class: "mstats" },
       stat("🍼", "수유", `하루 ${avg(tot.feed, n)}번`, `총 ${tot.feed}번${tot.ml ? ` · 하루 ${Math.round(tot.ml / n)}ml` : ""}`),
-      stat("🥛", "유축", `총 ${tot.pump}번`, tot.pml ? `총 ${tot.pml}ml` : null),
       stat("💧", "소변", `하루 ${avg(tot.pee, n)}번`, `총 ${tot.pee}번`),
-      stat("💩", "대변", `하루 ${avg(tot.poop, n)}번`, `총 ${tot.poop}번`),
-      stat("😴", "잠", `하루 ${hrs(Math.round(tot.sleep / n))}`, null)),
+      stat("💩", "대변", `하루 ${avg(tot.poop, n)}번`, `총 ${tot.poop}번`)),
     el("div", { class: "mdays", role: "table", "aria-label": `${title} 날짜별 기록` },
-      el("div", { class: "mrow mh", role: "row" }, ...["날짜", "🍼", "🥛", "💧", "💩", "😴"].map(x => el("span", { role: "columnheader", text: x }))),
+      el("div", { class: "mrow drow mh", role: "row" }, ...["날짜", "🍼", "💧", "💩"].map(x => el("span", { role: "columnheader", text: x }))),
       ...days.map(dk => { const o = sums[dk], dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`);
-        return el("button", { type: "button", class: "mrow", role: "row", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 기록 보기`,
+        return el("button", { type: "button", class: "mrow drow", role: "row", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 기록 보기`,
             onclick: () => { careDay = dt; careDelAsk = null; renderGrow(); $("#dayLabel")?.closest(".gcard")?.scrollIntoView({ block: "start", behavior: "smooth" }); } },
           el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
           el("span", {}, o.feed ? String(o.feed) : "·", o.ml ? el("small", { text: `${o.ml}ml` }) : null),
-          el("span", {}, o.pump ? String(o.pump) : "·", o.pml ? el("small", { text: `${o.pml}ml` }) : null),
-          el("span", { text: o.pee ? String(o.pee) : "·" }), el("span", { text: o.poop ? String(o.poop) : "·" }),
-          el("span", { text: o.sleep ? hrs(o.sleep).replace("시간", "h").replace(/ (\d+)분/, " $1m") : "·" })); })),
+          el("span", { text: o.pee ? String(o.pee) : "·" }), el("span", { text: o.poop ? String(o.poop) : "·" })); })),
     ...(olderBusy ? [emptyS("지난 기록을 불러오는 중이에요…")] : []));
 }
 function careSummary(d) {
@@ -7667,18 +7684,17 @@ function renderToday() {
     el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k" }, "다가오는 일정", upMore),
       el("span", { class: "v evs" }, ...(() => { const a = shiftOn(ymd(t0)), b = shiftOn(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1))); return a ? [el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l }))] : []; })(),
         ...(up.length ? up.slice(0, upN).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))),
-    el("a", { class: "tcell", href: "#grow" }, el("span", { class: "k", text: "오늘 기록" }),
+    el("a", { class: "tcell", href: "#health/day" }, el("span", { class: "k", text: "오늘 기록" }),
       // One item per line so this card stays narrow.
-      dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변", "잠"].map(k => el("div", { text: `${k} …` }))) :
+      dots ? el("span", { class: "v", "aria-busy": "true" }, ...["수유", "소변", "대변"].map(k => el("div", { text: `${k} …` }))) :
       el("span", { class: "v" }, el("div", {}, el("span", { class: "ml", text: `수유 ${c.feeds}번` }), c.ml ? el("span", { class: "sub ml", text: ` ${c.ml}ml` }) : null), el("div", { text: `소변 ${c.pee}번` }), el("div", { text: `대변 ${c.poop}번` }),
-        el("div", { text: `잠 ${c.sleep ? hrs(c.sleep) : "0"}` }), c.pump ? el("div", {}, el("span", { class: "ml", text: `유축 ${c.pump}번` }), c.pumpMl ? el("span", { class: "sub ml", text: ` ${c.pumpMl}ml` }) : null) : null,
         (() => { const lt = careEntries(["temp"]).find(e => e.v); return lt && Date.now() - lt.at < 24 * 36e5 ? el("div", { class: tempLevel(lt.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(lt.v)}° · ${agoText(lt.at)}` }) : null; })(),
         ago ? el("div", { class: "sub", text: ago }) : null,
         slow ? el("div", { class: "sh", text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : null)));
   // 오늘 기록 sets the height: show as many events as fit beside it, so the schedule never stretches the row.
   const [upCell, recCell] = box.children, upList = upCell.querySelector(".evs");
   box.style.alignItems = "start";
-  const room = recCell.offsetHeight;
+  const room = Math.max(recCell.offsetHeight, 128);   // 오늘 기록이 세 줄뿐이어도 일정 한두 개는 들어가게
   while (upN < up.length) {
     const row = upRow(up[upN]); upList.append(...row); upMoreText(upN + 1);
     if (upCell.offsetHeight > room) { row.forEach(x => x.remove()); upMoreText(upN); break; }
@@ -7687,7 +7703,7 @@ function renderToday() {
   box.style.alignItems = "";
 }
 
-// 클레이 테마의 홈 맨 위: 수유 링 + 작은 칸 넷, 그 아래 다가오는 일정 세 개.
+// 클레이 테마의 홈 맨 위: 수유 링 + 작은 칸 둘, 그 아래 다가오는 일정 세 개.
 let clayFeeds = 0;   // 링에 마지막으로 보여 준 횟수. 바뀔 때만 숫자가 올라가요.
 function clayToday(box, { t0, c, up, ago, dots, slow }) {
   const age = Math.round((t0 - birth()) / 864e5), N = careNorms(age), goal = N.feed[0] || (age < 180 ? 6 : 5), R = 56, LEN = 2 * Math.PI * R;
@@ -7705,14 +7721,14 @@ function clayToday(box, { t0, c, up, ago, dots, slow }) {
   }
   const cell = (k, v, n) => el("span", {}, el("i", { "data-k": k, "aria-hidden": "true" }), el("b", { text: dots ? "…" : v }), el("small", { text: n }));
   const lt = careEntries(["temp"]).find(e => e.v), tempNow = lt && Date.now() - lt.at < 24 * 36e5 ? lt : null;
-  const hero = el("a", { class: "tcell hero", href: "#grow", "aria-label": "오늘 기록 보기" },
+  const hero = el("a", { class: "tcell hero", href: "#health/day", "aria-label": "오늘 기록 보기" },
     el("span", { class: "hero-t" }, ring, el("span", { class: "hero-i" },
       el("h2", { text: age >= 0 ? `지한이 ${age + 1}일` : `지한이 D-${-age}` }),
       c.ml ? el("p", { text: `오늘 ${c.ml}ml 먹었어요` }) : null,
       ago ? el("p", { text: ago }) : null,
       tempNow ? el("p", { class: tempLevel(tempNow.v) === "hot" ? "shr" : "", text: `체온 ${fmtT(tempNow.v)}° · ${agoText(tempNow.at)}` }) : null,
       slow ? el("p", { text: navigator.onLine === false ? "인터넷 연결 없음 · 이 휴대폰 기록만 보여요" : "아직 불러오는 중 · 이 휴대폰 기록만 보여요" }) : el("p", { text: `보통 ${N.feed[1].replace(/^보통 /, "")}` }))),
-    el("span", { class: "bento" }, cell("pee", `${c.pee}번`, "소변"), cell("poop", `${c.poop}번`, "대변"), cell("sleep", c.sleep ? hrs(c.sleep) : "0", "잠"), cell("pump", c.pumpMl ? `${c.pumpMl}ml` : `${c.pump}번`, "유축")));
+    el("span", { class: "bento" }, cell("pee", `${c.pee}번`, "소변"), cell("poop", `${c.poop}번`, "대변")));
   const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; };
   const row = e => { const k = e.title.startsWith("🩺") ? "chk" : e.vax || e.vk ? "vax" : "cal";
     return el("a", { class: "up-r", href: "#cal", onclick: go(e.d < ymd(t0) ? ymd(t0) : e.d) }, el("span", { class: "clay" + (k === "cal" ? "" : " p"), "data-k": k, "aria-hidden": "true" }),
@@ -7736,7 +7752,7 @@ function clayPop(btn) {
 }
 
 let botLog = [], botBusy = false, botRun = 0, botLast = { t: "", at: 0 };
-const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "유축 100ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
+const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
 // The chat lives only in memory, so reloading the page starts a fresh conversation.
 // Answer a question card: run that option's actions and turn the card into the usual "done + 되돌리기" message.
 function askPick(m, o) {
@@ -8399,7 +8415,7 @@ async function maybeHandleShare() {
   else if (isInsta(link) && !videoFile) setStatus("인스타 링크를 받았어요. 이 릴스의 공유 → '다운로드'로 영상을 저장한 뒤, 위의 '릴스 영상 올리기'로 골라 주세요. 갤러리에서 영상을 지한이노트로 공유해도 돼요.");
 }
 
-// App icon shortcuts (manifest "shortcuts") open tabs by hash: ./#grow, #health, #cal, #money. ?go=feed|pee|poop|today still works for old links.
+// App icon shortcuts (manifest "shortcuts") open tabs by hash: ./#cal, #money, #grow (older installs also have #health). ?go=feed|pee|poop|today still works for old links.
 // From the notification: home, scrolled to 오늘 할 일.
 function goTodo() {
   if (location.hash) { location.hash = ""; } else showView();
@@ -8763,7 +8779,7 @@ function alarmSheet() {
     cur));
   upd();
 }
-// 기록 탭 기록 카드: the feeding alarm button and the one set now.
+// 하루 기록 카드: the feeding alarm button and the one set now.
 function renderAlarmBar() {
   const box = $("#alarmBar"); if (!box) return;
   const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() ? gcalCfg.feed : null;
@@ -8859,7 +8875,7 @@ function handleShortcut() {
   }
   if (!["feed", "pump", "pee", "poop"].includes(go)) return;
   careDay = today0(); careDelAsk = null;
-  history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#grow");
+  history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + "#health/day");
   showView();
   careForm(go);
   setTimeout(() => $("#careForm")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
