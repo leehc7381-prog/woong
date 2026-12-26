@@ -4839,7 +4839,7 @@ function spendCommand(s, kind) {
   const w = vc || wal, c = w ? "pot" : fix ? "fix" : /이벤트비|지한비/.test(rest) ? "baby" : /생활비/.test(rest) ? "live" : /적금|저축/.test(rest) ? "save" : !neg && /입금|월급|들어왔/.test(rest) ? "in" : "", dir = w && /뺐|뺀|꺼냈|꺼낸|썼|씀|샀|결제|냈|긁/.test(rest) ? -1 : 1;
   // 카드나 통장 이름은 메모로, 남은 말은 이름으로
   const by = rest.match(/((?:[가-힣A-Za-z]+\s*)?(?:개인\s*)?(?:카드|통장|페이))(?:으로|로|에서)(?=\s|$)/), m = !w && by ? str(by[1].replace(/^(?:에서|으로|로)\s*/, "").trim(), 60) : "";
-  const t = str(rest.replace(w || !by ? "\0" : by[0], " ").replace(/온누리(?:\s*상품권)?|(?:광주\s*)?상생\s*카드|국민\s*행복\s*카드|밝은\s*미래|공동\s*창고/g, w ? " " : "$&").replace(w && !vc ? /(?:^|\s)(?:아빠|엄마)(?=\s|$)/g : "\0", " ")
+  const t = str(rest.replace(w || !by ? "\0" : by[0], " ").replace(/온누리(?:\s*상품권)?|(?:광주\s*)?상생\s*카드|국민\s*행복\s*카드|밝은\s*미래|공동\s*창고/g, w ? " " : "$&").replace(w && !vc ? new RegExp(`(?:^|\\s)(?:아빠|엄마|${WHO2.map(w => whoNm(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=\\s|$)`, "g") : "\0", " ")
     .replace(/(?:\d{4}\s*년\s*)?\d{1,2}\s*월(?:\s*\d{1,2}\s*일)?(?:에|날|부터)?|\d{1,2}\s*\/\s*\d{1,2}(?:에)?|\d{1,2}\s*일(?:에|날|마다)?|말일(?:에)?|오늘|어제|그제|그저께|방금|아까|지금|(?:이번|다음|지난)\s*달(?:부터|에)?|매달|매월|달마다|한\s*달에/g, " ")
     .replace(/(?:생활비|고정비|고정\s*지출|이벤트비|지한비|가계부)(?:로|에서|에다|에|으로)?|무이자|할부\S*|\d{1,3}\s*개월(?:로|짜리)?|결제\s*취소\S*|취소\S*/g, " ")
     .replace(/(?:^|\s)(?:돌려\s*받\S*|돌려\s*줬\S*|환불\S*|환급\S*|반품\S*|캐시\s*백\S*|페이백\S*|들어왔\S*|입금\S*|샀\S*|사왔\S*|구매\S*|결제\S*|주문\S*|썼\S*|씀|쓴|돈|긁\S*|지출\S*|냈\S*|냄|나갔\S*|나가\S*|빠져\S*|이체\S*|충전\S*|넣\S*|뺐\S*|뺀|꺼냈\S*|적어\S*|기록\S*|추가\S*|등록\S*|어치\S*|짜리\S*|씩|주고|좀|줘|주세요|했\S*|을|를|에|로|은|는|이|가)(?=\s|$)/g, " ")
@@ -8024,7 +8024,7 @@ JSON 하나만 출력해: {"think":"…","reply":"해요체 1~3문장","actions"
 }
 function execActions(acts, said) {
   const done = [], undos = [];
-  if (Array.isArray(acts) && !houseFull()) { const pay = acts.filter(a => a?.type === "money" || (a?.type === "fix" && ["m", "v", "i"].includes(a.k) && a.p !== "reimburse")), x = pay[0];
+  if (Array.isArray(acts) && !houseFull()) { const pay = acts.filter(a => a?.type === "money" || (a?.type === "fix" && hasLed() && ["m", "v", "i"].includes(a.k) && a.p !== "reimburse")), x = pay[0];
     if (pay.length === 1 && +x.a) { const inst = x.k === "i", n = intIn(x.n, 2, 60) || 0, now = ymOf(new Date()), dd = intIn(x.d, 1, 31), save = x.ct === "save";
       acts = acts.filter(a => a !== x); ledSheet(null, x.type === "money" || inst ? "" : save ? "save" : "fix", 1, { a: Math.abs(Math.round(+x.a)) * (inst && n ? n : 1), t: str(x.t, 40) || "", m: str(x.m, 60) || "", neg: +x.a < 0, d: x.type === "money" ? (ymdOk(x.date) && x.date <= ymd(new Date()) ? x.date : "") : inst || !dd ? "" : `${now}-${String(Math.min(dd, ymDays(now))).padStart(2, "0")}`, vary: x.k === "v", ...(inst ? { inst: { n, same: x.f === now } } : {}) });
       done.push("가계부: 넣기 창을 열었어요. 저장을 눌러야 들어가요"); } }
