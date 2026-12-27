@@ -1174,6 +1174,8 @@ await t("일정 탭: 출근(주간·야간)과 쉬는 날은 어느 테마에서
     const a = await open("2026-12-28T09:00", { ls: { "yw.skin": skin } }), p = a.page;
     await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc.sh");
     const c = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll(".cal-m button:not(.out) .cc.sh")].map(e => [e.textContent, getComputedStyle(e).backgroundColor])));
+    const [chip, num] = await p.$$eval(".cal-m button:not(.today) .cc.sh, .cal-m button:not(.today) .dn", x => [".sh", ".dn"].map(q => parseFloat(getComputedStyle(x.find(e => e.matches(q))).fontSize)));
+    assert.ok(chip < num - 2, `${skin}: 근무 ${chip} / 날짜 ${num}`);
     assert.equal(c["비번"], c["휴무"], skin); assert.equal(c["주간"], c["야간"], skin); assert.notEqual(c["주간"], c["비번"], `${skin}: ${JSON.stringify(c)}`);
     await a.close();
   }
