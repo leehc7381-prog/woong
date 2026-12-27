@@ -50,7 +50,7 @@
     --line: #2E3D39; --accent: #5BC1A4; --accent-ink: #0E1A16; --accent-soft: #1F3A33;
     --yolk: #F2C14E; --yolk-soft: #3A3220; --danger: #EE806C;
     --shadow: 0 1px 2px rgba(0,0,0,.3);
-    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0;
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5;
     --m-live: #00A888; --m-baby: #E76624; --m-fix: #338CED; --m-save: #D28E05;
     --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6;
     color-scheme: dark;
@@ -61,7 +61,7 @@
   --line: #2E3D39; --accent: #5BC1A4; --accent-ink: #0E1A16; --accent-soft: #1F3A33;
   --yolk: #F2C14E; --yolk-soft: #3A3220; --danger: #EE806C;
   --shadow: 0 1px 2px rgba(0,0,0,.3);
-  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0;
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5;
   --m-live: #00A888; --m-baby: #E76624; --m-fix: #338CED; --m-save: #D28E05;
   --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6;
   color-scheme: dark;
@@ -308,12 +308,9 @@ body { overflow-x: clip; }
 .cc.more { background: none; color: var(--muted); font-weight: 400; }
 .cc.sh, .shpill { font-weight: 800; }
 .shpill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .84rem; }
-/* 아빠 근무: 테마 색 한 가지의 농도로 나눠요. 주간은 연하게, 야간은 진하게, 쉬는 날은 색 없이 옅은 회색. 테마마다 --shc 로 바탕이 될 색만 바꿀 수 있어요. */
-:root .sh-day { --sh: color-mix(in srgb, var(--shc, var(--accent)) 32%, var(--surface)); --sh-ink: var(--ink); --sh-line: var(--shc, var(--accent)); }
-:root .sh-night { --sh: color-mix(in srgb, var(--shc, var(--accent)) 82%, var(--ink)); --sh-ink: var(--accent-ink); --sh-line: color-mix(in srgb, var(--shc, var(--accent)) 35%, var(--accent-ink)); }
-:root .sh-rest { --sh: color-mix(in srgb, var(--ink) 6%, var(--surface)); --sh-ink: color-mix(in srgb, var(--ink) 68%, var(--surface)); --sh-line: color-mix(in srgb, var(--ink) 40%, var(--surface)); }
-:root .cc.sh.sh-rest, :root .shpill.sh-rest { font-weight: 500; }
-:root[data-skin="photo"] { --shc: #C2415F; } :root[data-skin="board"] { --shc: #4268B3; } :root[data-skin="clay"] { --shc: #7566D8; }
+/* 아빠 근무: 쉬는 날은 붉은색, 출근(주간·야간)은 그 보색인 청록색. 채도는 같고(oklch 0.065, 색상 20° 와 200°) 출근만 조금 어두워서 색을 잘 못 가려도 밝기로 갈려요. 모든 테마에서 같아요. */
+:root .sh-rest { --sh: var(--rest, #FCC4C3); --sh-ink: var(--rest-ink, #603334); --sh-line: var(--rest-line, #B26868); }
+:root .sh-work { --sh: var(--work, #91D1D5); --sh-ink: var(--work-ink, #004C50); --sh-line: var(--work-line, #1F9197); }
 :root .cc.sh, :root .shpill { background: var(--sh); color: var(--sh-ink); }
 .cc.sh.chg { box-shadow: inset 0 0 0 1.5px var(--sh-line); }
 .shpick button[class]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--sh); box-shadow: inset 0 0 0 1px var(--sh-line); }
@@ -1010,22 +1007,22 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 어두운 화면: 각 종이의 밤 버전 */
 @media (prefers-color-scheme: dark) {
   :root[data-skin="kraft"]:not([data-theme="light"]) { --bg: #241E15; --surface: #2F281D; --surface-2: #383023; --ink: #EBE0C8; --muted: #B3A283; --line: #4A3F2D; --accent: #D9955F; --accent-ink: #241E15; --accent-soft: #4A3424; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.4);
-    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
   :root[data-skin="note"]:not([data-theme="light"]) { --bg: #151A26; --surface: #1D2433; --surface-2: #242C3D; --ink: #E3E8F2; --muted: #9AA4B8; --line: #323C52; --accent: #8EAEF0; --accent-ink: #131826; --accent-soft: #26324D; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.35); --rule: rgba(120,160,230,.12); --margin: rgba(240,110,110,.35);
-    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
   :root[data-skin="grid"]:not([data-theme="light"]) { --bg: #12191C; --surface: #1A2327; --surface-2: #212C31; --ink: #E2EBEE; --muted: #97A8AF; --line: #2E3D44; --accent: #5CC0DC; --accent-ink: #0E181B; --accent-soft: #1D3740; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 0 0 1px #2E3D44; --g1: rgba(100,180,210,.07); --g2: rgba(100,180,210,.15);
-    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
   :root[data-skin="memo"]:not([data-theme="light"]) { --bg: #2A2219; --surface: #3B3620; --surface-2: #47402A; --ink: #F1EBD3; --muted: #C2B88E; --line: #5A5232; --accent: #F0965F; --accent-ink: #2A2219; --accent-soft: #4D3524; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 6px 10px -4px rgba(0,0,0,.6); --memo2: #45293A; --memo3: #233F33; --memo4: #22344A;
-    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+    --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 }
 :root[data-skin="kraft"][data-theme="dark"] { --bg: #241E15; --surface: #2F281D; --surface-2: #383023; --ink: #EBE0C8; --muted: #B3A283; --line: #4A3F2D; --accent: #D9955F; --accent-ink: #241E15; --accent-soft: #4A3424; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.4);
-  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 :root[data-skin="note"][data-theme="dark"] { --bg: #151A26; --surface: #1D2433; --surface-2: #242C3D; --ink: #E3E8F2; --muted: #9AA4B8; --line: #323C52; --accent: #8EAEF0; --accent-ink: #131826; --accent-soft: #26324D; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 1px 2px rgba(0,0,0,.35); --rule: rgba(120,160,230,.12); --margin: rgba(240,110,110,.35);
-  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 :root[data-skin="grid"][data-theme="dark"] { --bg: #12191C; --surface: #1A2327; --surface-2: #212C31; --ink: #E2EBEE; --muted: #97A8AF; --line: #2E3D44; --accent: #5CC0DC; --accent-ink: #0E181B; --accent-soft: #1D3740; --yolk-soft: #3A3220; --danger: #EE806C; --shadow: 0 0 0 1px #2E3D44; --g1: rgba(100,180,210,.07); --g2: rgba(100,180,210,.15);
-  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 :root[data-skin="memo"][data-theme="dark"] { --bg: #2A2219; --surface: #3B3620; --surface-2: #47402A; --ink: #F1EBD3; --muted: #C2B88E; --line: #5A5232; --accent: #F0965F; --accent-ink: #2A2219; --accent-soft: #4D3524; --yolk-soft: #4A3D20; --danger: #EE806C; --shadow: 0 6px 10px -4px rgba(0,0,0,.6); --memo2: #45293A; --memo3: #233F33; --memo4: #22344A;
-  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
+  --c-docs: #8EA8F0; --c-feed: #F0A75E; --c-sleep: #A898E8; --c-bath: #6CC9E0; --rest: #5E3535; --rest-ink: #FED2D0; --rest-line: #C07978; --work: #0C4C4F; --work-ink: #B8E9EB; --work-line: #3EA0A5; --c-clean: #93C46F; --c-play: #F08AA8; --c-health: #F0897C; --c-gear: #CDAE78; --c-mom: #D995D6; color-scheme: dark; }
 
 /* 색 (data-color): 종이와 따로 골라요. 차분한 색 5개 + 또렷한 색 4개. 종이 무늬(줄·모눈·결)는 그대로 두고 색만 바꿔요. */
 :root[data-color] { --shadow: 0 1px 2px rgba(0,0,0,.06), 0 6px 20px rgba(0,0,0,.06); --danger: #B3412F; }
@@ -7062,7 +7059,7 @@ function readShift(x) {
   return s;
 }
 const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
-const shiftCls = l => !shiftWork(l) ? "sh-rest" : /야간|당직/.test(l) ? "sh-night" : "sh-day";   // 색: 쉬는 날 · 밤 근무 · 낮 근무
+const shiftCls = l => shiftWork(l) ? "sh-work" : "sh-rest";   // 색: 출근 · 쉬는 날
 function shiftBase(ds) { const n = Math.round((parseYmd(ds) - parseYmd(shift.a)) / 864e5); return SHIFT_CYCLE[((n % 4) + 4) % 4]; }
 function shiftOn(ds) {
   if (shift.off) return null;
