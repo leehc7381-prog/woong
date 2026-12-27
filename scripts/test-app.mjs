@@ -1180,6 +1180,18 @@ await t("일정 탭: 출근(주간·야간)과 쉬는 날은 어느 테마에서
   const a = await open("2026-12-28T09:00"), cls = await a.page.click("#tabCal").then(() => a.page.click(".cal-m button.today")).then(() => a.page.click("#calShift .toggle")).then(() => a.page.$$eval("#calShift .shpick button", b => Object.fromEntries(b.map(x => [x.textContent, x.className]))));
   assert.deepEqual([cls["초)주간"], cls["지정근무"], cls["초)야간"], cls["연차"], cls["병가"], cls["휴가"]], ["sh-work", "sh-work", "sh-work", "sh-rest", "sh-rest", "sh-rest"]); await a.close();
 });
+await t("일정 탭: 근무 글자를 끄면 날짜 아래 밑줄로 출근과 쉬는 날을 나눠요", async () => {
+  const a = await open("2026-12-28T09:00"), p = a.page;
+  await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc.sh"); assert.equal(await p.locator(".cal-m .ul").count(), 0);
+  const words = await p.$$eval(".cal-m .cc.sh", x => x.map(e => e.classList.contains("sh-work")));
+  await p.click("#calLegend button"); await p.uncheck("#shOn"); await p.click("#sheet button[type=submit]"); await p.waitForSelector(".cal-m .dn.ul");
+  assert.equal(await p.locator(".cal-m .cc.sh").count(), 0);
+  assert.deepEqual(await p.$$eval(".cal-m .dn", x => x.map(e => e.classList.contains("sh-work"))), words);
+  const line = c => p.$eval(`.cal-m .dn.${c}`, e => getComputedStyle(e, "::after").backgroundColor); assert.notEqual(await line("sh-work"), await line("sh-rest"));
+  assert.match(await p.innerText("#calLegend"), /출근\s*쉬는 날/);
+  await p.click(".cal-m button.today"); assert.match(await p.innerText("#calShift"), /아빠 근무\s*(주간|야간|비번|휴무)/);
+  await a.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
