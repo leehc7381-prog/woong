@@ -1,8 +1,99 @@
 {
  "version": 1,
- "updatedAt": "2026-12-21",
+ "updatedAt": "2026-12-28",
  "note": "Claude가 공식 자료를 보고 모은 꿀팁. rev를 올리면 앱이 내용을 갱신해요. pin: true 인 꿀팁은 꿀팁 탭 맨 위에 늘 보여요. 가족이 직접 부탁해 올린 것이니 주간 업데이트에서 고치거나 빼지 않아요.",
  "tips": [
+  {
+   "id": "winter-dry-skin",
+   "category": "bath",
+   "subcategory": "배꼽·피부·손톱",
+   "when": "겨울철",
+   "stages": [
+    "newborn",
+    "m1_3",
+    "m3_6",
+    "m6_12"
+   ],
+   "title": "겨울 건조한 피부: 목욕은 10분 안, 물기 있을 때 보습",
+   "summary": "난방으로 공기가 건조한 겨울엔 아기 피부도 쉽게 말라요. 목욕은 미지근한 물로 10분 안에 끝내고, 물기가 남아 있을 때 바로 보습제를 발라요. 실내 습도는 40% 정도가 좋아요.",
+   "points": [
+    "거품 목욕제·향 있는 비누 말고 무향 저자극 세정제",
+    "문지르지 말고 부드러운 면 수건으로 톡톡",
+    "보습은 목욕 직후 + 하루 최소 2번, 많이 건조한 곳엔 연고 타입",
+    "가습기는 찬 바람(초음파·자연기화) 가습기, 물은 매일 갈기",
+    "옷은 면 소재, 새 옷은 빨아서 입히기, 세제는 무향·무색소, 섬유유연제는 빼기"
+   ],
+   "steps": [],
+   "checklist": [
+    "무향 아기 보습제 준비",
+    "방 습도계 두기"
+   ],
+   "cautions": [
+    "바꿔도 붉고 가려운 피부가 계속되면 아토피일 수 있어요. 소아과에 보여 주세요."
+   ],
+   "tags": [
+    "건조",
+    "보습",
+    "가습기",
+    "겨울",
+    "아토피"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 겨울철 아기 건조한 피부",
+     "url": "https://www.healthychildren.org/English/health-issues/conditions/skin/Pages/Avoiding-Dry-Winter-Skin-in-Babies-and-Toddlers.aspx",
+     "date": "2020-03-09"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-28"
+  },
+  {
+   "id": "stuffy-nose-baby",
+   "category": "health",
+   "subcategory": "아플 때",
+   "when": "코가 막혔을 때",
+   "stages": [
+    "newborn",
+    "m1_3",
+    "m3_6"
+   ],
+   "title": "코 막힌 아기: 식염수 2방울 → 흡입, 머리 쪽 높이지 않기",
+   "summary": "아기 코가 막히면 콧구멍마다 식염수를 2방울 넣고 코 흡입기로 빼 줘요. 먹이기 전에 해 주면 수유가 편해요. 잘 때 매트리스를 기울이거나 베개로 받치면 위험하니 평평하게 등 대고 재워요.",
+   "points": [
+    "약 성분 없는 식염수만 사용",
+    "흡입기(스포이트형)는 먼저 눌러서 공기를 뺀 뒤 넣기",
+    "찬 바람 가습기를 잠자리 근처(손 닿지 않게)에 두고 물은 매일 갈기",
+    "샤워로 데운 욕실에서 몇 분 안고 있으면 김이 도움",
+    "바운서·흔들의자·카시트에서 재우지 않기"
+   ],
+   "steps": [
+    "식염수 2방울씩",
+    "잠깐 뒤 흡입기로 빼기",
+    "수유 전에 한 번"
+   ],
+   "checklist": [
+    "식염수 점비액·코 흡입기 준비"
+   ],
+   "cautions": [
+    "숨을 힘들게 쉬거나, 입술·얼굴이 파래지거나, 울지도 못할 정도면 119예요. 3개월 전 38도 이상 열이 같이 나면 바로 응급실이에요."
+   ],
+   "tags": [
+    "코막힘",
+    "식염수",
+    "콧물흡입",
+    "감기"
+   ],
+   "sources": [
+    {
+     "name": "미국소아과학회 HealthyChildren · 코 막힌 아기 안전하게 재우기",
+     "url": "https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/my-baby-has-a-stuffy-nose-how-can-i-help-them-sleep-safely.aspx",
+     "date": "2025-12-16"
+    }
+   ],
+   "rev": 1,
+   "checkedAt": "2026-12-28"
+  },
   {
    "id": "postnatal-discharge-guide",
    "pin": true,
