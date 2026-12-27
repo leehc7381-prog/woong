@@ -1160,6 +1160,15 @@ await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록�
   await p.click("#tabHome"); await p.waitForFunction(() => document.querySelector("#botIn").placeholder === "무엇이든 말해 보세요");
   assert.match(await a.say("신생아 목욕 방법"), /답이에요/); assert.equal(isTip(a.sent[4]), false); await a.close();
 });
+await t("일정 탭: 오늘 칸의 첫 줄도 옆 날짜와 같은 높이예요 (모든 테마)", async () => {
+  for (const skin of ["", "memo", "clay", "board", "photo", "press"]) {
+    const a = await open("2026-12-28T09:00", { ls: { "yw.skin": skin } }), p = a.page;
+    await p.click("#tabCal"); await p.waitForSelector(".cal-m button.today .cc");
+    const [t0, n0] = await p.evaluate(() => { const b = document.querySelector(".cal-m button.today"), y = x => x.querySelector(".cc").getBoundingClientRect().top - x.getBoundingClientRect().top; return [y(b), y(b.nextElementSibling)]; });
+    assert.ok(Math.abs(t0 - n0) < 1, `${skin || "기본"}: ${t0} / ${n0}`);
+    await a.close();
+  }
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
