@@ -1104,6 +1104,8 @@ await t("화이트 포토: 맨 위에는 이름과 설정만 있고, 비서는 �
   assert.deepEqual(await Promise.all([".logo", "#setBtn", "#dday", "#findBtn"].map(q => p.locator(q).isVisible())), [true, true, false, false]);
   assert.ok(await y("#botForm") > await p.evaluate(() => innerHeight) / 2); assert.ok(await y("#botForm") < await y("#tabHome"));
   await a.say("오늘 할 일 추가 분유 사기"); assert.match(await p.innerText("#todoListT"), /분유 사기/); assert.ok(await y("#botMsgs") < await y("#botForm"));
+  await p.click("#tabCal"); await p.click("#calLegend .toggle"); await p.waitForSelector("#sheet:not([hidden])"); assert.match(await p.innerText("#sheetTitle"), /교대근무 설정/); await p.click("#sheet .x");
+  assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
   await p.click("#setBtn"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
 });
 if (EMU) {

@@ -284,7 +284,7 @@ body { overflow-x: clip; }
 .cal-h span:first-child, .cal-m .dn.sun { color: var(--danger); }
 .cal-h span:last-child, .cal-m .dn.sat { color: var(--c-docs); }
 #calView .gcard.calbig { padding: 14px 6px 12px; }
-#calView .gcard.calbig > .gcard-h, #calView .gcard.calbig > .legend { padding: 0 8px; }
+#calView .gcard.calbig > .gcard-h, #calView .gcard.calbig .legend { padding: 0 8px; }
 .cal-m button { min-height: 96px; min-width: 0; border: 0; border-top: 1px solid var(--line); background: none; border-radius: 0; padding: 4px 1px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; color: var(--ink); overflow: hidden; }
 .cal-m button.out { opacity: .4; }
 .cal-m button.today .dn { background: var(--yolk); color: #1D2925; font-weight: 700; }
@@ -1163,6 +1163,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 #botBox.dock .batt { margin-bottom: 0; box-shadow: var(--shadow); }
 #botBox.dock .pmenu { top: auto; bottom: calc(100% + 10px); }
 .clay-only { display: none; }
+.calfoot { display: contents; }
 /* 선 아이콘 (마스크). 클레이와 명세 테마(data-flat)가 같이 써요. */
 :root {
   --i-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 21v-6h4v6'/%3E%3C/svg%3E");
@@ -1337,7 +1338,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .sheet-h { background: var(--surface); } :root[data-skin="clay"] .sheet-in { padding-left: 20px; padding-right: 20px; gap: 20px; }
 
 /* 캘린더 */
-:root[data-skin="clay"] #calView .gcard.calbig { padding: 20px 8px 16px; } :root[data-skin="clay"] #calView .gcard.calbig > .gcard-h, :root[data-skin="clay"] #calView .gcard.calbig > .legend { padding: 0 12px; }
+:root[data-skin="clay"] #calView .gcard.calbig { padding: 20px 8px 16px; } :root[data-skin="clay"] #calView .gcard.calbig > .gcard-h, :root[data-skin="clay"] #calView .gcard.calbig .legend { padding: 0 12px; }
 :root[data-skin="clay"] .seg.mini { width: 104px; }
 :root[data-skin="clay"] .cc { border-radius: 6px; font-weight: 500; letter-spacing: -.05em; } :root[data-skin="clay"] .cc.sh.work, :root[data-skin="clay"] .shpill.work { color: #4A3BB8; } :root[data-skin="clay"] .cc.sh.rest, :root[data-skin="clay"] .shpill.rest { color: #9A2E42; }
 
@@ -1462,6 +1463,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 일정 */
 :root[data-flat] .cc { border-radius: 4px; font-weight: 400; letter-spacing: -.05em; } :root[data-flat] .cc.sh { font-weight: 700; } :root[data-flat] .cal-m button.today .dn { background: var(--ink); color: #fff; } :root[data-flat] .cal-m .dn.sat { color: var(--c-docs); }
 :root[data-flat] #calView .gcard.calbig { padding-left: 6px; padding-right: 6px; }
+/* 달력 아래: 색 안내 한 줄, 그 아래 설정·가져오기·휴지통을 같은 줄 목록으로 */
+:root[data-flat] .calfoot { display: grid; padding: 0 8px; } :root[data-flat] .calfoot .legend#calLegend { padding: 0; margin: 0; gap: 0 14px; } :root[data-flat] .calfoot .legend > span { min-height: 32px; margin-bottom: 8px; }
+:root[data-flat] .calfoot .legend .toggle { flex: 1 0 100%; margin: 0; } :root[data-flat] .calfoot .gpull { display: flex; align-items: center; margin: 0; padding: 0; } :root[data-flat] .calfoot .gpull .linkbtn { flex: 1; } :root[data-flat] .calfoot .gpull small { flex: none; margin: 0; }
+:root[data-flat] .calfoot :is(.toggle, .gpull:not(:empty)) { border-top: 1px solid var(--line); } :root[data-flat] .calfoot :is(.toggle, .linkbtn) { min-height: 48px; padding: 0; text-align: left; text-decoration: none; font-size: 15px; font-weight: 400; color: var(--ink); }
 :root[data-flat] .flatup { display: grid; gap: 16px; } :root[data-flat] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-flat] .up-h a { min-height: 44px; display: grid; align-items: center; color: var(--accent); font-size: 14px; }
 :root[data-flat] .shifts { display: flex; gap: 16px; margin-top: -12px; font-size: 14px; color: var(--muted); } :root[data-flat] .shifts b { color: var(--ink); } :root[data-flat] .shifts b.shr { color: var(--danger); }
 :root[data-flat] .up-l { display: grid; gap: 12px; } :root[data-flat] .up-r { display: block; color: var(--ink); text-decoration: none; min-width: 0; } :root[data-flat] .up-r b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.4; } :root[data-flat] .up-r small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
@@ -1692,9 +1697,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <div class="seg mini" role="group" aria-label="보기"><button type="button" data-m="week">주</button><button type="button" data-m="month">월</button></div>
       </div>
       <div id="calGrid"></div>
-      <div class="legend" id="calLegend"></div>
-      <div class="gpull" id="gcalPull"></div>
-      <div class="gpull" id="trashLink"></div>
+      <div class="calfoot">
+        <div class="legend" id="calLegend"></div>
+        <div class="gpull" id="gcalPull"></div>
+        <div class="gpull" id="trashLink"></div>
+      </div>
     </section>
     <div class="scrim" id="calScrim" hidden></div>
     <div class="sheet" id="calSheet" hidden role="dialog" aria-modal="true" aria-labelledby="calDayTitle">
@@ -1705,7 +1712,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
         <div class="evs" id="calDay"></div>
       </div>
     </div>
-    <p class="note">예방접종·영유아검진은 지한이 생일(없으면 예정일) 기준으로 자동으로 넣었어요. 정확한 날짜는 소아과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener noreferrer">예방접종도우미</a>에서 확인해 주세요.</p>
   </div>
 
   <section class="ask" id="askSec" aria-label="꿀팁 물어보기" hidden>
