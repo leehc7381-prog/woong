@@ -1169,6 +1169,17 @@ await t("일정 탭: 오늘 칸의 첫 줄도 옆 날짜와 같은 높이예요 
     await a.close();
   }
 });
+await t("일정 탭: 주간·야간·쉬는 날은 어느 테마에서나 다른 색이에요", async () => {
+  for (const skin of ["", "memo", "clay", "board", "photo", "press"]) {
+    const a = await open("2026-12-28T09:00", { ls: { "yw.skin": skin } }), p = a.page;
+    await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc.sh");
+    const c = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll(".cal-m button:not(.out) .cc.sh")].map(e => [e.textContent, getComputedStyle(e).backgroundColor])));
+    assert.equal(c["비번"], c["휴무"], skin); assert.equal(new Set([c["주간"], c["야간"], c["비번"]]).size, 3, `${skin}: ${JSON.stringify(c)}`);
+    await a.close();
+  }
+  const a = await open("2026-12-28T09:00"), cls = await a.page.click("#tabCal").then(() => a.page.click(".cal-m button.today")).then(() => a.page.click("#calShift .toggle")).then(() => a.page.$$eval("#calShift .shpick button", b => Object.fromEntries(b.map(x => [x.textContent, x.className]))));
+  assert.deepEqual([cls["초)주간"], cls["지정근무"], cls["초)야간"], cls["연차"], cls["병가"], cls["휴가"]], ["sh-day", "sh-day", "sh-night", "sh-rest", "sh-rest", "sh-rest"]); await a.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };

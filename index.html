@@ -307,20 +307,24 @@ body { overflow-x: clip; }
 .recform .lock { opacity: .45; }
 .cc.more { background: none; color: var(--muted); font-weight: 400; }
 .cc.sh, .shpill { font-weight: 800; }
-.cc.sh.work, .shpill.work { --cc: var(--accent); color: var(--accent); }
-.cc.sh.rest, .shpill.rest { --cc: var(--danger); color: var(--danger); }
-.cc.sh.chg { box-shadow: inset 0 0 0 1px var(--cc); }
-.shpill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .84rem; background: color-mix(in srgb, var(--cc) 16%, transparent); }
+.shpill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .84rem; }
+/* 아빠 근무: 테마 색 한 가지의 농도로 나눠요. 주간은 연하게, 야간은 진하게, 쉬는 날은 색 없이 옅은 회색. 테마마다 --shc 로 바탕이 될 색만 바꿀 수 있어요. */
+:root .sh-day { --sh: color-mix(in srgb, var(--shc, var(--accent)) 32%, var(--surface)); --sh-ink: var(--ink); --sh-line: var(--shc, var(--accent)); }
+:root .sh-night { --sh: color-mix(in srgb, var(--shc, var(--accent)) 82%, var(--ink)); --sh-ink: var(--accent-ink); --sh-line: color-mix(in srgb, var(--shc, var(--accent)) 35%, var(--accent-ink)); }
+:root .sh-rest { --sh: color-mix(in srgb, var(--ink) 6%, var(--surface)); --sh-ink: color-mix(in srgb, var(--ink) 68%, var(--surface)); --sh-line: color-mix(in srgb, var(--ink) 40%, var(--surface)); }
+:root .cc.sh.sh-rest, :root .shpill.sh-rest { font-weight: 500; }
+:root[data-skin="photo"] { --shc: #C2415F; } :root[data-skin="board"] { --shc: #4268B3; } :root[data-skin="clay"] { --shc: #7566D8; }
+:root .cc.sh, :root .shpill { background: var(--sh); color: var(--sh-ink); }
+.cc.sh.chg { box-shadow: inset 0 0 0 1.5px var(--sh-line); }
+.shpick button[class]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--sh); box-shadow: inset 0 0 0 1px var(--sh-line); }
 .shrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 2px 8px; font-size: .86rem; }
 .shrow .k { color: var(--muted); font-size: .8rem; }
 .shrow small { color: var(--muted); font-size: max(var(--fmin), .74rem); }
 .shrow .toggle { margin-left: auto; }
 .shpick { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px 10px; }
 .shpick button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 11px; font-size: .82rem; color: var(--ink); }
-.shpick button.work { color: var(--accent); }
-.shpick button.rest { color: var(--danger); }
 .shpick button[aria-pressed="true"] { border-color: currentColor; font-weight: 700; background: var(--surface-2); }
-.shpick form { display: flex; gap: 6px; flex-basis: 100%; }
+.shpick form { display: flex; min-width: 0; max-width: 100%; gap: 6px; flex-basis: 100%; }
 .shpick input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .84rem; }
 .legend button { margin-left: auto; }
 .cal-w { display: grid; gap: 4px; }
@@ -1342,7 +1346,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 캘린더 */
 :root[data-skin="clay"] #calView .gcard.calbig { padding: 20px 8px 16px; } :root[data-skin="clay"] #calView .gcard.calbig > .gcard-h, :root[data-skin="clay"] #calView .gcard.calbig .legend { padding: 0 12px; }
 :root[data-skin="clay"] .seg.mini { width: 104px; }
-:root[data-skin="clay"] .cc { border-radius: 6px; font-weight: 500; letter-spacing: -.05em; } :root[data-skin="clay"] .cc.sh.work, :root[data-skin="clay"] .shpill.work { color: #4A3BB8; } :root[data-skin="clay"] .cc.sh.rest, :root[data-skin="clay"] .shpill.rest { color: #9A2E42; }
+:root[data-skin="clay"] .cc { border-radius: 6px; font-weight: 500; letter-spacing: -.05em; }
 
 /* 비었을 때 */
 :root[data-skin="clay"] .empty::before, :root[data-skin="clay"] .todos .empty::before, :root[data-skin="clay"] #moneyView .empty-s::before { content: ""; display: block; width: 96px; height: 96px; margin: 0 auto 12px; border-radius: 50%; background: #E6DFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F4FD6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 14.5c2 2.5 5 2.5 7 0M9 9.5v.01M15 9.5v.01'/%3E%3C/svg%3E") center / 48px no-repeat; box-shadow: inset 0 6px 8px rgba(255,255,255,.85), inset 0 -8px 12px rgba(139,124,255,.22); }
@@ -1605,7 +1609,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="photo"][data-flat] .cal-m button[aria-pressed="true"]:not(.today) { background: #F7F7F7; } :root[data-skin="photo"][data-flat] .sheet { border-radius: 12px 12px 0 0; }
 /* 즐겨찾기는 하트 */
 :root[data-skin="photo"][data-flat] .star { display: inline-block; width: 18px; height: 18px; overflow: hidden; text-indent: 100%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5C5 15.5 3 11.8 3 8.6A4.9 4.9 0 0 1 12 6A4.9 4.9 0 0 1 21 8.6C21 11.8 19 15.5 12 20.5Z' fill='%23FF385C' stroke='%23FFFFFE' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat; }
-:root[data-skin="photo"][data-flat] :is(.cc.sh, .shpill).work { color: #A80C38; } :root[data-skin="photo"][data-flat] :is(.cc.sh, .shpill).rest { color: #8F2A12; }
 @media (min-width: 768px) { :root[data-skin="photo"][data-flat] .hphoto:not(.nopic) { aspect-ratio: 4 / 3; } }
 @media (max-width: 359px) { :root[data-skin="photo"][data-flat] #botBox.dock form.pill { gap: 0; } :root[data-skin="photo"][data-flat] .bot .pbtn.mic { width: 40px; } :root[data-skin="photo"][data-flat] #botBox.dock { padding-left: 14px; padding-right: 14px; } }
 
@@ -1648,7 +1651,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="press"][data-flat] #botBox.dock .ask-chips { padding: 0; box-shadow: none; background: none; } :root[data-skin="press"][data-flat] .ask-chips button { min-height: 44px; border: 0; border-radius: 10px; background: #E6E2D5; color: #141413; font-size: 14px; } :root[data-skin="press"][data-flat] .bot .qm { background: #E6E2D5; } :root[data-skin="press"][data-flat] .bot .am { background: none; padding-left: 0; }
 @media (max-width: 359px) { :root[data-skin="press"][data-flat] .hero h2 { font-size: 34px; line-height: 44px; } :root[data-skin="press"][data-flat] .hero-t { grid-template-columns: 104px minmax(0, 1fr); } :root[data-skin="press"][data-flat] .hphoto { width: 84px; height: 84px; } }
 @media (min-width: 768px) { :root[data-skin="press"][data-flat] .wrap { max-width: calc(560px + 44px); } }
-:root[data-skin="press"][data-flat] :is(.cc.sh, .shpill).work { color: #7A3B27; } :root[data-skin="press"][data-flat] :is(.cc.sh, .shpill).rest { color: #8A2E27; }
 :root[data-skin="press"][data-flat] #q { padding-left: 10px; padding-right: 0; }
 @keyframes boardStick { from { scale: 1.1; } }
 </style>
@@ -7060,6 +7062,7 @@ function readShift(x) {
   return s;
 }
 const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
+const shiftCls = l => !shiftWork(l) ? "sh-rest" : /야간|당직/.test(l) ? "sh-night" : "sh-day";   // 색: 쉬는 날 · 밤 근무 · 낮 근무
 function shiftBase(ds) { const n = Math.round((parseYmd(ds) - parseYmd(shift.a)) / 864e5); return SHIFT_CYCLE[((n % 4) + 4) % 4]; }
 function shiftOn(ds) {
   if (shift.off) return null;
@@ -7253,7 +7256,7 @@ function renderCal() {
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
         ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-label": `${ds === todayS ? "오늘 " : ""}${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
         el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
-        sh ? el("span", { class: `cc sh ${sh.work ? "work" : "rest"}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
+        sh ? el("span", { class: `cc sh ${shiftCls(sh.l)}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
         ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
           text: !e.d2 || ds === e.d || d.getDay() === 0 || d.getDate() === 1 ? e.title.replace(/^(💉|🩺) /, "") : "\u00a0" })),
         es.length > max ? el("span", { class: "cc more", text: `+${es.length - max + 1}` }) : null));
@@ -7267,7 +7270,7 @@ function renderCal() {
       const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
       rows.push(el("button", { type: "button", class: ds === todayS ? "today" : "", ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}${ds === todayS ? "\n오늘" : ""}` }),
-        el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, style: "font-size:max(var(--fmin), .72rem);padding:0 8px", text: "아빠 " + sh.l })) : null,
+        el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${shiftCls(sh.l)}`, style: "font-size:max(var(--fmin), .72rem);padding:0 8px", text: "아빠 " + sh.l })) : null,
           ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
     }
     grid.replaceChildren(el("div", { class: "cal-w" }, rows));
@@ -7276,11 +7279,11 @@ function renderCal() {
     el("button", { type: "button", class: "toggle", text: shift.off ? "교대근무 켜기" : "교대근무 설정", onclick: shiftSettings }));
   const sd = parseYmd(calSel), es = evsOn(list, calSel), sh = shiftOn(calSel);
   $("#calShift").replaceChildren(...(sh ? [
-    el("div", { class: "shrow" }, el("span", { class: "k", text: "아빠 근무" }), el("span", { class: `shpill ${sh.work ? "work" : "rest"}`, text: sh.l }),
+    el("div", { class: "shrow" }, el("span", { class: "k", text: "아빠 근무" }), el("span", { class: `shpill ${shiftCls(sh.l)}`, text: sh.l }),
       sh.chg ? el("small", { text: `원래 ${sh.base}` }) : "",
       el("button", { type: "button", class: "toggle", "aria-expanded": String(shiftPickOpen), text: shiftPickOpen ? "닫기" : "바꾸기", onclick: () => { shiftPickOpen = !shiftPickOpen; renderCal(); } })),
     shiftPickOpen ? el("div", { class: "shpick", role: "group", "aria-label": "이날 근무 바꾸기" },
-      ...SHIFT_PICK.map(l => el("button", { type: "button", class: shiftWork(l) ? "work" : "rest", "aria-pressed": String(sh.l === l), text: l, onclick: () => { shiftPickOpen = false; shiftSet(calSel, l); } })),
+      ...SHIFT_PICK.map(l => el("button", { type: "button", class: shiftCls(l), "aria-pressed": String(sh.l === l), text: l, onclick: () => { shiftPickOpen = false; shiftSet(calSel, l); } })),
       sh.chg ? el("button", { type: "button", text: `원래대로 (${sh.base})`, onclick: () => { shiftPickOpen = false; shiftSet(calSel, ""); } }) : null,
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
         fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
