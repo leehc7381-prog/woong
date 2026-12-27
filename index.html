@@ -312,6 +312,11 @@ body { overflow-x: clip; }
 :root .sh-rest { --sh: var(--rest, #FCC4C3); --sh-ink: var(--rest-ink, #603334); --sh-line: var(--rest-line, #B26868); }
 :root .sh-work { --sh: var(--work, #91D1D5); --sh-ink: var(--work-ink, #004C50); --sh-line: var(--work-line, #1F9197); }
 :root .cc.sh, :root .shpill { background: var(--sh); color: var(--sh-ink); }
+/* 근무 글자를 껐을 때: 날짜 아래 밑줄로 출근(청록)과 쉬는 날(붉은색)만 알려요. */
+.cal-m .dn.ul { position: relative; margin-bottom: 7px; }
+.cal-m .dn.ul::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--sh-line); }
+.cal-w .dl.ul { justify-self: start; align-self: start; border-bottom: 3px solid var(--sh-line); padding-bottom: 1px; }
+.legend .ulk i { vertical-align: middle; border-radius: 2px; width: 14px; height: 3px; background: var(--sh-line); }
 .cc.sh.chg { box-shadow: inset 0 0 0 1.5px var(--sh-line); }
 .shpick button[class]::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--sh); box-shadow: inset 0 0 0 1px var(--sh-line); }
 .shrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 2px 8px; font-size: .86rem; }
@@ -7061,8 +7066,9 @@ function readShift(x) {
 const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
 const shiftCls = l => shiftWork(l) ? "sh-work" : "sh-rest";   // 색: 출근 · 쉬는 날
 function shiftBase(ds) { const n = Math.round((parseYmd(ds) - parseYmd(shift.a)) / 864e5); return SHIFT_CYCLE[((n % 4) + 4) % 4]; }
-function shiftOn(ds) {
-  if (shift.off) return null;
+// 근무 보이기를 끄면 null. even = true 면 꺼도 알려 줘요 (일정 탭의 날짜 밑줄과 날짜 창).
+function shiftOn(ds, even) {
+  if (shift.off && !even) return null;
   const base = shiftBase(ds), o = shift.o[shKey(ds)];
   return { l: o || base, base, chg: !!o, work: shiftWork(o || base) };
 }
@@ -7086,7 +7092,7 @@ function shiftSettings() {
   const f = el("form", { class: "recform" },
     el("p", { class: "ask", text: "주간 → 야간 → 비번 → 휴무, 4일마다 돌아가요. 주간인 날 하나만 알려 주면 앞뒤로 다 채워요." }),
     el("label", { style: "grid-column: 1 / -1" }, "주간인 날 (아무 날이나)", el("input", { type: "date", id: "shA", value: shift.a, required: true })),
-    el("label", { style: "grid-column: 1 / -1; display:flex; gap:8px; align-items:center; color:var(--ink); font-size:.88rem" }, on, "캘린더에 아빠 근무 보이기"),
+    el("label", { class: "oneday" }, on, "아빠 근무를 글자로 보이기 (끄면 날짜 아래 밑줄만)"),
     el("button", { class: "btn", type: "submit", text: "저장" }));
   const apply = (a, off, clear) => {
     shift.a = a; shift.off = off;
@@ -7249,10 +7255,10 @@ function renderCal() {
     for (let i = 0; i < 42; i++) {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), ds = ymd(d);
       if (i >= 35 && d.getMonth() !== m) break;
-      const es = evsOn(list, ds), sh = shiftOn(ds), max = sh ? 3 : 4;
+      const es = evsOn(list, ds), sh = shiftOn(ds), us = shiftOn(ds, true), max = sh ? 3 : 4;
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
-        ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-label": `${ds === todayS ? "오늘 " : ""}${fmtDay(d)}${sh ? ` 아빠 ${sh.l}` : ""} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
-        el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : ""), text: String(d.getDate()) }),
+        ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-label": `${ds === todayS ? "오늘 " : ""}${fmtDay(d)} 아빠 ${us.l} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
+        el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "") + (sh ? "" : ` ul ${shiftCls(us.l)}`), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${shiftCls(sh.l)}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
         ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
           text: !e.d2 || ds === e.d || d.getDay() === 0 || d.getDate() === 1 ? e.title.replace(/^(💉|🩺) /, "") : "\u00a0" })),
@@ -7266,15 +7272,16 @@ function renderCal() {
     for (let i = 0; i < 7; i++) {
       const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
       rows.push(el("button", { type: "button", class: ds === todayS ? "today" : "", ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
-        el("span", { class: "dl" + (ds === todayS ? " today" : ""), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}${ds === todayS ? "\n오늘" : ""}` }),
+        el("span", { class: "dl" + (ds === todayS ? " today" : "") + (sh ? "" : ` ul ${shiftCls(shiftOn(ds, true).l)}`), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}${ds === todayS ? "\n오늘" : ""}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${shiftCls(sh.l)}`, style: "font-size:max(var(--fmin), .72rem);padding:0 8px", text: "아빠 " + sh.l })) : null,
           ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
     }
     grid.replaceChildren(el("div", { class: "cal-w" }, rows));
   }
   $("#calLegend").replaceChildren(...Object.values(WHO_EV).map(([n, c]) => el("span", { style: `--cc: var(${c})` }, el("i"), n)),
-    el("button", { type: "button", class: "toggle", text: shift.off ? "교대근무 켜기" : "교대근무 설정", onclick: shiftSettings }));
-  const sd = parseYmd(calSel), es = evsOn(list, calSel), sh = shiftOn(calSel);
+    ...(shift.off ? [["출근", "sh-work"], ["쉬는 날", "sh-rest"]].map(([n, c]) => el("span", { class: "ulk " + c }, el("i"), n)) : []),
+    el("button", { type: "button", class: "toggle", text: "교대근무 설정", onclick: shiftSettings }));
+  const sd = parseYmd(calSel), es = evsOn(list, calSel), sh = shiftOn(calSel, true);
   $("#calShift").replaceChildren(...(sh ? [
     el("div", { class: "shrow" }, el("span", { class: "k", text: "아빠 근무" }), el("span", { class: `shpill ${shiftCls(sh.l)}`, text: sh.l }),
       sh.chg ? el("small", { text: `원래 ${sh.base}` }) : "",
