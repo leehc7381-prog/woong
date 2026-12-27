@@ -1147,6 +1147,19 @@ await t("화이트 포토: 맨 위에는 이름과 설정만 있고, 비서는 �
   assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
   await p.click("#setBtn"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
 });
+await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록과 우리 자료를 묻는 말은 비서가 받아요", async () => {
+  const tip = { reply: "정리했어요.", tips: [{ title: "목욕 순서", category: "bath", summary: "짧게 씻겨요", sources: [{ name: "질병관리청", url: "https://www.kdca.go.kr" }] }] }, isTip = b => /육아 정보 정리 도우미/.test(b);
+  const a = await open("2026-12-22T14:30", { gemini: b => isTip(b) ? tip : /젖병 소독/.test(b.split("앱에서 할 수 있는")[0]) ? { reply: "", tip: true } : { reply: "답이에요.", actions: [] } }), p = a.page;
+  const send = async x => { await p.fill("#botIn", x); await p.click("#botBtn"); }, added = () => p.locator("#askOut .added button").count();
+  await p.click("#tabTips"); await p.waitForFunction(() => document.querySelector("#botIn").placeholder === "무엇이 궁금해요?"); assert.equal(await p.locator("#askSec textarea, #askSec input").count(), 0);
+  await p.click("#askChips button:text-is('신생아 목욕 방법')"); assert.equal(await p.inputValue("#botIn"), "신생아 목욕 방법"); await p.click("#botBtn");
+  await p.waitForSelector("#askOut .added button"); assert.equal(await added(), 1); assert.match(await p.innerText("#askOut"), /신생아 목욕 방법[\s\S]*목욕 순서/); assert.equal(a.sent.length, 1); assert.equal(await p.locator("#botMsgs .qm").count(), 0);
+  await send("젖병 소독"); await p.waitForFunction(() => /젖병 소독/.test(document.querySelector("#askOut .q")?.textContent) && document.querySelector("#askOut .added")); assert.equal(a.sent.length, 3); assert.equal(await p.locator("#botMsgs .qm").count(), 0);
+  await a.say("분유 80"); assert.deepEqual((await a.recs()).map(r => [r.k, r.ml]), [["feed", 80]]); assert.equal(a.sent.length, 3);
+  assert.match(await a.say("어제 수유 간격 어땠어?"), /답이에요/); assert.equal(isTip(a.sent[3]), false);
+  await p.click("#tabHome"); await p.waitForFunction(() => document.querySelector("#botIn").placeholder === "무엇이든 말해 보세요");
+  assert.match(await a.say("신생아 목욕 방법"), /답이에요/); assert.equal(isTip(a.sent[4]), false); await a.close();
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
