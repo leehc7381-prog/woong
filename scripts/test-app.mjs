@@ -1112,7 +1112,7 @@ await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록�
   const tip = { reply: "정리했어요.", tips: [{ title: "목욕 순서", category: "bath", summary: "짧게 씻겨요", sources: [{ name: "질병관리청", url: "https://www.kdca.go.kr" }] }] }, isTip = b => /육아 정보 정리 도우미/.test(b);
   const a = await open("2026-12-22T14:30", { gemini: b => isTip(b) ? tip : /젖병 소독/.test(b.split("앱에서 할 수 있는")[0]) ? { reply: "", tip: true } : { reply: "답이에요.", actions: [] } }), p = a.page;
   const send = async x => { await p.fill("#botIn", x); await p.click("#botBtn"); }, added = () => p.locator("#askOut .added button").count();
-  await p.click("#tabTips"); assert.equal(await p.locator("#askSec textarea, #askSec input").count(), 0); assert.equal(await p.getAttribute("#botIn", "placeholder"), "무엇이 궁금해요?");
+  await p.click("#tabTips"); await p.waitForFunction(() => document.querySelector("#botIn").placeholder === "무엇이 궁금해요?"); assert.equal(await p.locator("#askSec textarea, #askSec input").count(), 0);
   await p.click("#askChips button:text-is('신생아 목욕 방법')"); assert.equal(await p.inputValue("#botIn"), "신생아 목욕 방법"); await p.click("#botBtn");
   await p.waitForSelector("#askOut .added button"); assert.equal(await added(), 1); assert.match(await p.innerText("#askOut"), /신생아 목욕 방법[\s\S]*목욕 순서/); assert.equal(a.sent.length, 1); assert.equal(await p.locator("#botMsgs .qm").count(), 0);
   await send("젖병 소독"); await p.waitForFunction(() => /젖병 소독/.test(document.querySelector("#askOut .q")?.textContent) && document.querySelector("#askOut .added")); assert.equal(a.sent.length, 3); assert.equal(await p.locator("#botMsgs .qm").count(), 0);
