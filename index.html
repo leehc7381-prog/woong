@@ -312,6 +312,7 @@ body { overflow-x: clip; }
 :root .sh-rest { --sh: var(--rest, #FCC4C3); --sh-ink: var(--rest-ink, #603334); --sh-line: var(--rest-line, #B26868); }
 :root .sh-work { --sh: var(--work, #91D1D5); --sh-ink: var(--work-ink, #004C50); --sh-line: var(--work-line, #1F9197); }
 :root .cc.sh, :root .shpill { background: var(--sh); color: var(--sh-ink); }
+:root .cal-m .cc.sh { font-size: 10px; line-height: 1.5; letter-spacing: 0; }   /* 근무 글씨는 날짜 숫자보다 작게 */
 /* 근무 글자를 껐을 때: 날짜 아래 밑줄로 출근(청록)과 쉬는 날(붉은색)만 알려요. */
 .cal-m .dn.ul { position: relative; margin-bottom: 7px; }
 .cal-m .dn.ul::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--sh-line); }
