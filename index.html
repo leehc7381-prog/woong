@@ -14,7 +14,7 @@
 <script src="vendor/firebase/firebase-firestore-compat.js"></script>
 <script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
-<script src="woong-data.js?v=202612281"></script>
+<script src="woong-data.js?v=202612282"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -207,6 +207,11 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .lnkc button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-color: var(--accent); }
 .lnks { margin: 0; padding: 0; list-style: none; font-size: max(var(--fmin), .86rem); line-height: 1.6; color: var(--muted); }
 .lnks button { border: 0; background: none; padding: 6px 0; font: inherit; color: var(--ink); text-align: left; } .lnks button u { color: var(--accent); margin-left: 4px; }
+.todos li.asking .okask { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .todos li.asking .okask button { min-height: 44px; padding: 0 6px; white-space: nowrap; }
+.stp.pv { display: block; } .stp.pv i { margin: 0 4px; }
+.todos .tx.two { display: grid; align-content: center; justify-items: start; }
+.stp { display: inline-flex; align-items: center; gap: 5px; margin-top: 1px; font-size: max(var(--fmin), .74rem); font-weight: 400; color: var(--muted); } .stp b { color: var(--accent); font-weight: 700; } .stp i { font-style: normal; opacity: .6; }
+.lnk .seg button { min-height: 44px; }
 .lnk .warn { color: var(--danger); font-size: .86rem; margin: 0; }
 .lnk .visit { display: flex; gap: 8px; align-items: stretch; } .lnk .visit input { flex: 1; min-width: 0; } .lnk .visit button { flex: none; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink); padding: 0 14px; font-size: .88rem; }
 .todoform .chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
@@ -7368,6 +7373,8 @@ function readTodos(x) {
     if (typeof t.tp === "string" && /^[\w-]{1,100}$/.test(t.tp)) out[id].tp = t.tp;
     if (typeof t.e === "string" && /^[a-z0-9]{1,40}$/i.test(t.e)) out[id].e = t.e;   // 이어진 캘린더 일정 (병원 예약이면 hv…)
     if (typeof t.b === "string" && /^bk_[a-z0-9]{1,20}(,bk_[a-z0-9]{1,20}){0,11}$/.test(t.b)) out[id].b = t.b;   // 이어진 접종·검진 예약
+    if (str(t.pv, 80)) out[id].pv = str(t.pv, 80);   // 앞서 끝낸 일 (이어서 적은 할 일)
+    if ([1, 2, 9].includes(t.st)) out[id].st = t.st;   // 병원 갈 일의 단계: 1 예약 전, 2 예약했는데 가는 날 미정, 9 예약할 일이 아님 (예약했으면 e·b 의 일정이 있어요)
     if (t.nc === 1) out[id].nc = 1;   // 캘린더에는 안 넣기로 고름
     if (typeof t.sp === "string" && /^[a-z][0-9]{2}$/.test(t.sp)) out[id].sp = t.sp;
   }
@@ -7420,7 +7427,7 @@ function todoFromTip(tipId, text, done) {
 // 아직 안 끝낸 할 일을 지우면 이어진 일정·예약도 지워요 (일정은 휴지통에 30일). 끝낸 일은 캘린더에 남겨요.
 function todoDel(id) {
   const v = todos[id]; delete todos[id];
-  if (v && !v.done && !v.c) { for (const bk of todoBks(v)) { const b = bkInfo(bk).ev && bookOf(bk); if (b) bookCancel(b); } if (v.e && events[v.e]) bkEvDelete(v.e); }
+  if (v && !v.done && !v.c) { for (const bk of todoBks(v)) { const b = (bkInfo(bk).ev || v.st === 2) && bookOf(bk); if (b) bookCancel(b); } if (v.e && events[v.e]) bkEvDelete(v.e); }
   renderTodos(); todoWrite(id);
 }
 // ---------- 할 일 ↔ 캘린더·병원·접종·검진 ----------
@@ -7432,11 +7439,58 @@ function todoViews() {
   return Object.entries(todos).filter(([, v]) => !v.c).map(([id, v]) => {
     const evs = WOONG.todoEvs(v, ev), o = { id, ...v, evs, le: v.e || "", lb: v.b || "" }, fin = x => finOf(x, v);
     delete o.e; delete o.b;   // 목록에서 e = 캘린더 줄, b = 예약하기 줄이라 이름을 나눠요
+    const real = evs.some(x => bk[x] || isHv(x));
+    if (real) delete o.st;
+    // "BCG 예약하기"처럼 예약할 일로 적은 것은 예약 전 단계로 봐요 (전에 적어 둔 것도)
+    else if (!v.done && !v.st && /예약/.test(v.x)) { const g = linkGuess(v.x); if (g.st === 1) { o.st = 1; if (!o.lb) o.lb = [...g.vax, ...g.chk].join(","); } }
     if (!evs.length) return o;
     o.d = WOONG.todoDay(v, ev, fin); o.real = evs.filter(x => bk[x] || isHv(x)); o.redo = v.done ? o.real.filter(x => !fin(x)) : []; o.fin = o.real.length > 0 && o.real.every(fin);
-    const e = v.e && !isHv(v.e) && events[v.e]; if (e) { if (e.title !== str(v.x, 60)) o.x = e.title; if (e.m) o.m = e.m; else delete o.m; }
+    const e = v.e && !isHv(v.e) && events[v.e]; if (e) { if (e.title !== plainTitle(v.x, o.st)) o.x = o.st === 1 ? noBook(e.title) : e.title; if (e.m) o.m = e.m; else delete o.m; }
     return o;
   });
+}
+// 예약 전인 일의 캘린더 이름에는 '예약하기'를 붙여요 (병원 가는 날로 보이지 않게)
+const plainTitle = (x, st) => st === 1 && !/예약/.test(x) ? str(x, 55) + " 예약하기" : str(x, 60);
+const noBook = x => x.replace(/\s*예약\s*(?:하기|하자|해야\s*(?:함|돼|해)|잡기)?\s*$/, "").trim() || x;
+// 병원 갈 일의 단계 표시: 한 줄이 예약하기 → 방문하기로 바뀌어요
+const stepEl = booked => el("span", { class: "stp" }, ...(booked ? ["예약 완료", el("i", { text: "›" }), el("b", { text: "② 방문하기" })] : [el("b", { text: "① 예약하기" }), el("i", { text: "›" }), "② 방문하기"]));
+// pv = 이 일로 이어지기 전에 끝낸 일 ("소아과에 전화하기")
+const withStep = (body, st, pv) => st || pv ? [el("span", {}, ...body), pv ? el("span", { class: "stp pv" }, "✓ " + pv, el("i", { text: "›" }), "이어서") : null, st ? stepEl(st === 2) : null].filter(Boolean) : body;
+// 예약 전인 할 일을 체크하면: 가는 날·시각·병원을 묻고, 같은 할 일을 방문하기로 바꿔요
+function todoStepSheet(id) {
+  const v = todoViews().find(x => x.id === id); if (!v) return;
+  const bks = String(v.lb || "").split(",").filter(b => bookOf(b)), had = bks.map(bkInfo).find(x => x.ev || x.p);
+  let tOn = had?.ev?.t || "";
+  const date = el("input", { type: "date", "aria-label": "가는 날", value: had?.ev?.d || "" }), warn = el("p", { class: "warn", role: "alert", hidden: true, text: "가는 날을 골라 주세요. 아직 모르면 아래 버튼을 눌러 주세요." });
+  const place = el("input", { type: "text", maxlength: "30", placeholder: "예: 서구보건소", "aria-label": "어디서", value: had?.p || placeIn(v.x) });
+  const spots = [...new Set([...careEntries(["hosp"], historyCare()).map(e => e.nm), ...Object.entries(events).filter(([k]) => isHv(k)).map(([, e]) => hospNm(e.title)), ...Object.values(bkm).map(x => x.p)])].filter(x => x && x !== "병원").slice(0, 4);
+  const tWheel = timeWheel({ compact: true, value: tOn || "10:00", "aria-label": "가는 시각" }), tBox = el("div", { class: "evtime" });
+  const drawT = () => { tBox.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: "몇 시 (선택)" }), el("button", { type: "button", class: "linkbtn", text: tOn ? "시각 빼기" : "+ 시각 넣기", onclick: () => { tOn = tOn ? "" : tWheel.value; drawT(); } })), ...(tOn ? [tWheel] : [])); if (tOn) tWheel.value = tOn; };
+  drawT(); date.addEventListener("input", () => { warn.hidden = true; });
+  const go = d => {
+    const cur = todos[id]; closeSheet(); if (!cur) return;
+    cur.x = noBook(v.x); if (d) cur.d = d; else delete cur.d;
+    todoLink(id, { cal: true, hosp: !bks.length, bks, p: str(place.value, 30), t: d && tOn ? tWheel.value : "", st: d ? 0 : 2 }, v);
+    if (!d) showBanner("예약했다고 표시했어요. 가는 날을 알게 되면 할 일을 눌러 적어 주세요.");
+  };
+  const f = el("form", { class: "todoform lnkstep" }, el("p", { class: "calmemo", text: noBook(v.x) + (v.m ? `\n${v.m}` : "") }),
+    el("div", { class: "due" }, el("span", { text: "언제 가요? (캘린더와 그날 할 일에 떠요)" }), el("div", { class: "row" }, date)), warn, tBox,
+    el("span", { class: "lbl", text: "어디서" }), place,
+    spots.length ? el("div", { class: "chips", role: "group", "aria-label": "전에 간 곳" }, spots.map(x => el("button", { type: "button", text: x, onclick: () => { place.value = x; } }))) : null,
+    el("button", { type: "submit", class: "btn", text: "저장하고 방문하기로 바꾸기" }), el("button", { type: "button", class: "btn ghost", text: "가는 날은 나중에 적기", onclick: () => go("") }));
+  f.onsubmit = e => { e.preventDefault(); if (!ymdOk(date.value)) { warn.hidden = false; date.focus(); return; } go(date.value); };
+  openSheet("예약했어요!", f);
+}
+// 기록 탭이나 예약 창에서 바로 예약해도, 그 접종·검진을 예약하려던 할 일이 방문하기로 바뀌어요
+let todoSaving = false;
+function todoBooked(bk, d) {
+  if (todoSaving || !d) return;
+  for (const v of todoViews()) {
+    if (v.done || !v.st || v.st === 9 || !String(v.lb || "").split(",").includes(bk)) continue;
+    const cur = todos[v.id], old = cur.e; cur.x = noBook(v.x); cur.b = v.lb; cur.d = d; delete cur.st; delete cur.e;
+    if (old && events[old]) bkEvDelete(old);
+    todoWrite(v.id);
+  }
 }
 // 할 일 줄로 이미 보이는 일정은 홈의 할 일 목록에 한 번 더 띄우지 않아요. 할 일은 끝냈는데 접종 체크만 다시 푼 것은 일정으로 보여요.
 const todoEvIds = () => new Set(todoViews().flatMap(v => v.evs.filter(x => !v.redo?.includes(x))));
@@ -7455,27 +7509,32 @@ function todoLinkSettle(ids) {
   renderTodos(); todoWriteMany(ch);
 }
 // 고른 대로 저장: L = { cal, hosp, bks: [예약 id], p: 어디서, t: 시각 }. was = 고치기 전 할 일 (todoViews 의 것)
-function todoLink(id, L, was) {
+// L.st: 0 예약했어요, 1 예약 전, 2 예약했는데 가는 날 미정
+function todoLink(id, L, was) { todoSaving = true; try { todoLinkRun(id, L, was); } finally { todoSaving = false; } }
+function todoLinkRun(id, L, was) {
   const v = todos[id]; if (!v) return;
-  const d = v.d || "", bks = d ? L.bks : [], hosp = !!d && L.hosp && !bks.length, plain = !!d && L.cal && !bks.length && !hosp;
+  const d = v.d || "", kind = L.hosp || L.bks.length > 0, st = kind ? L.st || (d ? 0 : 1) : 0;
+  const bks = d && !st ? L.bks : [], hosp = !!d && !st && L.hosp && !bks.length, plain = !!d && L.cal && !bks.length && !hosp;
   const moved = !was || was.d !== d, txt = !was || was.x !== v.x || (was.m || "") !== (v.m || ""), first = was?.evs?.length ? events[was.evs[0]] : null;
   const timed = L.t !== (first?.t || "");
   const old = v.e && events[v.e] ? v.e : "", oldBks = todoBks(v);
-  if (bks.length) v.b = bks.join(","); else delete v.b;
+  if (L.bks.length) v.b = L.bks.join(","); else delete v.b;
+  if (st) v.st = st; else if (!kind && linkGuess(v.x).st) v.st = 9; else delete v.st;
   if (d && !L.cal && !bks.length && !hosp) v.nc = 1; else delete v.nc;
   const keep = old && (hosp && isHv(old) || plain && !isHv(old)) ? old : "";
   if (hosp || plain) v.e = keep || (hosp ? "hv" + newCareId() : "td" + id); else delete v.e;
-  for (const bk of oldBks) if (!bks.includes(bk)) { const b = bkInfo(bk).ev && bookOf(bk); if (b) bookCancel(b); }
+  for (const bk of oldBks) if (!bks.includes(bk) && !(st === 2 && L.bks.includes(bk))) { const b = (bkInfo(bk).ev || was?.st === 2) && bookOf(bk); if (b) bookCancel(b); }
   if (old && !keep) bkEvDelete(old);
+  if (st === 2) for (const bk of L.bks) { const b = bookOf(bk); if (b && !b.booked) bookSave(b, "", "", bkInfo(bk).m || v.m || "", L.p || bkInfo(bk).p); }
   for (const bk of bks) {
     const b = bookOf(bk), { ev, m, p } = bkInfo(bk), own = oldBks.includes(bk) && ev; if (!b) continue;
     bookSave(b, own && !moved ? ev.d : d, own && !timed ? ev.t || "" : L.t, txt ? v.m || (own ? "" : m) : m, L.p || (own ? "" : p));
   }
   if (v.e) {
     const cur = events[v.e], n = { ...(cur || { who: hosp ? "baby" : "all", t: "" }) };
-    if (hosp) { const nm = L.p || placeIn(v.x) || (cur ? hospNm(cur.title) : "병원"); if (!cur || nm !== hospNm(cur.title)) n.title = hospTitle(nm); } else n.title = str(v.x, 60);
+    if (hosp) { const nm = L.p || placeIn(v.x) || (cur ? hospNm(cur.title) : "병원"); if (!cur || nm !== hospNm(cur.title)) n.title = hospTitle(nm); } else n.title = plainTitle(v.x, st);
     if (!cur || moved) { if (n.d2) { const x = parseYmd(n.d2); x.setDate(x.getDate() + Math.round((parseYmd(d) - parseYmd(n.d)) / 864e5)); n.d2 = ymd(x); } n.d = d; }
-    if (hosp && (!cur || timed)) n.t = L.t;
+    if (hosp && (!cur || timed)) n.t = L.t; else if (!hosp && !cur) n.t = "";
     if (!cur || txt) { const m = hosp ? str(v.m || v.x, 120) : v.m || ""; if (m) n.m = m; else delete n.m; }
     if (!cur || stable(n) !== stable(cur)) evSave(v.e, n);
   }
@@ -7487,10 +7546,10 @@ const VAX_WORD = { hepb: /[bB비]\s*형\s*간염/, bcg: /bcg|비씨지|결핵/i,
 // 아직 안 끝난 접종·검진 예약들 (가까운 때부터)
 const linkBooks = kind => WOONG.bookings(ymd(birth()), vaxDone, ymd(today0()), true).filter(b => b.kind === kind && !(kind === "chk" ? ymdOk(vaxDone[b.id.slice(3)]) : vaxCalGroups().find(g => g.bk === b.id)?.done));
 const linkNext = l => l.find(b => b.end >= ymd(today0())) || l[0];
-// 적은 말을 보고 어디에 같이 넣을지 미리 골라요. "예약하기·전화"처럼 가는 날이 아닌 일, 엄마·아빠 일은 고르지 않아요.
+// 적은 말을 보고 어디에 같이 넣을지 미리 골라요. st 1 = "예약하기"라고 적은 일. "전화하기"처럼 병원 가는 일이 아닌 것, 엄마·아빠 일은 고르지 않아요.
 function linkGuess(x) {
-  const g = { hosp: false, vax: [], chk: [] };
-  if (/예약\s*(?:하기|하자|해야|전화|잡기)?\s*$|전화|문의|알아보|서류|아빠|엄마|아내|남편|산모|산부인과|산후/.test(x)) return g;
+  const g = { hosp: false, vax: [], chk: [], st: 0 };
+  if (/전화|문의|알아보|서류|아빠|엄마|아내|남편|산모|산부인과|산후/.test(x)) return g;
   const vac = linkBooks("vac"), chk = linkBooks("chk");
   for (const [k, re] of Object.entries(VAX_WORD)) {
     const hit = re.exec(x); if (!hit) continue;
@@ -7501,22 +7560,24 @@ function linkGuess(x) {
   if (!g.vax.length && /접종|예방\s*주사/.test(x)) { const mo = /(\d{1,2})\s*개월/.exec(x), b = (mo && vac.find(y => y.title.startsWith(mo[1] + "개월"))) || linkNext(vac); if (b) g.vax.push(b.id); }
   if (/검진/.test(x)) { const no = /(\d)\s*차[^,\d]{0,8}검진/.exec(x), l = chk.filter(b => /구강/.test(b.title) === /구강/.test(x)), b = (no && l.find(y => y.title.includes(no[1] + "차"))) || (no ? null : linkNext(l)); if (b) g.chk.push(b.id); }
   g.vax = [...new Set(g.vax)]; g.hosp = !g.vax.length && !g.chk.length && /병원|소아과|소아청소년과|의원|진료/.test(x);
+  if ((g.hosp || g.vax.length || g.chk.length) && /예약(?!\s*(?:했|함|완료|됨|됐|확인|취소|변경|한\s))/.test(x)) g.st = 1;
   return g;
 }
 // 할 일 창 아래 '같이 넣을 곳' 버튼 네 개. 캘린더는 처음부터 켜져 있고, 병원·접종·검진을 켜면 캘린더에는 그 예약으로 들어가요.
 // v = 고치는 할 일 (새로 적으면 없음), day() = 지금 고른 날, onDraw(visit)
 function linkField(v, inp, day, onDraw) {
-  const box = el("div", { class: "lnk" }), has = !!v?.evs?.length, first = has ? events[v.evs[0]] : null, bk0 = v ? todoBks({ b: v.lb }).filter(b => bkInfo(b).ev) : [];
-  const g = { cal: has || !(v?.nc || v?.le), hosp: has && isHv(v.le) && !!events[v.le], vax: bk0.filter(b => bookOf(b)?.kind === "vac"), chk: bk0.filter(b => bookOf(b)?.kind === "chk") };
-  let mine = has, open = "", warn = false, tOn = first?.t || "", p0 = bk0.length ? bkInfo(bk0[0]).p : g.hosp ? hospNm(first.title) : ""; if (p0 === "병원") p0 = "";
+  const box = el("div", { class: "lnk" }), has = !!v?.evs?.length, first = has ? events[v.evs[0]] : null, bk0 = v ? todoBks({ b: v.lb }).filter(b => bookOf(b) && (bkInfo(b).ev || v.st === 1 || v.st === 2)) : [];
+  const g = { cal: has || !(v?.nc || v?.le), hosp: has && isHv(v.le) && !!events[v.le] || !bk0.length && (v?.st === 1 || v?.st === 2), st: v?.st === 1 || v?.st === 2 ? v.st : 0, vax: bk0.filter(b => bookOf(b)?.kind === "vac"), chk: bk0.filter(b => bookOf(b)?.kind === "chk") };
+  let mine = has || !!v?.st, stMine = mine, open = "", warn = false, tOn = first?.t || "", p0 = bk0.length ? bkInfo(bk0[0]).p : g.hosp && first && isHv(v.le) ? hospNm(first.title) : ""; if (p0 === "병원") p0 = "";
   const place = el("input", { type: "text", maxlength: "30", placeholder: "어디서 (예: 서구보건소)", "aria-label": "병원·보건소", value: p0 }), tWheel = timeWheel({ compact: true, value: tOn || "10:00", "aria-label": "가는 시각" });
   const nameOf = id => { const b = bookOf(id); return !b ? "" : b.kind === "chk" || /[·,]/.test(b.sub) ? b.title : b.sub; };
   const guess = () => { if (!mine) Object.assign(g, linkGuess(inp.value)); };
-  const visit = () => g.hosp || g.vax.length > 0 || g.chk.length > 0;
+  // 예약 전인지: 직접 고르기 전에는 '예약'이라고 적었거나 가는 날이 없으면 예약 전이에요
+  const kind = () => g.hosp || g.vax.length > 0 || g.chk.length > 0, stNow = () => stMine ? g.st : g.st === 1 || !day() ? 1 : 0, visit = () => kind() && stNow() !== 1;
   const tap = (k, on) => { mine = true;
     if (k === "vax" || k === "chk") { const b = on && linkNext(linkBooks(k === "vax" ? "vac" : "chk")); g[k] = b ? [b.id] : []; open = on ? k : ""; if (on) g.hosp = false; }
     else if (k === "hosp") { g.hosp = on; if (on) { g.vax = []; g.chk = []; open = ""; } }
-    else { g.cal = on; if (!on) { g.hosp = false; g.vax = []; g.chk = []; open = ""; } } };
+    else { g.cal = on; if (!on && visit()) { g.hosp = false; g.vax = []; g.chk = []; open = ""; } } };
   const draw = () => {
     if (tOn) tOn = tWheel.value;
     const d = day(), vis = visit(); if (vis) g.cal = true;
@@ -7528,19 +7589,21 @@ function linkField(v, inp, day, onDraw) {
     // 이미 다른 날로 예약해 둔 것이면 날짜가 바뀐다고 알려요
     const mv = d ? [...g.vax, ...g.chk].map(b => bkInfo(b).ev).find(e => e && e.d !== d) : null;
     const when = d ? `${md(d)}(${DOW[parseYmd(d).getDay()]})` : "";
-    box.replaceChildren(...[el("div", { class: "lnkh" }, el("b", { text: "같이 넣을 곳" }), !mine && vis ? el("span", { text: "적은 내용을 보고 골라 뒀어요" }) : null),
+    box.replaceChildren(...[el("div", { class: "lnkh" }, el("b", { text: "같이 넣을 곳" }), !mine && kind() ? el("span", { text: "적은 내용을 보고 골라 뒀어요" }) : null),
       el("div", { class: "lnkc", role: "group", "aria-label": "같이 넣을 곳" }, chip("cal", "캘린더", g.cal), chip("hosp", "병원", g.hosp), chip("vax", "접종", g.vax.length > 0), chip("chk", "건강검진", g.chk.length > 0)),
+      kind() ? el("div", { class: "seg", role: "group", "aria-label": "예약했나요" }, [[1, "예약 전이에요"], [0, "예약했어요"]].map(([k, nm]) => el("button", { type: "button", "data-st": String(k), "aria-pressed": String((stNow() === 1) === (k === 1)), text: nm, onclick: () => { stMine = true; if (k || stNow() === 1) g.st = k; warn = false; draw(); } }))) : null,
       warn && vis && !d ? el("p", { class: "warn", role: "alert", text: "병원 가는 날을 위에서 골라 주세요." }) : null,
-      el("ul", { class: "lnks" }, el("li", { text: !g.cal ? "할 일에만 적어요" : vis ? (d ? `${when}에 가는 예약으로 캘린더에도 들어가요` : "가는 날을 고르면 캘린더에도 들어가요") : d ? `${when} 캘린더에 들어가요` : "날짜를 고르면 캘린더에 들어가요" }),
-        mv ? el("li", { text: `지금 예약은 ${bkWhen(mv)}이에요. 저장하면 ${when}로 바뀌어요` }) : null, pick("vax", "접종"), pick("chk", "검진")), list,
+      el("ul", { class: "lnks" }, kind() && !vis ? el("li", { text: "예약한 뒤 체크하면 가는 날을 물어보고, 방문하기로 바뀌어요" }) : null,
+        el("li", { text: !g.cal ? "할 일에만 적어요" : vis ? (d ? `${when}에 가는 예약으로 캘린더에도 들어가요` : "가는 날을 고르면 캘린더에도 들어가요") : d ? kind() ? `${when} 캘린더에는 '예약하기'로 들어가요` : `${when} 캘린더에 들어가요` : "날짜를 고르면 캘린더에 들어가요" }),
+        vis && mv ? el("li", { text: `지금 예약은 ${bkWhen(mv)}이에요. 저장하면 ${when}로 바뀌어요` }) : null, pick("vax", "접종"), pick("chk", "검진")), list,
       vis ? el("div", { class: "visit" }, place, el("button", { type: "button", text: tOn ? "시각 빼기" : "+ 시각", onclick: () => { tOn = tOn ? "" : tWheel.value; draw(); } })) : null, vis && tOn ? tWheel : null].filter(Boolean));
     if (tOn) tWheel.value = tOn;
     onDraw?.(vis);
   };
   inp.addEventListener("input", () => { if (mine) return; const was = stable(g); guess(); if (stable(g) !== was) draw(); });
-  if (!mine && !v?.nc && !v?.le) guess(); else mine = true;
+  if (!mine && !v?.nc && !v?.le) guess(); else mine = stMine = true;
   draw();
-  return { box, draw, ok: () => { if (!visit() || day()) return true; warn = true; draw(); return false; }, get: () => ({ cal: g.cal, hosp: g.hosp, bks: [...g.vax, ...g.chk], p: str(place.value, 30), t: visit() ? (tOn ? tWheel.value : "") : first?.t || "" }) };
+  return { box, draw, ok: () => { if (!visit() || day() || g.st === 2) return true; warn = true; draw(); return false; }, get: () => ({ cal: g.cal, hosp: g.hosp, bks: [...g.vax, ...g.chk], p: str(place.value, 30), st: !kind() ? 0 : stNow() === 1 ? 1 : day() ? 0 : 2, t: visit() ? (tOn ? tWheel.value : "") : first?.t || "" }) };
 }
 // '홈에 있음 · 빼기'로 뺀 할 일은 1분 동안 같은 버튼으로 되돌릴 수 있어요 (메모까지 그대로).
 const todoUndo = {};
@@ -7596,11 +7659,17 @@ function todayCalItems() {
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax || e.vk || e.hv ? !!e.done : !!todos[calMarkId(e)]?.done }));
 }
+// 예약해 둔 병원·접종·검진 중 할 일에 따로 안 적은 것: 모레부터의 것(ahead)과, 날이 지났는데 다녀왔다고 안 한 것(late, 30일)
+function visitItems() {
+  const own = todoEvIds(), t0 = today0(), t = ymd(t0), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
+  const l = allEvents().filter(e => (e.vk || e.hv) && !e.done && !own.has(e.id)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
+  return { ahead: l.filter(e => e.d > tm).map(e => ({ e, done: false, soon: true })), late: l.filter(e => evEnd(e) < t && !hospOld(e.d)).map(e => ({ e, done: false, late: true })) };
+}
 // Events that start tomorrow show at the top of 나중에 할 일 with a 내일 badge. At midnight they become today's and move up by themselves.
 function tomorrowCalItems() {
   const t0 = today0(), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
-  const own = todoEvIds();
-  return allEvents().filter(e => e.d === tm && !own.has(e.id))
+  const own = todoEvIds(), pre = new Set(bookItems().map(b => b.id));   // 아직 예약 전인 검진·접종은 '예약하기' 줄이 이미 있어서 권장일을 한 번 더 띄우지 않아요
+  return allEvents().filter(e => e.d === tm && !own.has(e.id) && !(e.vax && pre.has(e.bk)))
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax || e.vk || e.hv ? !!e.done : !!todos[calMarkId(e)]?.done, soon: true }));
 }
@@ -7672,6 +7741,7 @@ function bookSave(b, d, t, m, p) {
     bkmWrite(b.id, m, eid, p);
     if (!ev || stable(n) !== stable(ev)) evSave(eid, n);
   } else { bkmWrite(b.id, m, "", p); if (ev) bkEvDelete(eid); }
+  todoBooked(b.id, d);
   if (!ymdOk(vaxDone[b.id])) vaxSet([b.id], ymd(today0())); else { vxDraw(); renderToday(); }
   showBanner(d ? `${b.title}: ${md(d)}${t ? " " + t : ""} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.` : `${b.title}: 예약했다고 표시했어요.`);
 }
@@ -7725,14 +7795,14 @@ function bookSheet(b, fromCal) {
   sheetOnClose = () => { if (!kept) memoKeep(); };
 }
 function bookItem(b) {
-  const done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉", { ev, m } = bkInfo(b.id);
-  // 체크하면 창을 열어 가는 날을 물어봐요. 캘린더에 넣은 예약은 체크를 잘못 풀어도 안 지워지게 창에서 취소해요.
-  const cb = el("input", { type: "checkbox", "aria-label": `${name} ${done ? "취소" : "예약했어요"}` }); cb.checked = done;
-  cb.onchange = () => { if (done && !ev) { bookCancel(b); return; } cb.checked = done; bookSheet(b); };
+  const done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉", { m } = bkInfo(b.id);
+  // 체크하면 창을 열어 가는 날을 물어봐요. 날을 정하면 이 줄 대신 그 일정이 방문하기로 보여요 (calItem). 취소는 창에서 해요.
+  const cb = el("input", { type: "checkbox", "aria-label": done ? `${b.title} 가는 날 적기` : `${name} 예약했어요` });
+  cb.checked = false; cb.onchange = () => { cb.checked = false; bookSheet(b); };
   const t = ymd(today0()), started = b.d <= t;
-  return el("li", { class: done ? "done" : "" }, cb,
-    el("button", { type: "button", class: "tx", "aria-label": `${name} 자세히`, onclick: () => bookSheet(b) }, el("span", { class: "ci", "aria-hidden": "true", text: ic }), ...txBody(done && ev ? `${b.title} 예약` : name, m)),
-    done ? el("span", { class: "when", text: ev ? bkWhen(ev) : b.booked === t ? "오늘" : md(b.booked) })
+  return el("li", {}, cb,
+    el("button", { type: "button", class: "tx two", "aria-label": `${name} 자세히`, onclick: () => bookSheet(b) }, ...withStep([el("span", { class: "ci", "aria-hidden": "true", text: ic }), ...txBody(b.title, m)], done ? 2 : 1)),
+    done ? el("span", { class: "duec", text: "날짜 미정" })
       : el("span", { class: "duec", title: started ? `${md(b.end)}까지` : `${md(b.d)}부터`, text: started ? `~${md(b.end)}` : `${md(b.d)}~` }));
 }
 async function calCheck(e, on) {
@@ -7742,12 +7812,14 @@ async function calCheck(e, on) {
   if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: calMarkDay(e), done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
-// Ticking a box first asks "다 했어요?" on the row so a stray tap does nothing; un-ticking a finished one is instant.
-function todoOkRow(key, name, onYes) {
+// 체크하면 그 줄이 [더 할 일 있어요] [끝내기] 두 칸으로 바뀌어요. 체크를 다시 풀거나 다른 곳을 누르면 그대로 돌아와요.
+// '더 할 일 있어요'는 이 일을 끝내면서 이어서 할 일을 적는 창을 열어요 (저장해야 끝나요). prev = 이어 가는 할 일 { x, at, o, today }
+function todoOkRow(name, onYes, prev) {
   return el("span", { class: "okask" },
-    el("button", { type: "button", class: "yes", "aria-label": `${name} 다 했어요`, text: "완료", onclick: e => { clayPop(e.currentTarget); todoOkAsk = null; onYes(); } }),
-    el("button", { type: "button", text: "취소", onclick: () => { todoOkAsk = null; renderTodos(); } }));
+    el("button", { type: "button", class: "more", "aria-label": `${name} 끝내고 더 할 일 적기`, text: "더 할 일 있어요", onclick: () => { todoOkAsk = null; renderTodos(); todoAddForm(prev.today, { ...prev, done: onYes }); } }),
+    el("button", { type: "button", class: "yes", "aria-label": `${name} 끝내기`, text: "끝내기", onclick: e => { clayPop(e.currentTarget); todoOkAsk = null; onYes(); } }));
 }
+document.addEventListener("click", e => { if (todoOkAsk && e.target.isConnected && !e.target.closest(".todos li.asking")) { todoOkAsk = null; renderTodos(); } });
 // A calendar event's memo, opened from 오늘 할 일. It is changed in the calendar, so both stay the same.
 function calMemoSheet(e) {
   openSheet(e.title, el("div", { class: "todoform" }, el("span", { class: "lbl", text: "메모" }), el("p", { class: "calmemo", text: e.m }),
@@ -7755,16 +7827,18 @@ function calMemoSheet(e) {
 }
 // Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
 // Vaccines and checkups are made from the birthday, so they can only be ticked.
-function calItem({ e, done, soon }) {
-  const key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t ? e.t + " " : ""}${e.title}`;
+function calItem({ e, done, soon, late }) {
+  // 예약해 둔 병원·접종·검진(visit)은 '방문하기' 단계로 보이고, 앞날 것은 날짜와 시각을 오른쪽에 적어요
+  const visit = !done && (e.vk || e.hv), key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t && !(visit && (soon || late)) ? e.t + " " : ""}${e.title}`;
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
-  if (asking) return el("li", { class: "asking" }, cb, el("span", { class: "tx", text: `${name} 다 했어요?` }), todoOkRow(key, e.title, () => calCheck(e, true)));
-  const own = !e.vax && !!events[e.id], bk = !e.done && e.bk && bookOf(e.bk), label = txBody(name, !done && e.m, true);
+  if (asking) return el("li", { class: "asking" }, cb, todoOkRow(e.title, () => calCheck(e, true), { x: e.title, today: !soon }));
+  const own = !e.vax && !!events[e.id], bk = !e.done && e.bk && bookOf(e.bk), label = withStep(txBody(name, !done && e.m, true), visit ? 2 : 0), tx = "tx" + (visit ? " two" : ""), tmr = ymd(new Date(today0().getFullYear(), today0().getMonth(), today0().getDate() + 1));
   return el("li", { class: done ? "done" : "" }, cb,
-    own || e.m || bk ? el("button", { type: "button", class: "tx", "aria-label": `캘린더 일정 ${e.title} ${own || bk ? "고치기" : "메모 보기"}`, onclick: () => bk ? bookSheet(bk) : e.hv && !done ? hospBook(e.id) : own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
+    own || e.m || bk ? el("button", { type: "button", class: tx, "aria-label": `캘린더 일정 ${e.title} ${own || bk ? "고치기" : "메모 보기"}`, onclick: () => bk ? bookSheet(bk) : e.hv && !done ? hospBook(e.id) : own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
       : el("a", { class: "tx", href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
-    soon ? el("span", { class: "duec", title: "내일 일정이에요. 내일 오늘 할 일로 옮겨져요", text: "내일" }) : null,
+    late ? el("span", { class: "late", title: "예약한 날이 지났어요. 다녀왔으면 체크해 주세요", text: md(e.d) }) : null,
+    soon ? el("span", { class: "duec", title: "그날 오늘 할 일로 옮겨져요", text: (e.d === tmr ? "내일" : md(e.d)) + (visit && e.t ? " " + e.t : "") }) : null,
     !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } if (bk) bookCancel(bk); else evDelete(e.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
@@ -7806,20 +7880,21 @@ function calEditSheet(id) {
   openSheet("캘린더 일정", f);
 }
 function todoItem(v, hand) {
-  const asking = todoOkAsk === v.id;
+  const asking = todoOkAsk === v.id, step = v.done ? 0 : v.st === 1 ? 1 : v.st === 2 || v.real?.length ? 2 : 0, evT = step === 2 && v.evs?.length ? events[v.evs[0]].t : "";
   const cb = el("input", { type: "checkbox", "aria-label": `${v.x} ${v.done ? "다시 하기" : "다 했어요"}` }); cb.checked = v.done || asking;
-  cb.onchange = () => { if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
+  cb.onchange = () => { if (cb.checked && step === 1) { cb.checked = false; todoStepSheet(v.id); } else if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
   const t0 = today0(), old = v.d && !v.done && v.d < ymd(t0);
   const yest = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 1));
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
-  if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, el("span", { class: "tx", text: `${v.x} 다 했어요?` }), todoOkRow(v.id, v.x, () => todoSet(v.id, { done: true })));
+  if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, todoOkRow(v.x, () => todoSet(v.id, { done: true }), { x: v.x, pv: v.pv, at: v.at, o: v.o, today: !!v.d && v.d <= ymd(t0) }));
   const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     v.done ? el("span", { class: "tx", text: v.x })
-      : el("button", { type: "button", class: "tx", "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...txBody(v.x, v.m)),
+      : el("button", { type: "button", class: "tx" + (step || v.pv ? " two" : ""), "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""}${step ? step === 1 ? ", 예약 전" : ", 예약 완료" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...withStep(txBody(v.x, v.m), step, v.pv)),
+    v.st === 2 && !v.done ? el("span", { class: "duec", text: "날짜 미정" }) : null,
     old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
-    future ? el("span", { class: "duec", title: `${md(v.d)} 마감 · 그날 오늘 할 일로 옮겨져요`, "aria-label": `${md(v.d)} 마감`, text: v.d === tmr ? "내일" : md(v.d) }) : null,
+    future ? el("span", { class: "duec", title: `${md(v.d)} 마감 · 그날 오늘 할 일로 옮겨져요`, "aria-label": `${md(v.d)} 마감`, text: (v.d === tmr ? "내일" : md(v.d)) + (evT ? " " + evT : "") }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: v.evs?.length && !v.done ? "캘린더에서도 지울게요" : "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
@@ -7856,17 +7931,19 @@ const todoSeen = {};
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
-  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), bk = bookItems().map(b => ({ b }));
+  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), visits = visitItems(), own = new Set(todoViews().filter(v => !v.done && (v.st === 1 || v.st === 2)).flatMap(v => String(v.lb || "").split(","))),
+    bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), noDay = bk.filter(x => x.b.booked && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
   // 나중에 할 일은 앞으로 한 달 안의 것과 날짜 없는 것만 보여 주고, 더 뒤의 것은 접어 둬요
-  const m1 = today0(), lim = ymd(new Date(m1.getFullYear(), m1.getMonth() + 1, Math.min(m1.getDate(), new Date(m1.getFullYear(), m1.getMonth() + 2, 0).getDate()))), far = L.later.filter(v => v.d > lim).sort((a, b) => a.d.localeCompare(b.d));
+  const m1 = today0(), lim = ymd(new Date(m1.getFullYear(), m1.getMonth() + 1, Math.min(m1.getDate(), new Date(m1.getFullYear(), m1.getMonth() + 2, 0).getDate()))), far = [...L.later.filter(v => v.d > lim), ...visits.ahead.filter(x => x.e.d > lim)].sort((a, b) => (a.d || a.e.d).localeCompare(b.d || b.e.d));
+  visits.ahead = visits.ahead.filter(x => x.e.d <= lim);
   L.later = L.later.filter(v => !(v.d > lim));
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...bk.filter(x => x.b.booked), ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", soon.filter(c => !c.done), [...soon.filter(c => c.done), ...L.laterDone]]]) {
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...L.laterDone]]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
     const was = todoSeen[k], now = new Set([...top, ...list].map(x => x.b?.id || x.e?.id || x.id)); todoSeen[k] = now;   // 새로 생긴 할 일만 '톡' 붙어요 (메모지 보드)
     $(ul).replaceChildren(...(n ? [...top.map(item), ...list.map(v => todoItem(v, hand))] : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
-      ...(k === "L" && far.length ? [el("li", { class: "donetog", id: "todoFar" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.F), text: todoOpen.F ? `한 달 뒤 할 일 ${far.length}개 접기 ▴` : `한 달 뒤 할 일 ${far.length}개 보기 ▾`, onclick: () => { todoOpen.F = !todoOpen.F; todoDelAsk = null; renderTodos(); } })), ...(todoOpen.F ? far.map(v => todoItem(v, false)) : [])] : []),
+      ...(k === "L" && far.length ? [el("li", { class: "donetog", id: "todoFar" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.F), text: todoOpen.F ? `한 달 뒤 할 일 ${far.length}개 접기 ▴` : `한 달 뒤 할 일 ${far.length}개 보기 ▾`, onclick: () => { todoOpen.F = !todoOpen.F; todoDelAsk = null; renderTodos(); } })), ...(todoOpen.F ? far.map(item) : [])] : []),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
       ...(open ? doneList.map(item) : []),
@@ -7882,9 +7959,9 @@ function renderTodos() {
 }
 function todoListText() {
   const L = todoLists(), f = l => l.filter(v => !v.done).map(v => "· " + v.x).join("\n");
-  const c = [...bookItems().filter(b => !b.booked).map(b => `· ${b.title} 예약하기 (${md(b.d)}부터)`), ...todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`)].join("\n");
+  const c = [...bookItems().filter(b => !b.booked && !todoViews().some(v => !v.done && v.st && String(v.lb || "").split(",").includes(b.id))).map(b => `· ${b.title} 예약하기 (${md(b.d)}부터)`), ...todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`)].join("\n");
   const g = l => l.map(v => `· ${v.x}${v.d && v.d > ymd(today0()) ? ` (${md(v.d)} 마감)` : ""}`).join("\n");
-  const s = tomorrowCalItems().map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (내일, 캘린더)`).join("\n");
+  const s = [...tomorrowCalItems(), ...visitItems().ahead].map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (${x.e.d === ymd(new Date(today0().getFullYear(), today0().getMonth(), today0().getDate() + 1)) ? "내일" : md(x.e.d)}, 캘린더)`).join("\n");
   return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${[s, g(L.later.filter(v => !v.done))].filter(Boolean).join("\n") || "· 없어요"}`;
 }
 // ---------- 아침 알림 (웹 푸시) ----------
@@ -8087,7 +8164,8 @@ function dueField(val) {
   return { box, date, get: () => ymdOk(date.value) ? date.value : "" };
 }
 // One add form for both lists: type it, then pick where it goes. 할 일 can get a 마감일.
-function todoAddForm(today) {
+// prev = 방금 끝내는 할 일. 저장하면 그 일은 끝난 일이 되고, 새 할 일이 그 자리에 이어져요.
+function todoAddForm(today, prev) {
   let where = today;
   const inp = el("input", { type: "text", id: "todoNew", maxlength: "80", placeholder: "예: 기저귀 사기", autocomplete: "off", "aria-label": "할 일 적기" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "어디에 넣을까요" });
@@ -8096,9 +8174,12 @@ function todoAddForm(today) {
   const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "나중에 할 일"]].map(([v, nm]) =>
     el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; link.draw(); };
   draw();
-  const f = el("form", { class: "todoform" }, inp, seg, due.box, link.box, el("button", { class: "btn", type: "submit", text: "추가" }));
-  f.onsubmit = e => { e.preventDefault(); const d = where ? "" : due.get(), now = ymd(today0()); if (!str(inp.value, 80)) { inp.focus(); return; } if (!link.ok()) { due.date.focus(); return; } const L = link.get(), id = todoAdd(inp.value, where || (!!d && d <= now), null, d); closeSheet(); todoLink(id, L); };
-  openSheet("할 일 추가", f);
+  const f = el("form", { class: "todoform" }, prev ? el("p", { class: "calmemo", text: `✓ ${prev.x}\n끝내고 이어서 할 일을 적어요` }) : null, inp, seg, due.box, link.box, el("button", { class: "btn", type: "submit", text: prev ? "끝내고 이어 가기" : "추가" }));
+  f.onsubmit = e => { e.preventDefault(); const d = where ? "" : due.get(), now = ymd(today0()); if (!str(inp.value, 80)) { inp.focus(); return; } if (!link.ok()) { due.date.focus(); return; } const L = link.get(), id = todoAdd(inp.value, where || (!!d && d <= now), null, d); closeSheet();
+    if (prev) { const v = todos[id]; v.pv = str(prev.x, 80); if (prev.at) v.at = prev.at; if (Number.isFinite(prev.o)) v.o = prev.o; prev.done(); }
+    todoLink(id, L); };
+  if (prev) inp.placeholder = "예: 서류 챙기기";
+  openSheet(prev ? "이어서 할 일" : "할 일 추가", f);
   setTimeout(() => inp.focus(), 50);
 }
 // Tap a to-do's text to rename it, write a memo, set/change/clear its 마감일, or move it between 오늘 / 나중에.
@@ -8871,10 +8952,17 @@ function execActions(acts, said) {
       let today = a.today === true && (said == null || /오늘/.test(said)), due = ymdOk(a.due) ? a.due : "";
       if (due && due <= ymd(today0())) today = true; else if (today) due = "";
       const id = todoAdd(a.x, today, null, due); if (!id) continue;
-      if (todos[id].d) todoLink(id, { cal: true, hosp: false, bks: [], p: "", t: "" });   // 날짜가 있으면 캘린더에도
+      { const g = linkGuess(todos[id].x), pre = g.st === 1; if (todos[id].d || pre) todoLink(id, { cal: true, hosp: pre && g.hosp, bks: pre ? [...g.vax, ...g.chk] : [], p: "", t: "", st: pre ? 1 : 0 }); }   // 날짜가 있으면 캘린더에도, 병원 예약할 일은 예약 전 단계로
       undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감)` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
-      const id = a.id; todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
+      const id = a.id, w = todoViews().find(v => v.id === id);
+      if (w?.st === 1) {   // 예약하기를 끝냈다고 하면 방문하기가 남아요. 가는 날은 할 일을 눌러 적어요
+        const keep = JSON.parse(JSON.stringify(todos[id])); Object.assign(todos[id], { x: noBook(w.x) }); delete todos[id].d;
+        const bks = String(w.lb || "").split(",").filter(Boolean); todoLink(id, { cal: true, hosp: !bks.length, bks, p: "", t: "", st: 2 }, w);
+        undos.push(() => { const cur = todoViews().find(v => v.id === id); if (!cur) return; todos[id].x = keep.x; if (keep.d) todos[id].d = keep.d; todoLink(id, { cal: !keep.nc, hosp: !bks.length, bks, p: "", t: "", st: 1 }, cur); });
+        done.push(`${noBook(w.x)}: 예약했어요로 바꿨어요. 가는 날은 할 일을 눌러 적어 주세요`); continue;
+      }
+      todoSet(id, { done: true }); undos.push(() => todoSet(id, { done: false })); done.push(`${todos[id].x} 다 했어요`);
     } else if (a?.type === "money") {
       const e = readMoney({ d: ymdOk(a.date) && a.date <= ymd(new Date()) ? a.date : ymd(today0()), a: a.a, c: MONEY_C[a.c] ? a.c : moneyGuess(a.t), t: a.t, m: a.m });
       if (!e) continue;
