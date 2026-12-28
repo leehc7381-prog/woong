@@ -970,6 +970,14 @@ await t("탭 가계부: 월급에서 빼고 보낸 적금은 개인 통장 '매�
   // '매달 나가기'는 개인 통장·월급을 골랐을 때만 보여요
   await q.locator("#savBox summary").first().click(); await q.click("button:text-is('통장 고치기')"); assert.equal(await q.isVisible("#lsAuto"), true); assert.match(await q.innerText("#mForm"), /매달 나가기/); await q.click("#mForm button:text-is('가족 통장')"); assert.equal(await q.isVisible("#lsAuto"), false); await q.click("#mForm button[type=submit]"); assert.equal((await GROW(q)).lsv.saaaa1.auto, undefined); await b.close();
 });
+await t("탭 가계부: 요약 원형 왼쪽 위에 은행 파일을 마지막으로 불러온 날을 적고, 직접 넣은 것으로는 안 바뀌어요", async () => {
+  const rows = [["tup01", "2026-12-10", "가게", "live", "마트", 11000, "공동 통장", ""], ["tup02", "2026-12-20", "가게", "live", "마트", 9000, "공동 통장", ""]], upd = async p => { await p.waitForSelector("#moneyView .mring"); return p.locator("#ledUpd").allInnerTexts(); };
+  const a = await open("2026-12-22T14:30"), p = a.page; await p.click("#tabMoney"); await putLed(p, ledFile(rows)); assert.deepEqual(await upd(p), ["12/22 업데이트"]); const g = await GROW(p); await p.reload(); await p.click("#tabMoney"); assert.deepEqual(await upd(p), ["12/22 업데이트"]); await a.close();
+  // 날짜를 적기 전에 불러온 것은 마지막 내역 날까지. 직접 넣은 것과 통장 파일로는 그대로, 같은 은행 파일을 또 불러오면 그날로
+  const b = await open("2026-12-28T14:30", { ls: { "yw.growth": JSON.stringify({ led: g.led, lad: { aaaaa1: { d: "2026-12-27", t: "빵", c: "live", a: 1000 } } }) } }), q = b.page; await q.click("#tabMoney"); assert.deepEqual(await upd(q), ["12/20까지"]);
+  await putLed(q, ledFile([], { save: [{ id: "saaaa1", t: "적금", a: 1000 }] })); assert.deepEqual(await upd(q), ["12/20까지"]); await putLed(q, ledFile(rows)); assert.deepEqual(await upd(q), ["12/28 업데이트"]); await b.close();
+  const c = await open("2026-12-28T14:30", { ls: { "yw.growth": JSON.stringify({ hset: { led: "2026-12-22" }, lad: { aaaaa1: { d: "2026-12-27", t: "빵", c: "live", a: 1000 } } }) } }); await c.page.click("#tabMoney"); assert.deepEqual(await upd(c.page), []); await c.close();
+});
 await t("팝업: 어느 테마에서나 밀어도 제목 뒤로 내용이 비치지 않아요", async () => {
   for (const skin of ["", "clay", "board", "photo", "press", "kraft", "note", "grid", "memo"]) {
     const a = await open("2026-12-22T14:30", { ls: { "yw.skin": skin } }), p = a.page; await p.setViewportSize({ width: 411, height: 500 }); await p.click("#tabMoney"); await putLed(p, ledFile([["tsh01", "2026-12-10", "가게", "live", "마트", 11000, "공동 통장", ""]])); await moneyTab(p, "생활비"); await askNew(p); await p.waitForSelector("#mForm");
