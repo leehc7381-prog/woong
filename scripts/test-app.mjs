@@ -82,6 +82,8 @@ async function open(now, { birth = "2026-12-15", ls = {}, gemini, fam = "", cal 
 // 알림창 (설정 옆 종) 열기·닫기
 const noti = async p => { if (await p.isHidden("#notiSheet")) await p.click("#notiBtn"); await p.waitForSelector("#notiSheet:not([hidden])"); };
 const notiX = async p => { await p.click("#notiX"); await p.waitForSelector("#notiSheet", { state: "hidden" }); };
+// 설정에서 고른 탭의 설정으로
+const goSet = async (p, t) => { if (await p.isHidden("#setView")) await p.click("#setBtn"); await p.click(`#setSeg button:text-is('${t}')`); };
 let n = 0, bad = 0;
 const only = process.argv[2];
 const t = async (name, fn) => {
@@ -97,6 +99,21 @@ await t("붙여 둔 꿀팁이 꿀팁 탭 맨 위에 보이고, 누르면 주제�
   await p.fill("#q", "쇄골"); await p.waitForSelector("#list .tcard:has-text('퇴원 안내문')"); assert.equal(await p.isVisible("#pins"), false); await p.fill("#q", "");
   await p.click("#pins .pin"); await p.waitForSelector("#sheet .blk.warn:has-text('38도 이상')"); assert.match(await p.innerText("#sheet"), /냉장한 모유는 48시간/); await a.close();
   const b = await open("2027-06-26T14:30"); await b.page.evaluate(() => { location.hash = "#tips"; }); await b.page.waitForSelector("#list .tcard"); assert.equal(await b.page.isVisible("#pins"), false); await b.close();
+});
+await t("설정은 탭별로 나뉘고, 보고 있던 탭의 설정부터 열려요", async () => {
+  const a = await open("2026-12-26T14:30"), p = a.page, on = () => p.innerText('#setSeg [aria-pressed="true"]'), body = () => p.innerText("#setView .setb");
+  await p.setViewportSize({ width: 360, height: 780 });
+  for (const [tab, name, has] of [["#tabHome", "홈", /대표 사진[\s\S]*우리 기념일[\s\S]*알림/], ["#tabCal", "일정", /교대근무 설정[\s\S]*일정 휴지통[\s\S]*지한이 캘린더 ID/], ["#tabMoney", "가계부", /목표 생활비/], ["#tabGrow", "기록", /다음 수유 알림/], ["#tabTips", "꿀팁", /자동 수집 꿀팁[\s\S]*구글 검색/]]) {
+    await p.click(tab); await p.click("#setBtn"); await p.waitForSelector("#setSeg"); assert.equal(await on(), name); assert.match(await body(), has); assert.doesNotMatch(await body(), /화면 테마|제미나이 API 키/);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#setSeg button")].every(b => b.scrollWidth <= b.clientWidth)), name);
+  }
+  await goSet(p, "공통"); for (const x of ["화면 테마", "가족 공유", "제미나이 API 키", "지한이 생일", "백업"]) assert.match(await body(), new RegExp(x));
+  // 답은 누른 묶음 안에
+  await p.click(".blk:has(#bdayIn) button"); await p.waitForSelector(".blk:has(#bdayIn) #aiStatus:has-text('생일을 저장했어요')");
+  // 창에서 고치면 줄의 값이 바로 바뀌어요
+  await goSet(p, "가계부"); await p.click("#setRows .lgo:has-text('목표 생활비')"); await p.fill("#lgA", "1500000"); await p.click("#mForm button[type=submit]"); await p.waitForSelector("#setRows .lgo:has-text('1,500,000원')");
+  // 달력 아래에는 색 안내만
+  await p.click("#tabCal"); assert.equal(await p.locator(".calfoot button").count(), 0); await a.close();
 });
 await t("뒤로 가기는 열린 팝업만 닫고, 화면은 그대로 둬요", async () => {
   const a = await open("2026-12-26T14:30"), p = a.page, back = () => p.evaluate(() => history.back()), hid = s => p.waitForSelector(s, { state: "hidden" }), step = () => p.evaluate(() => [history.state?.pop || 0, location.hash]);
@@ -213,9 +230,9 @@ await t("5. 일정 질문에는 일정만 보내고, 이름·도시·생일은 �
 await t("8. 구글에서 지운 일정: 휴지통 → 되돌리면 앱과 구글 둘 다 (한 폰)", async () => {
   const cal = newCal(), ls = { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events: { e1: { d: "2026-12-25", t: "15:00", title: "소아과", who: "baby", m: "수첩 챙기기" } } }) };
   const a = await open("2026-12-22T14:30", { ls, cal }), p = a.page;
-  await noti(p); await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && /에 확인/.test(document.querySelector("#gcalPull").textContent)); await notiX(p);
+  await noti(p); await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden); await notiX(p); await goSet(p, "일정"); await p.waitForSelector("#gcalPull:has-text('에 확인')");
   assert.equal(cal.live().length, 1); const gid = cal.live()[0].id;
-  cal.del(gid); await p.click("#tabCal"); await p.click("#gcalPull button");
+  cal.del(gid); await goSet(p, "일정"); await p.click("#gcalPull button");
   await noti(p); await p.waitForSelector("#trashBar:not([hidden])"); assert.match(await p.innerText("#trashBar"), /구글에서 지운 일정 1개/);
   const evs = () => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")).events);
   assert.equal(Object.keys(await evs()).length, 0);
@@ -228,8 +245,8 @@ await t("8. 구글에서 지운 일정: 휴지통 → 되돌리면 앱과 구글
 await t("8. 한꺼번에 6개가 지워지면 먼저 물어봐요", async () => {
   const cal = newCal(), events = Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => ["e" + i, { d: "2026-12-2" + i, t: "", title: "일정" + i, who: "all" }]));
   const a = await open("2026-12-22T14:30", { ls: { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events }) }, cal }), p = a.page;
-  await noti(p); await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && /에 확인/.test(document.querySelector("#gcalPull").textContent)); await notiX(p); assert.equal(cal.live().length, 6);
-  cal.live().forEach(e => cal.del(e.id)); await p.click("#tabCal"); await p.click("#gcalPull button");
+  await noti(p); await p.click("#gcalBar button"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden); await notiX(p); await goSet(p, "일정"); await p.waitForSelector("#gcalPull:has-text('에 확인')"); assert.equal(cal.live().length, 6);
+  cal.live().forEach(e => cal.del(e.id)); await goSet(p, "일정"); await p.click("#gcalPull button");
   await noti(p); await p.waitForSelector("#trashBar:not([hidden])"); assert.match(await p.innerText("#trashBar"), /6개가 한꺼번에/);
   const n6 = () => p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("yw.events")).events).length); assert.equal(await n6(), 6);
   await noti(p); await p.click("#trashBar button:has-text('그대로 두기')"); await p.waitForFunction(() => document.querySelector("#gcalBar").hidden && document.querySelector("#trashBar").hidden);
@@ -469,13 +486,14 @@ await t("우리 집: 처음에는 고정지출과 할부만 넣어요. 뱅크샐
 const LTX = [["taaaa1", "2026-12-01", "월급", "in", "월급", 3000000, "공동 통장", ""], ["taaaa2", "2026-12-02", "나무마트", "live", "장보기", 50000, "공동 카드", ""], ["taaaa3", "2026-12-09", "나무마트", "live", "장보기", 30000, "공동 카드", ""], ["taaaa4", "2026-12-05", "전기요금", "live", "공과금", 40000, "공동 통장", "11월분"],
   ["taaaa5", "2026-12-10", "관리비", "fix", "주거", 200000, "공동 통장", ""], ["taaaa6", "2026-12-11", "튼튼소아과", "baby", "병원", 12000, "공동 카드", ""], ["taaaa7", "2026-12-15", "적금", "save", "적금", 500000, "공동 통장", ""], ["taaaa8", "2026-12-16", "비상금 통장", "pot", "", 100000, "공동 통장", ""], ["taaaa9", "2026-11-09", "나무마트", "live", "장보기", 70000, "공동 카드", ""]];
 const ledFile = (tx, more = {}) => ({ name: "ledger.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ "yw-ledger": 1, tx, ...more })) });
-const putLed = async (p, f) => { await p.evaluate(() => document.querySelector("#ledToast")?.remove()); const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("#moneyView button:text-is('불러오기')")]); await c.setFiles(f); await p.waitForSelector("#ledToast"); };
+const putLed = async (p, f) => { await p.evaluate(() => document.querySelector("#ledToast")?.remove()); const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("#moneyView button:text-is('은행 파일 불러오기')")]); await c.setFiles(f); await p.waitForSelector("#ledToast"); };
 // 요약의 고정비·생활비·이벤트비 줄을 더한 돈 (할부는 속한 탭에)
-const spentOf = async p => { await p.waitForSelector("[data-go=live]"); return (await p.locator("[data-go]:not([data-go=in]):not([data-go=save]) b").allInnerTexts()).reduce((n, t) => n + +t.replace(/[^\d-]/g, ""), 0).toLocaleString("en-US") + "원"; };
+const toMoney = p => p.evaluate(() => { if (location.hash !== "#money") location.hash = "#money"; });
+const spentOf = async p => { await toMoney(p); await p.waitForSelector("[data-go=live]"); return (await p.locator("[data-go]:not([data-go=in]):not([data-go=save]) b").allInnerTexts()).reduce((n, t) => n + +t.replace(/[^\d-]/g, ""), 0).toLocaleString("en-US") + "원"; };
 const moveRow = async (p, row, c, all) => { await p.locator(row).first().click(); await p.click("#ledMove [data-c=" + c + "]"); if (all) await p.check("#lmAll"); await p.click("#ledMove button:text-is('저장')"); if (c === "fix") await p.click("#ledMove button:text-is('옮기기')"); };
 const instRow = async (p, row, n) => { await p.locator(row).first().click(); await p.check("#liOn"); if (n) await p.fill("#liN", String(n)); await p.click("#ledMove button:text-is('저장')"); };
 const askNew = async (p, i = 0, btn = "＋ 직접 넣기") => { await p.click(`#moneyView button:text-is('${btn}')`); await p.click(`#ledAsk .btn >> nth=${i}`); };   // 직접 넣기의 처음 버튼: 0 공동통장, 1 개인적으로, 2 개인통장, 3 월급
-const moneyTab = (p, t) => p.click(`#moneySeg button:text-is('${t}')`);
+const moneyTab = async (p, t) => { await toMoney(p); await p.click(`#moneySeg button:text-is('${t}')`); };
 await t("탭 가계부: 정리 파일을 넣으면 요약·생활비·고정비·이벤트비로 나뉘고, 물어본 뒤에만 옮겨요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { faa1: { t: "냉장고", k: "i", a: 100000, tot: 1200000, n: 12, f: "2026-12", d: 28, p: "card" }, faa2: { t: "대출", k: "m", a: 850000, d: 25, p: "bank" } } }) } }), p = a.page, view = () => p.innerText("#moneyView"), tot = () => p.innerText("#ledTot"); await p.click("#tabMoney");
   await putLed(p, ledFile(LTX, { goal: 200000 })); assert.match(await p.innerText("#ledToast"), /새 내역 9건/); assert.equal(await spentOf(p), "432,000원"); assert.equal(await p.innerText("#ledLeft"), "2,068,000원"); assert.doesNotMatch(await view(), /\n쓴 돈\n/); assert.match(await view(), /입금\s*3,000,000원[\s\S]*생활비\s*220,000원[\s\S]*이벤트비\s*12,000원[\s\S]*고정비\s*200,000원[\s\S]*적금\s*500,000원[\s\S]*공동 창고[\s\S]*밝은미래\s*-[\s\S]*26년 11월\s*70,000원/);
@@ -512,7 +530,7 @@ await t("탭 가계부: 파일에 없는 것은 직접 넣고, 파일에 또 나
   await p.click(".lfold:has-text('직접 넣음') summary"); await p.click("[aria-label='시장 현금 30,000원 고치기']"); await p.fill("#laA", "25000"); await p.click("#mForm button[type=submit]"); assert.equal(await tot(), "105,000원");
   await p.click("[aria-label='시장 현금 25,000원 고치기']"); await p.click("button:text-is('이 내역 지우기')"); await p.click("button:has-text('정말 지울까요')"); assert.equal(await tot(), "80,000원"); await p.click("#ledToast button"); assert.equal(await tot(), "105,000원");
   await moneyTab(p, "이벤트비"); assert.equal(await tot(), "55,000원"); assert.match(await view(), /기저귀[\s\S]*직접 적은 것만 분류별로 보기/);
-  const [c] = await Promise.all([p.waitForEvent("filechooser"), moneyTab(p, "요약").then(() => p.click("#moneyView button:text-is('불러오기')"))]); await c.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") }); await p.waitForSelector("text=/'x.json' \\(0KB\\)을 넣지 못했어요. 정리한 내역이 들어 있지 않아요/");
+  const [c] = await Promise.all([p.waitForEvent("filechooser"), moneyTab(p, "요약").then(() => p.click("#moneyView button:text-is('은행 파일 불러오기')"))]); await c.setFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") }); await p.waitForSelector("text=/'x.json' \\(0KB\\)을 넣지 못했어요. 정리한 내역이 들어 있지 않아요/");
   // 뱅크샐러드 방식을 켜면 예전 화면 그대로
   await p.evaluate(() => { const g = JSON.parse(localStorage.getItem("yw.growth")); g.hset = { ...g.hset, full: 1 }; localStorage.setItem("yw.growth", JSON.stringify(g)); }); await p.reload(); await p.click("#tabMoney"); await p.waitForSelector("#houseSeg"); assert.deepEqual(await p.locator("#moneySeg button").allInnerTexts(), ["우리 집", "지한이"]);
   await p.setViewportSize({ width: 360, height: 800 }); await p.click("#houseSeg button:text-is('설정')"); await p.click("button:has-text('간단히 보기로')"); for (const x of ["요약", "생활비", "이벤트비", "고정비"]) { await moneyTab(p, x); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), x); }
@@ -531,18 +549,18 @@ await t("탭 가계부: 매달 나가던 고정비가 아직 안 나갔으면 �
 await t("탭 가계부: 손으로 넣은 것을 백업하고 비운 뒤 정리 파일을 넣고, 되돌릴 수 있어요", async () => {
   const seed = { fix: { faa1: { t: "대출", k: "m", a: 850000, d: 25, p: "bank", c: { m202611: 1 } }, faa2: { t: "아이 적금", k: "m", a: 200000, d: 20, p: "bank", ct: "save", sb: 1000000, sd: "2026-10-20" }, faa3: { t: "냉장고", k: "i", a: 100000, tot: 1200000, n: 12, f: "2026-12", d: 28, p: "card" } }, money: { xaaaa2: { d: "2026-12-03", a: 35000, c: "diaper", t: "기저귀" } } };
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify(seed) } }), p = a.page, view = () => p.innerText("#moneyView"); await p.click("#tabMoney");
-  await p.click("#ledTools .lgo:has-text('백업하고 비우기')"); assert.match(await p.innerText("#ledMove"), /고정지출 1건[\s\S]*저축 1건[\s\S]*할부 1건[\s\S]*이벤트비 1건/); assert.deepEqual(await p.locator("#ledMove input[data-k]").evaluateAll(l => l.map(x => [x.dataset.k, x.checked])), [["fix", true], ["save", true], ["inst", false], ["money", false]]);
+  await goSet(p, "가계부"); await p.click("#setRows .lgo:has-text('백업하고 비우기')"); assert.match(await p.innerText("#ledMove"), /고정지출 1건[\s\S]*저축 1건[\s\S]*할부 1건[\s\S]*이벤트비 1건/); assert.deepEqual(await p.locator("#ledMove input[data-k]").evaluateAll(l => l.map(x => [x.dataset.k, x.checked])), [["fix", true], ["save", true], ["inst", false], ["money", false]]);
   await p.check("#ledMove [data-k=money]"); await p.click("button:text-is('3건 백업하고 비우기')"); await p.waitForSelector("text=3건을 백업해 두고 비웠어요"); let g = await GROW(p); assert.deepEqual([Object.keys(g.fix), Object.keys(g.money), Object.keys(g.lbk).length], [["faa3"], [], 1]);
-  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('이어서 정리 파일 불러오기')")]); await c.setFiles(ledFile(LTX)); await p.waitForSelector("#ledToast"); assert.equal(await spentOf(p), "432,000원"); assert.match(await view(), /12\/22 백업/);
-  await p.click(".lbak"); assert.match(await p.innerText("#ledMove"), /고정지출 1건, 저축 1건, 이벤트비 1건/); await p.click("#ledMove button:text-is('되돌리기')"); await p.waitForSelector("#ledToast:has-text('비웠던 3건')"); g = await GROW(p); assert.deepEqual(g.fix.faa1, seed.fix.faa1); assert.deepEqual(g.money.xaaaa2, seed.money.xaaaa2); assert.equal(g.fix.faa2.sb, 1000000); assert.deepEqual(JSON.parse(Object.values(g.lbk)[0]).k.sort(), ["fix.faa1", "fix.faa2", "money.xaaaa2"]); assert.equal(await spentOf(p), "467,000원");
+  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('이어서 은행 파일 불러오기')")]); await c.setFiles(ledFile(LTX)); await p.waitForSelector("#ledToast"); assert.equal(await spentOf(p), "432,000원"); assert.doesNotMatch(await view(), /12\/22 백업|비우기/); assert.match(await view(), /은행 파일 불러오기/);
+  await goSet(p, "가계부"); await p.click(".lbak"); assert.match(await p.innerText("#ledMove"), /고정지출 1건, 저축 1건, 이벤트비 1건/); await p.click("#ledMove button:text-is('되돌리기')"); await p.waitForSelector("#ledToast:has-text('비웠던 3건')"); g = await GROW(p); assert.deepEqual(g.fix.faa1, seed.fix.faa1); assert.deepEqual(g.money.xaaaa2, seed.money.xaaaa2); assert.equal(g.fix.faa2.sb, 1000000); assert.deepEqual(JSON.parse(Object.values(g.lbk)[0]).k.sort(), ["fix.faa1", "fix.faa2", "money.xaaaa2"]); assert.equal(await spentOf(p), "467,000원");
   // 잘못 되돌렸으면: 그 뒤에 새로 넣은 것은 두고, 되살린 것만 골라져 있어요
-  await p.click("#ledPot"); await p.evaluate(() => document.querySelector("#ledToast")?.remove()); await askNew(p); await p.fill("#laA", "7000"); await p.fill("#laT", "새 내역"); await p.click("#mForm button[type=submit]"); await p.click(".lbak:has-text('되돌림')");
+  await p.click("#ledPot"); await p.evaluate(() => document.querySelector("#ledToast")?.remove()); await askNew(p); await p.fill("#laA", "7000"); await p.fill("#laT", "새 내역"); await p.click("#mForm button[type=submit]"); await goSet(p, "가계부"); await p.click(".lbak:has-text('되돌림')");
   assert.match(await p.innerText("#sheet"), /다시 비울까요/); assert.doesNotMatch(await p.innerText("#ledMove"), /새 내역|할부/); await p.click("button:text-is('3건 백업하고 비우기')"); await p.waitForSelector("text=3건을 백업해 두고 비웠어요"); g = await GROW(p); assert.deepEqual([Object.keys(g.fix), Object.keys(g.money), Object.keys(g.lad).length, Object.keys(g.lbk).length], [["faa3"], [], 1, 1]); assert.equal(JSON.parse(Object.values(g.lbk)[0]).k, undefined); await a.close();
 });
 await t("탭 가계부: 비울 때 하나씩 고르고, 파일을 쓴 뒤 새로 넣은 것은 처음에 안 골라져 있어요", async () => {
   const id = (p, t) => p + Date.parse(t + "+09:00").toString(36) + "00abc", o = id("f", "2026-12-20T10:00:00"), n = id("f", "2026-12-22T09:00:00"), fx = t => ({ t, k: "m", a: 1000, d: 5, p: "bank" });
   const a = await open("2026-12-22T14:30", { ls: { "yw.growth": JSON.stringify({ fix: { [o]: fx("예전 것"), faa1: fx("더 예전 것"), [n]: fx("새 것") }, lmv: { taaaa1: { c: "fix", at: Date.parse("2026-12-21T12:00:00+09:00") } } }) } }), p = a.page; await p.click("#tabMoney");
-  await putLed(p, ledFile([LTX[0]])); await p.click("#ledTools .lgo:has-text('백업하고 비우기')"); assert.match(await p.innerText("#ledMove"), /고정지출 3건 중 2건/); await p.click(".lcl:has([data-id=faa1]) summary"); assert.match(await p.innerText("#ledMove"), /새 것 1,000원\s*12\/22 .*9:00에 넣음/); assert.equal(await p.isChecked(`[data-id=${n}]`), false);
+  await putLed(p, ledFile([LTX[0]])); await goSet(p, "가계부"); await p.click("#setRows .lgo:has-text('백업하고 비우기')"); assert.match(await p.innerText("#ledMove"), /고정지출 3건 중 2건/); await p.click(".lcl:has([data-id=faa1]) summary"); assert.match(await p.innerText("#ledMove"), /새 것 1,000원\s*12\/22 .*9:00에 넣음/); assert.equal(await p.isChecked(`[data-id=${n}]`), false);
   await p.uncheck("[data-id=faa1]"); await p.uncheck("[data-k=led]"); await p.click("button:text-is('1건 백업하고 비우기')"); await p.waitForSelector("text=1건을 백업해 두고 비웠어요"); assert.deepEqual(Object.keys((await GROW(p)).fix).sort(), ["faa1", n].sort()); await a.close();
 });
 await t("탭 가계부: 소비 목록에서 고정비·할부·이벤트비로 고르고, 할부는 속한 탭에서 세요", async () => {
@@ -619,14 +637,14 @@ await t("탭 가계부: 매달 나가는 개인 통장 적금은 날이 지나�
 });
 await t("탭 가계부: 파일로 넣은 내역까지 비우고 새 파일로 채우고, 옮긴 칸과 이름은 남길 수 있어요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page; await p.click("#tabMoney"); await putLed(p, ledFile(LTX)); const n0 = LTX.length; await moneyTab(p, "생활비"); await p.click(".lfold:has-text('공과금') summary"); await moveRow(p, "[aria-label^='전기요금']", "fix"); const want = await p.innerText("#ledTot"); await moneyTab(p, "요약"); const before = await spentOf(p);
-  await p.click("#ledTools .lgo:has-text('백업하고 비우기')"); assert.deepEqual(await p.locator("#ledMove input[data-k]").evaluateAll(l => l.map(x => [x.dataset.k, x.checked])), [["led", true], ["mv", false]]); await p.click("button:text-is('" + n0 + "건 백업하고 비우기')"); await p.waitForSelector("text=" + n0 + "건을 백업해 두고 비웠어요"); let g = await GROW(p); assert.equal(Object.keys(g.led).length, 0); assert.equal(Object.keys(g.lmv).length, 1);
-  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('이어서 정리 파일 불러오기')")]); await c.setFiles(ledFile(LTX)); await p.waitForSelector("#ledToast"); assert.equal(await spentOf(p), before); await moneyTab(p, "생활비"); assert.equal(await p.innerText("#ledTot"), want); await moneyTab(p, "요약");
+  await goSet(p, "가계부"); await p.click("#setRows .lgo:has-text('백업하고 비우기')"); assert.deepEqual(await p.locator("#ledMove input[data-k]").evaluateAll(l => l.map(x => [x.dataset.k, x.checked])), [["led", true], ["mv", false]]); await p.click("button:text-is('" + n0 + "건 백업하고 비우기')"); await p.waitForSelector("text=" + n0 + "건을 백업해 두고 비웠어요"); let g = await GROW(p); assert.equal(Object.keys(g.led).length, 0); assert.equal(Object.keys(g.lmv).length, 1);
+  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('이어서 은행 파일 불러오기')")]); await c.setFiles(ledFile(LTX)); await p.waitForSelector("#ledToast"); assert.equal(await spentOf(p), before); await moneyTab(p, "생활비"); assert.equal(await p.innerText("#ledTot"), want); await moneyTab(p, "요약");
   // 이미 채운 달은 되돌리기가 덮지 않아요. 다 비운 뒤에는 되돌아와요
-  await p.click("#ledTools .lgo:has-text('백업하고 비우기')"); await p.check("#ledMove [data-k=mv]"); await p.locator("#ledMove .ldest button").last().click(); await p.waitForSelector("text=백업해 두고 비웠어요"); await p.click("button:text-is('닫기')"); g = await GROW(p); assert.deepEqual([Object.keys(g.led).length, Object.keys(g.lmv).length, Object.keys(g.lbk).length], [0, 0, 2]);
-  await p.locator(".lbak").first().click(); await p.click("#ledMove button:text-is('되돌리기')"); await p.waitForSelector("#ledToast:has-text('되돌렸어요')"); assert.equal(await spentOf(p), before); await a.close();
+  await goSet(p, "가계부"); await p.click("#setRows .lgo:has-text('백업하고 비우기')"); await p.check("#ledMove [data-k=mv]"); await p.locator("#ledMove .ldest button").last().click(); await p.waitForSelector("text=백업해 두고 비웠어요"); await p.click("button:text-is('닫기')"); g = await GROW(p); assert.deepEqual([Object.keys(g.led).length, Object.keys(g.lmv).length, Object.keys(g.lbk).length], [0, 0, 2]);
+  await goSet(p, "가계부"); await p.locator(".lbak").first().click(); await p.click("#ledMove button:text-is('되돌리기')"); await p.waitForSelector("#ledToast:has-text('되돌렸어요')"); assert.equal(await spentOf(p), before); await a.close();
 });
 await t("탭 가계부: 파일을 못 넣으면 고른 파일 이름과 까닭을 말해요", async () => {
-  const a = await open("2026-12-22T14:30"), p = a.page, pick = async (name, body, re) => { const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('불러오기')")]); await c.setFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(body) }); await p.waitForFunction(s => new RegExp(s).test(document.body.innerText), re); }, good = JSON.stringify({ "yw-ledger": 1, tx: LTX }); await p.click("#tabMoney");
+  const a = await open("2026-12-22T14:30"), p = a.page, pick = async (name, body, re) => { const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("button:text-is('은행 파일 불러오기')")]); await c.setFiles({ name, mimeType: "application/octet-stream", buffer: Buffer.from(body) }); await p.waitForFunction(s => new RegExp(s).test(document.body.innerText), re); }, good = JSON.stringify({ "yw-ledger": 1, tx: LTX }); await p.click("#tabMoney");
   await pick("bank.xlsx", "PK\x03\x04abc", "'bank.xlsx'.*압축·엑셀 파일이에요"); await pick("all.json", JSON.stringify({ app: "yeongwoong-notes" }), "'all.json'.*설정에서 불러와"); await pick("sheet.json", JSON.stringify({ fbapp_x: [] }), "새로 가져올 공동 항목이 없어요"); await pick("cut.json", good.slice(0, 300) + "}", "'cut.json'.*중간에 잘렸어요"); assert.equal((await GROW(p)).led, undefined);
   await pick("a.txt", "\uFEFF<pre>" + good + "</pre>", "새 내역 9건"); assert.equal(await spentOf(p), "332,000원"); assert.doesNotMatch(await p.innerText("body"), /넣지 못했어요/); await a.close();
 });
@@ -1100,7 +1118,7 @@ await t("10. 백업: 기본은 없는 것만, 일기·가계부도 들어와요 
   const file = backup({ care: { d20261221: { e1: { k: "feed", t: "09:00", ft: "formula", ml: 60 }, e2: { k: "pee", t: "10:00" } } }, events: { ev1: { d: "2026-12-25", t: "10:00", title: "백업 일정", who: "all", g: "a0abcdef" } },
     growth: { diary: { d20261221: { t: "옛 일기", at: 1 }, d20261220: { t: "그제 일기", at: 1 } }, money: { xaaaa1: { d: "2026-12-20", a: 1000, c: "etc", t: "젖병" } }, meds: { maaaa: { nm: "유산균", ds: "1포" } }, sup: { b06: "y" } }, vax: {} });
   const a = await open("2026-12-22T14:30", { ls: { ...ls, "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }) } }), p = a.page;
-  await p.click("#setBtn"); await p.setInputFiles("#importIn", file); await p.waitForSelector("#impBox");
+  await goSet(p, "공통"); await p.setInputFiles("#importIn", file); await p.waitForSelector("#impBox");
   assert.deepEqual(await a.stray(), []);
   assert.match(await p.innerText("#impBox"), /새로 들어올 것 6개, 지금과 다른 것 2개/); assert.equal((await a.recs()).length, 1);   // 누르기 전에는 그대로
   await p.click("#impBox button:has-text('6개 불러오기')"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
@@ -1132,7 +1150,7 @@ await t("11. '홈에 있음 · 빼기'는 거기서 넣은 할 일만, 되돌리
   assert.equal(Object.values(await td()).filter(v => v.x.startsWith(x)).length, 2); assert.match(await card.innerText(), /홈에 있음/);
   await card.locator(".sp-todo button").click(); assert.equal((await td()).taaa.m, "직접 적은 것"); assert.match(await card.innerText(), /되돌리기/);
   await card.locator(".sp-todo button").click(); assert.match(await card.innerText(), /홈에 있음/);
-  await p.click("#sheet .x"); await p.click("#setBtn"); await p.fill("#bdayIn", "2026-12-20"); await p.click(".blk:has(#bdayIn) button");
+  await p.click("#sheet .x"); await goSet(p, "공통"); await p.fill("#bdayIn", "2026-12-20"); await p.click(".blk:has(#bdayIn) button");
   await p.waitForFunction(() => /2\/17/.test(JSON.parse(localStorage.getItem("yw.events")).todo.tccc.x));
   const n2 = await td(); assert.equal(n2.tbbb.x, "부모급여는 내가 할게"); assert.equal(n2.tbbb.d, "2027-02-12"); assert.equal(n2.tccc.d, "2027-02-17"); assert.equal(n2.tccc.m, "메모"); await a.close();
 });
@@ -1255,25 +1273,25 @@ await t("홈 맨 위 카드: 대표 사진을 넣고 바꾸고 지우고, 기념
 });
 await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바뀌고, 골라 둔 색은 안 지워져요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
-  await a.say("분유 80"); await p.click("#setBtn");
+  await a.say("분유 80"); await goSet(p, "공통");
   assert.equal(await p.locator("#setView h4").first().innerText(), "화면 테마"); assert.equal(await root("data-theme"), "dark");
   await p.click(".skin[data-v=clay]"); assert.deepEqual([await root("data-skin"), await root("data-theme")], ["clay", "light"]);
   assert.equal(await p.locator(".skin[data-v=sage]").isVisible(), false);
   await p.click("#tabHome"); await p.clock.runFor(1000); assert.match(await p.innerText(".hero"), /지한이 8일[\s\S]*수유 1번/); assert.equal(await p.locator(".up").count(), 1);
-  await p.click("#setBtn"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme")], [null, "dark"]);
+  await goSet(p, "공통"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme")], [null, "dark"]);
   await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".up") && document.querySelector("#today .evs")); await a.close();
 });
 await t("명세 테마: 색이 정해져 있고, 홈이 바뀌고, 고른 색과 저장된 글은 그대로예요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
   await a.say("오늘 할 일 추가 💊 약 · 분유 사기"); if (await p.isVisible("#sheet")) await p.keyboard.press("Escape");
   for (const s of ["board", "photo", "press"]) {
-    await p.click("#setBtn"); await p.click(`.skin[data-v=${s}]`);
+    await goSet(p, "공통"); await p.click(`.skin[data-v=${s}]`);
     assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [s, "light", ""]); assert.equal(await p.locator(".skin[data-v=sage]").isVisible(), false);
     await p.click("#tabHome"); await p.waitForSelector(".flatup .up-r"); assert.ok(await p.locator(".flatup .up-r").count() <= 4);
     assert.match(await p.innerText("#homeView"), /약 · 분유 사기/);
     for (const v of ["#tabCal", "#tabMoney", "#tabGrow", "#tabTips"]) { await p.click(v); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), s + v + " 옆으로 넘침"); }
   }
-  await p.click("#setBtn"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [null, "dark", null]);
+  await goSet(p, "공통"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [null, "dark", null]);
   await p.click("#tabHome"); await p.waitForFunction(() => !document.querySelector(".flatup") && document.querySelector("#today .evs")); assert.deepEqual(a.errors || [], []); await a.close();
 });
 await t("화이트 포토: 맨 위에는 이름과 설정만 있고, 비서는 아래 탭 바로 위에 있어요", async () => {
@@ -1281,9 +1299,9 @@ await t("화이트 포토: 맨 위에는 이름과 설정만 있고, 비서는 �
   assert.deepEqual(await Promise.all([".logo", "#setBtn", "#dday", "#findBtn"].map(q => p.locator(q).isVisible())), [true, true, false, false]);
   assert.ok(await y("#botForm") > await p.evaluate(() => innerHeight) / 2); assert.ok(await y("#botForm") < await y("#tabHome"));
   await a.say("오늘 할 일 추가 분유 사기"); assert.match(await p.innerText("#todoListT"), /분유 사기/); assert.ok(await y("#botMsgs") < await y("#botForm"));
-  await p.click("#tabCal"); await p.click("#calLegend .toggle"); await p.waitForSelector("#sheet:not([hidden])"); assert.match(await p.innerText("#sheetTitle"), /교대근무 설정/); await p.click("#sheet .x");
+  await goSet(p, "일정"); await p.click("#setRows .lgo:has-text('교대근무')"); await p.waitForSelector("#sheet:not([hidden])"); assert.match(await p.innerText("#sheetTitle"), /교대근무 설정/); await p.click("#sheet .x");
   assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
-  await p.click("#setBtn"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
+  await goSet(p, "공통"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
 });
 await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록과 우리 자료를 묻는 말은 비서가 받아요", async () => {
   const tip = { reply: "정리했어요.", tips: [{ title: "목욕 순서", category: "bath", summary: "짧게 씻겨요", sources: [{ name: "질병관리청", url: "https://www.kdca.go.kr" }] }] }, isTip = b => /육아 정보 정리 도우미/.test(b);
@@ -1324,7 +1342,7 @@ await t("일정 탭: 근무 글자를 끄면 날짜 아래 밑줄로 출근과 �
   const a = await open("2026-12-28T09:00"), p = a.page;
   await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc.sh"); assert.equal(await p.locator(".cal-m .ul").count(), 0);
   const words = await p.$$eval(".cal-m .cc.sh", x => x.map(e => e.classList.contains("sh-work")));
-  await p.click("#calLegend button"); await p.uncheck("#shOn"); await p.click("#sheet button[type=submit]"); await p.waitForSelector(".cal-m .dn.ul");
+  await goSet(p, "일정"); await p.click("#setRows .lgo:has-text('교대근무')"); await p.uncheck("#shOn"); await p.click("#sheet button[type=submit]"); await p.waitForSelector("#setRows .lgo:has-text('밑줄로 보여요')"); await p.click("#tabCal"); await p.waitForSelector(".cal-m .dn.ul");
   assert.equal(await p.locator(".cal-m .cc.sh").count(), 0);
   assert.deepEqual(await p.$$eval(".cal-m .dn", x => x.map(e => e.classList.contains("sh-work"))), words);
   const line = c => p.$eval(`.cal-m .dn.${c}`, e => getComputedStyle(e, "::after").backgroundColor); assert.notEqual(await line("sh-work"), await line("sh-rest"));
@@ -1350,8 +1368,8 @@ if (EMU) {
   await t("두 폰: 구글에서 지운 일정이 둘 다 보이고, 한 폰에서 되돌리면 앱·구글 모두 살아나요", async () => {
     const cal = newCal(); await famPut("t-cal", { ...base, events: { ...base.events, e1: { d: "2026-12-25", t: "15:00", title: "소아과", who: "baby", m: "수첩" } } });
     const [a, b] = await two("t-cal", { cal });
-    await noti(a.page); await a.page.click("#gcalBar button"); await until(async () => { const e = (await famGet("t-cal")).events.e1; return e.g && !e.gs; }, "구글에 넣기"); await a.page.waitForFunction(() => /에 확인/.test(document.querySelector("#gcalPull").textContent)); await notiX(a.page);
-    cal.del(cal.live()[0].id); await a.page.click("#tabCal"); await a.page.click("#gcalPull button");
+    await noti(a.page); await a.page.click("#gcalBar button"); await until(async () => { const e = (await famGet("t-cal")).events.e1; return e.g && !e.gs; }, "구글에 넣기"); await notiX(a.page); await goSet(a.page, "일정"); await a.page.waitForSelector("#gcalPull:has-text('에 확인')");
+    cal.del(cal.live()[0].id); await goSet(a.page, "일정"); await a.page.click("#gcalPull button");
     for (const x of [a, b]) { await noti(x.page); await x.page.waitForSelector("#trashBar:not([hidden])"); assert.match(await x.page.innerText("#trashBar"), /구글에서 지운 일정 1개/); }
     await noti(b.page); await b.page.click("#trashBar button:has-text('되돌리기')"); await b.page.click(".trashbox button:has-text('되돌리기')");
     const mine = async () => Object.entries((await famGet("t-cal")).events).filter(([, e]) => e?.title);
@@ -1365,7 +1383,7 @@ if (EMU) {
   });
   await t("두 폰: 어제 백업을 불러와도 오늘 고친 기록이 그대로예요", async () => {
     await famPut("t-imp", { ...base, growth: { diary: { d20261221: { t: "고친 일기", at: 2 } } }, events: { ...base.events, e1: { d: "2026-12-26", title: "고친 일정", who: "all", g: "a06531" } } });
-    const a = await open("2026-12-22T14:30", { fam: "t-imp" }), p = a.page; await a.say("분유 80"); await p.click("#setBtn"); await p.waitForSelector("#famCode");
+    const a = await open("2026-12-22T14:30", { fam: "t-imp" }), p = a.page; await a.say("분유 80"); await goSet(p, "공통"); await p.waitForSelector("#famCode");
     await p.setInputFiles("#importIn", backup({ care: { d20261221: { e1: { k: "pee", t: "10:00" } } }, growth: { diary: { d20261221: { t: "옛 일기", at: 1 } } }, events: { e1: { d: "2026-12-25", title: "옛 일정", who: "all", g: "a06531" }, e2: { d: "2026-12-27", title: "새 일정", who: "all", g: "a06532" } }, vax: {} }));
     await p.waitForSelector("#impBox"); assert.match(await p.innerText("#impBox"), /새로 들어올 것 2개, 지금과 다른 것 2개/);
     await p.click("#impBox button:has-text('2개 불러오기')"); await p.waitForFunction(() => document.querySelector("#sheet").hidden);
@@ -1395,8 +1413,8 @@ if (EMU) {
   });
   await t("두 폰: 가계부를 비우면 백업과 함께 두 폰에 똑같이 적용되고, 다른 폰에서 되돌려요", async () => {
     await famPut("t-lbk", { ...base, growth: { fix: { faa1: { t: "통신비", k: "m", a: 100000, d: 10, p: "card" } } } }); const [a, b] = await two("t-lbk");
-    for (const x of [a, b]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await x.page.evaluate(() => { location.hash = "#money"; }); await x.page.waitForSelector("#ledTools .lgo"); }
-    await a.page.click("#ledTools .lgo:has-text('백업하고 비우기')"); await a.page.click("button:text-is('1건 백업하고 비우기')"); await a.page.waitForSelector("text=1건을 백업해 두고 비웠어요"); let g = (await famGet("t-lbk")).growth; assert.deepEqual([Object.keys(g.fix || {}).length, Object.keys(g.lbk).length], [0, 1]);
+    for (const x of [a, b]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await goSet(x.page, "가계부"); await x.page.waitForSelector("#setRows .lgo:has-text('백업하고')"); }
+    await a.page.click("#setRows .lgo:has-text('백업하고 비우기')"); await a.page.click("button:text-is('1건 백업하고 비우기')"); await a.page.waitForSelector("text=1건을 백업해 두고 비웠어요"); let g = (await famGet("t-lbk")).growth; assert.deepEqual([Object.keys(g.fix || {}).length, Object.keys(g.lbk).length], [0, 1]);
     await b.page.click(".lbak"); await b.page.click("#ledMove button:text-is('되돌리기')"); await until(async () => (await famGet("t-lbk")).growth.fix?.faa1?.a === 100000, "되돌리기"); g = (await famGet("t-lbk")).growth; assert.deepEqual(JSON.parse(Object.values(g.lbk)[0]).k, ["fix.faa1"]);
     // 잘못 되돌렸으면 다른 폰에서도 다시 비울 수 있어요
     await a.page.click("button:text-is('닫기')"); await a.page.click(".lbak:has-text('되돌림')"); await a.page.click("button:text-is('1건 백업하고 비우기')"); await until(async () => !(await famGet("t-lbk")).growth.fix?.faa1, "다시 비우기"); await b.page.waitForSelector(".lbak:not(:has-text('되돌림'))"); await a.close(); await b.close();
