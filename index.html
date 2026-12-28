@@ -4989,7 +4989,7 @@ function ledGoal(l) {
 function ledAsk(c) {
   const go = (label, open) => hBtn("btn ghost", label, () => { open(); $("#sheetTitle").textContent = label; $("#mForm").prepend(hBtn("linkbtn lback ladback", "‹ 처음으로", () => ledAsk(c))); });
   openSheet(c === "fix" ? "고정비 넣기" : "직접 넣기", el("div", { id: "ledAsk" }, go("공동통장을 썼어요", () => c === "baby" ? moneySheet(null) : ledSheet(null, c)), go("공동통장을 개인적으로 썼어요", () => ledSheet(null, "out")),
-    go("개인통장을 썼어요", () => ledSheet(null, c, 1, { pc: 1, d: ymd(new Date()) })), go("월급에서 빼고 보냈어요", () => ledPaySheet())));
+    go("개인통장으로 먼저 냈어요", () => ledSheet(null, c, 1, { pc: 1, d: ymd(new Date()) })), go("개인통장에서 바로 보냈어요", () => ledPaySheet())));
 }
 // 파일에 없는 내역 직접 넣기 (현금으로 쓴 돈, 따로 받은 돈). 이벤트비는 전부터 쓰던 growth.money 에 적어서 한곳에 모여요
 // dir = 공동 창고에 넣었으면 1, 뺐으면 -1
@@ -5017,7 +5017,7 @@ function ledSheet(id, c0, dir = 1, pre = null) {
   d.addEventListener("change", () => { if (c === "save") draw(); });
   const del = hBtn("btn ghost", "이 내역 지우기", () => { if (!del.dataset.ask) { del.dataset.ask = 1; del.textContent = "정말 지울까요? 한 번 더 눌러 주세요"; return; } closeSheet(); ledSave({ [`lad.${id}`]: null, [`lmv.${id}`]: null, [`lkp.${id}`]: null, [`lsp.${id}`]: null }, `${old.t}, 지웠어요`); });
   // 순서: 어디에 썼는지, 할부인지, 날짜, 얼마, 메모
-  f.append(...[c0 === "in" && !old && !pre ? hBtn("btn ghost", "월급에서 빼고 보냈어요", () => ledPaySheet()) : null, own ? el("p", { class: "note lown", text: "소비 합계에서는 빠져요. 같은 금액을 공동통장에 다시 채워 넣으면 돼요." }) : null, pcBox, fr.node, own ? null : el("div", { class: "pick", role: "group", "aria-label": ask }, ask, chips, need), more, sav, tBox, own ? null : inst.node, el("label", { style: "grid-column: 1 / -1" }, dLab, d), el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, mBox, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old && cur?.s !== GIFT ? ledPartBox(cur) : null, old ? backBox(cur) : null, old ? del : null].filter(Boolean)); draw();
+  f.append(...[c0 === "in" && !old && !pre ? hBtn("btn ghost", "개인통장에서 바로 보냈어요", () => ledPaySheet()) : null, own ? el("p", { class: "note lown", text: "소비 합계에서는 빠져요. 같은 금액을 공동통장에 다시 채워 넣으면 돼요." }) : null, pcBox, fr.node, own ? null : el("div", { class: "pick", role: "group", "aria-label": ask }, ask, chips, need), more, sav, tBox, own ? null : inst.node, el("label", { style: "grid-column: 1 / -1" }, dLab, d), el("label", { class: "mamt" }, "얼마", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), every, mBox, el("button", { type: "submit", class: "btn", text: old ? "고친 것 저장" : "저장" }), old && cur?.s !== GIFT ? ledPartBox(cur) : null, old ? backBox(cur) : null, old ? del : null].filter(Boolean)); draw();
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a), pot = c === "pot", gone = id ? { [`lmv.${id}`]: null, [`lkp.${id}`]: c === "out" && old.c !== "out" ? 1 : null } : {}, key = id || newHouseId("a"); if (!n) { a.focus(); return; } if (!c) { need.hidden = false; need.scrollIntoView({ block: "center" }); return; }
     // 개인 돈으로 넣는 것으로 등록한 적금은 그 통장의 이번 달로. 자동으로 넣는 금액과 같으면 그대로 한 번, 아니면 그달에 넣은 것에 더해요
     const sv = c === "save" && !old && Object.entries(growth.lsv || {}).find(([, x]) => x.own && lsvName(x) === t.value.trim());
@@ -5028,7 +5028,7 @@ function ledSheet(id, c0, dir = 1, pre = null) {
     const r = readLad(pot ? { d: d.value, t: t.value.trim() || "밝은미래", c, a: dir * n, m: m.value, fr: fr.get() } : { d: d.value, t: t.value, c: old?.c === "ch" && c === "live" ? "ch" : c, k: old?.k, f: old?.f, a: (neg || (old && old.c !== "pot" && old.a < 0) ? -1 : 1) * n, m: m.value, o: pc ? who : old?.o, fr: fr.get() }); if (!r) { a.focus(); return; }
     if (pc) lsSet("yw.pcWho", who); closeSheet(); monSel.house = r.d.slice(0, 7); if (pot) ledOpen.add("walpot"); const mid = newMoneyId();
     ledSave(c === "baby" ? { ...gone, ...(id ? { [`lad.${id}`]: null } : {}), [`money.${mid}`]: readMoney({ d: r.d, t: r.t, a: r.a, c: moneyGuess(r.t), m: r.m, fr: r.fr }), ...(growth.lsp?.[id] ? { [`lsp.${id}`]: null, [`lsp.${mid}`]: growth.lsp[id] } : {}) } : { ...gone, [`lad.${key}`]: r }, pot ? `밝은미래 ${wonFmt(n)}, ${dir > 0 ? "넣은 돈" : "뺀 돈"}에 넣었어요` : own ? `${r.t} ${wonFmt(r.a)}, 공동 지출에서 뺐어요` : `${r.t} ${wonFmt(r.a)}, ${LED_ALL[c]}에 ${old ? "고쳤어요" : "넣었어요"}`); };
-  openSheet(old ? "직접 넣은 내역 고치기" : neg ? "돌려받은 돈 넣기" : pc ? "개인통장을 썼어요" : c0 === "fix" && !pre ? "고정비 넣기" : "직접 넣기", f); if (!old && !(pre?.a && pre.t)) setTimeout(() => { if (!f.contains(document.activeElement)) (t.value || c === "pot" ? a : t).focus(); }, 50);
+  openSheet(old ? "직접 넣은 내역 고치기" : neg ? "돌려받은 돈 넣기" : pc ? "개인통장으로 먼저 냈어요" : c0 === "fix" && !pre ? "고정비 넣기" : "직접 넣기", f); if (!old && !(pre?.a && pre.t)) setTimeout(() => { if (!f.contains(document.activeElement)) (t.value || c === "pot" ? a : t).focus(); }, 50);
 }
 // 어느 통장·카드로 냈는지 고르는 줄. 안 골라도 되고 다시 누르면 풀려요. 할부를 켜면 농협카드로, 끄면 전에 고른 것으로
 function frPick(cur) {
@@ -5164,7 +5164,7 @@ function ledPaySheet(g) {
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a), l = rows.filter(r => r.a > 0); if (!n) { a.focus(); return; } if (n !== total() || l.some(r => !r.t.trim())) { const bad = l.findIndex(r => !r.t.trim()); if (bad >= 0) box.querySelectorAll(".payrow input[type=text]")[rows.indexOf(l[bad])].focus(); sum.scrollIntoView({ block: "center" }); return; }
     const key = g || newHouseId("g"), mk = (c, t, a) => readLad({ d: d.value, t, c, a, g: key, m: "월급에서 빼고 보냄" }), ch = Object.fromEntries(old.map(([id]) => [`lad.${id}`, null])); ch[`lad.${old.find(([, x]) => x === oin)?.[0] || newHouseId("a")}`] = mk("in", `${whoNm(who)} 월급`, n); for (const r of l) ch[`lad.${r.id || newHouseId("a")}`] = mk(r.c, r.t.trim(), r.a);
     if (Object.keys(ch).length < l.length + 1) return; lsSet("yw.payWho", who); closeSheet(); monSel.house = d.value.slice(0, 7); ledSave(ch, `${whoNm(who)} 월급에서 뺀 ${wonFmt(n)}, 입금과 나눈 것 ${l.length}줄로 넣었어요`); };
-  openSheet(g ? "월급에서 뺀 것 고치기" : "월급에서 빼고 보냈어요", f);
+  openSheet(g ? "월급에서 뺀 것 고치기" : "개인통장에서 바로 보냈어요", f);
 }
 // 개인 카드로 산 것 한 번치: 이체와 잇기, 잘못 이은 것 풀기
 function pcSheet(z) {
