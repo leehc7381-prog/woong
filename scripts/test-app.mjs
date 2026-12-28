@@ -1373,6 +1373,19 @@ await t("일정 탭: 근무 글자를 끄면 날짜 아래 밑줄로 출근과 �
   await p.click(".cal-m button.today"); assert.match(await p.innerText("#calShift"), /아빠 근무\s*(주간|야간|비번|휴무)/);
   await a.close();
 });
+await t("일정 탭: 달력 칸에 일정 이름 5글자가 들어가요 (휴대폰 폭·테마마다)", async () => {
+  await Promise.all(["", "memo", "clay", "board", "photo", "press"].map(async skin => {
+    const a = await open("2026-12-28T09:00", { ls: { "yw.skin": skin, "yw.events": JSON.stringify({ events: { ev1: { d: "2026-12-28", t: "", title: "자동차보험", who: "all" }, ev2: { d: "2026-12-29", t: "", title: "자동차보험", who: "all" } } }) } }), p = a.page;
+    await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc:not(.sh)");
+    for (const width of [320, 360, 390, 411, 768]) {
+      await p.setViewportSize({ width, height: 844 });
+      const r = await p.$$eval(".cal-m .cc:not(.sh)", x => x.filter(e => e.textContent === "자동차보험").map(e => { const c = getComputedStyle(e); return [parseFloat(c.fontSize), parseFloat(c.letterSpacing) || 0, e.clientWidth - parseFloat(c.paddingLeft) * 2]; }));
+      assert.equal(r.length, 2); const em = skin && skin !== "memo" ? 0.87 : 1;   // 한 글자 폭: 프리텐다드 / 다른 글꼴
+      for (const [z, ls, w] of r) assert.ok(z > 6 && 5 * (z * em + ls) <= w + 0.5, `${skin || "기본"} ${width}: 글씨 ${z}, 칸 ${w}`);
+    }
+    await a.close();
+  }));
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
