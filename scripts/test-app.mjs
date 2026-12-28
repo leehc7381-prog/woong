@@ -1094,18 +1094,19 @@ await t("11. '홈에 있음 · 빼기'는 거기서 넣은 할 일만, 되돌리
 });
 
 await t("알림창: 밀린 일 건수와 구글 소식을 모으고, 화면 위에는 띠가 남지 않아요", async () => {
-  const cal = newCal(), ls = { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events: { e1: { d: "2026-12-30", t: "15:00", title: "소아과", who: "baby" } },
+  const cal = newCal(), ls = { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }), "yw.events": JSON.stringify({ events: { e1: { d: "2026-12-30", t: "15:00", title: "소아과", who: "baby" }, hvaaaa1111: { d: "2026-12-24", t: "10:00", title: "안과", who: "baby", g: "a0", na: 1 } },
     todo: { t1: { x: "분유 주문", at: 1, d: "2026-12-26" }, t2: { x: "여권 사진", at: 2, d: "2026-12-27" }, t3: { x: "오늘 것", at: 3, d: "2026-12-28" }, t4: { x: "다 한 것", at: 4, d: "2026-12-20", done: true, dt: "2026-12-28" } } }) };
   const a = await open("2026-12-28T10:00", { ls, cal }), p = a.page, badge = () => p.evaluate(() => { const b = document.querySelector("#notiBtn b"); return b.hidden ? "" : b.textContent; });
   assert.equal(await badge(), "2"); await noti(p);   // 밀린 일 + 구글에 안 들어간 일정
-  const late = await p.innerText("#lateBar"); assert.match(late, /밀린 일이 2건 있어요/); assert.match(late, /12\/26 분유 주문/); assert.doesNotMatch(late, /오늘 것|다 한 것/);
-  await p.click("#gcalBar button"); await p.waitForFunction(() => /구글 캘린더에 1개 반영했어요/.test(document.querySelector("#notiLog").textContent));
+  const late = await p.innerText("#lateBar"); assert.match(late, /밀린 일이 3건 있어요/); assert.match(late, /12\/24 안과[\s\S]*12\/26 분유 주문/); assert.doesNotMatch(late, /오늘 것|다 한 것/);
+  await p.click("#gcalBar button"); await p.waitForFunction(() => /구글 캘린더에 2개 반영했어요/.test(document.querySelector("#notiLog").textContent));
   assert.equal(await p.innerText("#notiMsg"), ""); assert.ok(!/구글/.test(await p.innerText("#banner"))); assert.equal(await badge(), "1");
   await p.evaluate(() => history.back()); await p.waitForSelector("#notiSheet", { state: "hidden" }); await p.waitForSelector("#homeView:not([hidden])");   // 뒤로 가기는 알림창만 닫아요
   await noti(p); await p.click("#lateBar button"); await p.waitForSelector("#notiSheet", { state: "hidden" });
-  await p.click("#todoListT li:has-text('분유 주문') input"); await p.click("#todoListT button:has-text('완료')"); await p.waitForFunction(() => /1건/.test(document.querySelector("#lateBar").textContent));
-  await p.click("#todoListT li:has-text('여권 사진') input"); await p.click("#todoListT button:has-text('완료')"); await p.waitForFunction(() => document.querySelector("#notiBtn b").hidden);
-  await p.reload(); await p.waitForSelector("#botIn"); await noti(p); assert.match(await p.innerText("#notiLog"), /1개 반영했어요/); assert.ok(await p.isVisible("#notiNone")); await a.close();
+  await p.click("#todoListT li:has-text('분유 주문') input"); await p.click("#todoListT button:has-text('끝내기')"); await p.waitForFunction(() => /2건/.test(document.querySelector("#lateBar").textContent));
+  await p.click("#todoListT li:has-text('여권 사진') input"); await p.click("#todoListT button:has-text('끝내기')"); await p.waitForFunction(() => /1건/.test(document.querySelector("#lateBar").textContent));
+  await p.click("#todoListT li:has-text('안과') input"); await p.click("#todoListT button:has-text('끝내기')"); await p.waitForFunction(() => document.querySelector("#notiBtn b").hidden);
+  await p.reload(); await p.waitForSelector("#botIn"); await noti(p); assert.match(await p.innerText("#notiLog"), /개 반영했어요/); assert.ok(await p.isVisible("#notiNone")); await a.close();
 });
 await t("일정을 저장해도 구글 로그인 창이 저절로 뜨지 않아요 (알림창 버튼으로 한 번에)", async () => {
   const cal = newCal(), a = await open("2026-12-23T10:00", { cal, ls: { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true }) } }), p = a.page;

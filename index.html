@@ -7486,7 +7486,8 @@ function noteSaw() { noteSeen = Date.now(); lsSet("yw.noteSeen", String(noteSeen
 let topNoteLast = "";
 function topNote(t) { if (notiOpen()) { $("#notiMsg").textContent = t; $("#notiMsg").hidden = !t; } else { topNoteLast = t; showBanner(t); } }
 function topNoteClear() { $("#notiMsg").hidden = true; if (topNoteLast && bannerInfo === topNoteLast) showBanner(""); topNoteLast = ""; }
-const lateTodos = () => todoLists().today.filter(v => v.d < ymd(today0())).sort((a, b) => a.d.localeCompare(b.d));
+// 오늘 할 일에서 날짜가 지난 것 (다녀왔다고 안 한 병원·접종·검진도)
+const lateTodos = () => [...todoLists().today.filter(v => v.d < ymd(today0())), ...visitItems().late.map(({ e }) => ({ d: e.d, x: e.title }))].sort((a, b) => a.d.localeCompare(b.d));
 function notiDraw() {
   const late = lateTodos(), bar = $("#lateBar"), LATE_SHOW = 5;
   bar.hidden = !late.length;
