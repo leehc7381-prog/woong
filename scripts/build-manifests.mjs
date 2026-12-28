@@ -6,7 +6,7 @@ import fs from "fs"; import path from "path"; import { fileURLToPath } from "url
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), DIR = path.join(ROOT, "themes");
 const COLORS = ["EEF3F1", "121917", "E9EEE6", "ECEAF2", "F1ECE4", "E7EEF3", "ECEDEE", "FFE1E8", "FFF1A0", "C9E9FF", "E7D9FF",   // 기본·다크와 색 9가지
   "E3D7BC", "241E15", "FBFAF4", "151A26", "F6FAFB", "12191C", "D9C3A0", "2A2219",   // 갱지·줄노트·모눈종이·메모지 (밝게, 어둡게)
-  "F8F6FA", "1E293B", "FFFFFF", "EFECE2"];   // 소프트 클레이, 메모지 보드(바닥 띠), 화이트 포토, 종이 활판
+  "F8F6FA", "F8FAFC", "FFFFFF", "EFECE2"];   // 소프트 클레이, 메모지 보드, 화이트 포토, 종이 활판
 const up = x => x.replace(/^\.\//, "../"), icon = x => ({ ...x, src: `../${x.src}` });   // 한 칸 아래 폴더라 주소만 올려 줘요
 export function themed(base, color) {
   return { ...base, start_url: up(base.start_url), scope: up(base.scope), background_color: `#${color}`, theme_color: `#${color}`, icons: base.icons.map(icon),
