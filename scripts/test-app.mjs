@@ -302,7 +302,7 @@ await t("할 일에서 고른 검진·접종은 할 일을 끝내면 같이 완�
   // 병원: 가는 날이 없으면 '예약 전'으로 적고, 체크하면 가는 날을 물어서 같은 줄이 방문하기로
   await p.click("#todoAdd"); await p.fill("#todoNew", "튼튼소아과 황달 확인"); assert.equal(await p.innerText("#sheet .lnk [data-st][aria-pressed=true]"), "예약 전이에요"); await p.click("#sheet button[type=submit]");
   const row = p.locator('#todoList li:has-text("튼튼소아과 황달")'); assert.match(await row.innerText(), /예약하기/); s = await st(); assert.ok(Object.values(s.todo).some(v => v.st === 1) && !Object.keys(s.events).some(k => /^hv/.test(k)));
-  await row.locator("input").click(); assert.deepEqual(await p.locator(".todos li.asking button").allInnerTexts(), ["이어서 할 일", "끝내기"]); await p.click(".todos .okask .more"); assert.equal(await p.inputValue("#sheet input[type=text]"), "튼튼소아과"); await p.click("#sheet button[type=submit]"); assert.equal(await p.isVisible("#sheet .warn"), true);
+  await row.locator("input").click(); assert.deepEqual(await p.locator(".todos li.asking button").allInnerTexts(), ["이어서 할 일", "끝내기"]); await p.click(".todos .okask .more"); assert.equal(await p.inputValue("#todoNew"), "튼튼소아과 황달 확인"); assert.equal(await p.inputValue("#sheet .visit input"), "튼튼소아과"); assert.match(await p.innerText("#sheet"), /✓ 튼튼소아과[^]*끝내고 이어서 할 일을 적어요/);
   await p.fill("#sheet input[type=date]", "2027-01-20"); await p.click("#sheet button:has-text('+ 시각')"); await p.click("#sheet button[type=submit]"); assert.match(await row.innerText(), /모레/); s = await st(); assert.ok(!Object.values(s.todo).some(v => v.st)); const [id, e] = Object.entries(s.events).find(([k]) => /^hv/.test(k)); assert.deepEqual([e.title, e.m, e.d], ["튼튼소아과 진료", "튼튼소아과 황달 확인", "2027-01-20"]);
   // 날짜를 오늘로 바꾸고 병원 칸에서 완료 → 할 일도 끝
   await p.click('#todoList .tx:has-text("황달")'); assert.equal(await p.locator("#sheet button:has-text('옮기기')").isVisible(), false); await p.fill("#sheet input[type=date]", "2027-01-18"); await p.click("#sheet button[type=submit]"); assert.equal((await st()).events[id].d, "2027-01-18");
@@ -330,7 +330,7 @@ await t("할 일을 체크하면 '이어서 할 일 / 끝내기' 두 칸이 나�
 await t("전에 적은 'BCG 예약'도 예약 전으로 보이고, 날짜 없이 예약하거나 기록 탭에서 예약해도 이어져요", async () => {
   const a = await open("2026-12-28T10:00", { ls: { "yw.events": JSON.stringify({ events: {}, todo: { ta1: { x: "b형간염 예방접종 및 bcg예약", d: "2026-12-23", at: 1 }, tb1: { x: "백일상 예약하기", at: 2 } } }) } }), p = a.page, st = () => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")));
   const row = p.locator(".todos li", { hasText: "b형간염" }); assert.match(await row.innerText(), /예약/); assert.doesNotMatch(await p.locator(".todos li", { hasText: "백일상" }).innerText(), /방문/);
-  await row.locator("input").click(); await p.click(".todos .okask .more"); await p.click("#sheet button:has-text('나중에 적기')"); assert.match(await row.innerText(), /및 bcg[^]*날짜 미정/); let s = await st(); assert.ok(s.todo.ta1.st === 2 && s.vax.bk_bcg1 && s.vax.bk_hepb2 && !s.todo.ta1.d);
+  await row.locator("input").click(); await p.click(".todos .okask .more"); await p.click("#sheet button[type=submit]"); assert.match(await row.innerText(), /및 bcg[^]*날짜 미정/); let s = await st(); assert.ok(s.todo.ta1.st === 2 && s.vax.bk_bcg1 && s.vax.bk_hepb2 && !s.todo.ta1.d);
   assert.equal(await p.locator(".todos li", { hasText: /BCG 접종|1개월 접종/ }).count(), 0);
   // 날짜 없이도 다시 저장할 수 있고, 적으면 두 예약이 그날로
   await row.locator(".tx").click(); await p.click("#sheet button[type=submit]"); assert.equal((await st()).todo.ta1.st, 2);
@@ -350,7 +350,7 @@ await t("예약하기에서 '끝내기'를 누르면 예약만 끝나고, 되돌
   await chk.locator("input").click(); await p.click(".okask .yes"); s = await st(); assert.ok(s.todo.tb1.done && s.vax.bk_c1); assert.equal(await p.locator(".todos li:not(.done)", { hasText: "영유아검진" }).count(), 0);
   await p.locator(".todos li.done", { hasText: "1차 건강검진" }).locator("input").click(); s = await st(); assert.ok(!s.todo.tb1.done && s.todo.tb1.st === 1 && !s.vax.bk_c1);
   // 날짜 미정으로 둔 접종을 끝내면 맞은 것으로
-  await bcg.locator("input").click(); await p.click(".okask .more"); await p.fill("#sheet textarea", "아기수첩"); await p.click("#sheet button:has-text('나중에 적기')"); assert.match(await bcg.innerText(), /BCG 접종[^]*날짜 미정/); assert.equal((await st()).bkm.bk_bcg1.m, "아기수첩");
+  await bcg.locator("input").click(); await p.click(".okask .more"); await p.click("#sheet button:has-text('+ 메모')"); await p.fill("#sheet textarea", "아기수첩"); await p.click("#sheet button[type=submit]"); assert.match(await bcg.innerText(), /BCG 접종[^]*날짜 미정/); assert.equal((await st()).bkm.bk_bcg1.m, "아기수첩");
   await bcg.locator("input").click(); await p.click(".okask .yes"); await p.click("#sheet button[type=submit]"); assert.equal((await st()).vax.bcg1, "2026-12-28"); await a.close();
 });
 await t("예약이나 할 일을 끝낸 것만으로는 접종 완료로 적지 않고, 정말 맞았는지 물어봐요", async () => {
@@ -454,13 +454,26 @@ await t("나중에 할 일 날짜: 마감일은 '1/19까지', 일정은 '1/5(화
   const got = async x => a.page.locator("#todoList li", { hasText: x }).locator(".day").innerText();
   assert.deepEqual(await Promise.all(["가일정", "나일정", "다일정", "가마감", "나마감", "다마감"].map(got)), ["내일", "모레", "1/5(화)", "내일까지", "모레까지", "1/19까지"]); await a.close();
 });
+await t("예약하기에서 '이어서 할 일'도 같은 창: 채워서 열리고, 다른 일로 바꿔 적으면 새 할 일로", async () => {
+  const go = async (bk = "BCG 접종") => { const a = await open("2026-12-29T10:00"), p = a.page; await p.locator(".todos li", { hasText: bk }).locator("input").click(); await p.click(".okask .more"); return { a, p }; };
+  const on = p => p.$$eval("#sheet .lnkc button", l => l.filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.textContent)), bcg = p => p.locator(".todos li:not(.done):not(.donetog)", { hasText: /BCG/ });
+  let { a, p } = await go(); assert.equal(await p.inputValue("#todoNew"), "BCG 접종"); assert.deepEqual(await on(p), ["캘린더", "접종"]);
+  await p.fill("#sheet input[type=date]", "2027-01-06"); await p.fill("#sheet .visit input", "서구보건소"); await p.click("#sheet button[type=submit]");
+  let s = await evLs(p); assert.equal(s.events[s.bkm.bk_bcg1.e].d, "2027-01-06"); assert.ok(!s.vax.bcg1 && s.vax.bk_bcg1); assert.equal(await bcg(p).count(), 1); assert.match(await bcg(p).innerText(), /1\/6\(수\)/); await a.close();
+  // 이름만 바꾸면 그 이름으로 한 줄
+  ({ a, p } = await go()); await p.fill("#todoNew", "BCG 접종 맞히러 가기"); assert.deepEqual(await on(p), ["캘린더", "접종"]); await p.fill("#sheet input[type=date]", "2027-01-06"); await p.click("#sheet button[type=submit]");
+  s = await evLs(p); assert.equal(Object.values(s.todo).filter(v => /맞히러/.test(v.x)).length, 1); assert.equal(await bcg(p).count(), 1); assert.match(await bcg(p).innerText(), /맞히러 가기/); assert.ok(!s.vax.bcg1); await a.close();
+  // 다른 일이면 예약하기는 끝나고 새 할 일만
+  ({ a, p } = await go()); await p.fill("#todoNew", "아기수첩 챙기기"); assert.deepEqual(await on(p), ["캘린더"]); await p.click("#sheet button[type=submit]");
+  s = await evLs(p); assert.ok(Object.values(s.todo).some(v => v.x === "아기수첩 챙기기" && !v.b) && s.bkm.bk_bcg1.f === 1 && !s.vax.bcg1); assert.equal(await bcg(p).count(), 0); await a.close();
+});
 await t("예약하기: 메모와 병원 가는 날, 그날 캘린더·할 일", async () => {
   const a = await open("2026-12-23T05:30"), p = a.page, openRow = () => p.click(".todos button.tx:has-text('BCG 접종')");
   await openRow(); await p.fill("#sheet textarea", "보건소에 전화"); await p.click("#scrim", { position: { x: 10, y: 10 } });   // 저장을 안 눌러도 남아요
   assert.equal((await evLs(p)).bkm.bk_bcg1.m, "보건소에 전화"); assert.match(await bkRow(p).innerText(), /📝/);
   await bkRow(p).locator("input").click(); await p.click(".todos .okask .more");   // '이어서 할 일'이면 창이 열리고 아직 예약 표시는 안 돼요
   assert.equal((await evLs(p)).vax.bk_bcg1, undefined); assert.equal(await p.inputValue("#sheet textarea"), "보건소에 전화"); assert.equal(await bkRow(p).locator("input").isChecked(), false);
-  await p.fill("#sheet input[type=date]", "2027-01-06"); await p.click("#sheet button:has-text('+ 시각 넣기')"); await p.click("#sheet button[type=submit]");
+  await p.fill("#sheet input[type=date]", "2027-01-06"); await p.click("#sheet button:has-text('+ 시각')"); await p.click("#sheet button[type=submit]");
   let l = await evLs(p), id = l.bkm.bk_bcg1.e;
   assert.deepEqual([l.events[id].d, l.events[id].t, l.events[id].title, l.events[id].m, l.vax.bk_bcg1], ["2027-01-06", "10:00", "BCG 접종 (예약)", "보건소에 전화", "2026-12-23"]);
   // 고치기: 날짜를 옮겨도 일정은 하나
