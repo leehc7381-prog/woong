@@ -956,7 +956,7 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 :root[data-flat] .todo .tdo > :is(.lsort, .tadd) { height: 44px; border: 0; border-radius: var(--rb); background-color: var(--surface-2); }
 :root[data-skin="board"][data-flat] .todo .tdo > :is(.lsort, .tadd) { background-color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
 .todos .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; font-size: max(var(--fmin), .78rem); line-height: 1.5; color: var(--muted); }
-.todos .duty b { margin-left: 4px; } .todos .duty .shw { color: var(--accent); } .todos .duty .shr { color: var(--danger); }
+.todos .duty b { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--sh); color: var(--sh-ink); font-weight: 700; }   /* 색은 달력의 근무 칩과 같은 변수 */
 :root:not([data-skin="board"], [data-skin="press"]) .todo .todos { gap: 8px; }
 :root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty) { border: 0; border-radius: 12px; padding: 10px 8px 10px 12px; min-height: 60px; }
 :root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
@@ -965,9 +965,9 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 :root[data-flat] .todos .sub { font-size: 13px; }
 :root .todo .todos input[type=checkbox] { width: 18px !important; height: 18px !important; border-width: 1.5px !important; background-size: 13px !important; }
 :root[data-flat] .todo .todos input[type=checkbox] { border-radius: 5px; } .todos .gap { visibility: hidden; }
-/* 날짜는 줄 오른쪽에 (윗줄 날짜, 아랫줄 시각·까지·외 몇 번) */
-.todos .day { flex: none; display: grid; justify-items: end; margin-right: 4px; font-size: max(var(--fmin), .8rem); line-height: 1.35; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .todos .day small { font-size: max(var(--fmin), .72rem); }
-:root[data-flat] .todos .day { font-size: 13px; } :root[data-flat] .todos .day small { font-size: 12px; } :root[data-skin="board"][data-flat] .todos .day { justify-items: start; color: #334155; }
+/* 날짜는 줄 오른쪽에 한 줄로 */
+.todos .day { flex: none; margin-right: 4px; font-size: max(var(--fmin), .8rem); line-height: 1.35; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+:root[data-flat] .todos .day { font-size: 13px; } :root[data-skin="board"][data-flat] .todos .day { color: #334155; }
 /* 아빠 근무는 한 줄로 작게 */
 :root .todo .todos > li.duty { min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } :root[data-skin="board"] .todo .todos > li.duty { grid-column: 1 / -1; }
 :root .todo .todos > li.duty > a.tx { display: block; min-height: 0; padding: 9px 0; font-size: max(var(--fmin), .8rem); line-height: 1.5; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7677,9 +7677,10 @@ const plainTitle = (x, st) => st === 1 && !/예약/.test(x) ? str(x, 55) + " 예
 const noBook = x => x.replace(/\s*예약\s*(?:하기|하자|해야\s*(?:함|돼|해)|잡기)?\s*$/, "").trim() || x;
 // sub = 이름 아래 작은 줄 (누구 일정인지)
 const withSub = (body, sub) => sub ? [el("span", {}, ...body), el("span", { class: "sub", text: sub })] : body;
-// 줄 오른쪽 날짜: 윗줄 날짜, 아랫줄 작은 글씨. 내일이면 '내일'이 윗줄
-const dayEl = (d, small) => el("span", { class: "day" }, el("span", { text: isTmr(d) ? "내일" : mdDow(d) }), small || isTmr(d) ? el("small", { text: [isTmr(d) ? mdDow(d) : "", small].filter(Boolean).join(" ") }) : null);
-const isTmr = d => { const t = today0(); return d === ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)); };
+// 줄 오른쪽 날짜는 늘 한 줄. 시각은 안 적어요 (줄을 누르면 나오고, 그날이 되면 오늘 할 일에 나와요)
+// due = 마감일이면 "1/19까지", 가는 날·일정이면 "1/5(화)". 내일·모레는 날짜 대신 말로
+const dayTx = text => el("span", { class: "day", text });
+function dayEl(d, due) { const n = Math.round((parseYmd(d) - today0()) / 864e5), w = ["오늘", "내일", "모레"][n]; return dayTx((w || (due ? md(d) : mdDow(d))) + (due ? "까지" : "")); }
 // 예약하기를 체크하고 '이어서 할 일'을 누르면: 예약은 끝내고, 같은 줄을 방문하기로 이어요. 가는 날·시각·병원만 적어요.
 function todoStepSheet(id) {
   const v = todoViews().find(x => x.id === id); if (!v) return;
@@ -8188,7 +8189,7 @@ function bookItem(b) {
   return el("li", {}, ck(cb),
     el("button", { type: "button", class: "tx", "aria-label": `${name} 자세히`, onclick: () => bookSheet(b) }, el("span", { class: "ci", "aria-hidden": "true", text: ic }), ...txBody(title, m)),
     done ? el("span", { class: "duec", text: "날짜 미정" })
-      : late ? el("span", { class: "late", title: `${md(b.end)}까지였는데 아직 예약 전`, "aria-label": `${md(b.end)} 마감, 밀린 일`, text: md(b.end) }) : b.end === t ? el("span", { class: "day" }, el("span", { text: "오늘까지" })) : dayEl(b.end, "까지"), done ? null : noX());
+      : late ? el("span", { class: "late", title: `${md(b.end)}까지였는데 아직 예약 전`, "aria-label": `${md(b.end)} 마감, 밀린 일`, text: md(b.end) }) : dayEl(b.end, true), done ? null : noX());
 }
 async function calCheck(e, on) {
   if (e.vax || e.vk || e.hv) {
@@ -8219,10 +8220,10 @@ function calMemoSheet(e) {
 // Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
 // Vaccines and checkups are made from the birthday, so they can only be ticked.
 function calItem({ e, done, soon, late, more }) {
-  // 앞날 것은 날짜와 시각을 줄 오른쪽에 적어요. visit = 예약해 둔 병원·접종·검진
+  // 앞날 것은 날짜를 줄 오른쪽에 적어요. visit = 예약해 둔 병원·접종·검진
   const visit = !done && (e.vk || e.hv), key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t && !(!done && soon || visit && late) ? e.t + " " : ""}${e.title}`,
-    sub = !done && !e.vax && !e.vk && !e.hv && e.who !== "all" ? WHO_EV[e.who]?.[0] || "" : "",
-    when = done || late ? null : soon ? dayEl(e.d, [e.t, e.d2 ? `~${mdDow(e.d2)}` : "", more ? `외 ${more}번` : ""].filter(Boolean).join(" ")) : e.d2 && e.d2 > ymd(today0()) ? el("span", { class: "day" }, el("span", { text: `~${mdDow(e.d2)}` })) : null;
+    sub = done ? "" : [more ? `외 ${more}번` : "", !e.vax && !e.vk && !e.hv && e.who !== "all" ? WHO_EV[e.who]?.[0] : ""].filter(Boolean).join(" · "),
+    when = done || late ? null : soon ? e.d2 ? dayTx(`${md(e.d)}~${md(e.d2)}`) : dayEl(e.d) : e.d2 && e.d2 > ymd(today0()) ? dayTx(`~${md(e.d2)}`) : null;
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
   if (asking) return el("li", { class: "asking" }, ck(cb), todoOkRow(e.title, () => calCheck(e, true), { x: e.title, today: !soon, got: () => [gotEv(e), ...(e.vk || done ? [] : says(isHv(e.id) ? e.m || "" : e.title, e.d).map(gotBk))].filter(Boolean) }));
@@ -8272,7 +8273,7 @@ function calEditSheet(id) {
   openSheet("캘린더 일정", f);
 }
 function todoItem(v, hand) {
-  const asking = todoOkAsk === v.id, step = v.done ? 0 : v.st === 1 ? 1 : v.st === 2 || v.real?.length ? 2 : 0, evT = step === 2 && v.evs?.length ? events[v.evs[0]].t : "";
+  const asking = todoOkAsk === v.id, step = v.done ? 0 : v.st === 1 ? 1 : v.st === 2 || v.real?.length ? 2 : 0;
   const cb = el("input", { type: "checkbox", "aria-label": `${v.x} ${v.done ? "다시 하기" : "다 했어요"}` }); cb.checked = v.done || asking;
   cb.onchange = () => { if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
   const t0 = today0(), old = v.d && !v.done && v.d < ymd(t0);
@@ -8280,7 +8281,7 @@ function todoItem(v, hand) {
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
   if (asking) return el("li", { class: "asking", "data-id": v.id }, ck(cb), todoOkRow(v.x, () => todoSet(v.id, { done: true }), { x: v.x, pv: v.pv, at: v.at, o: v.o, next: step === 1 ? () => todoStepSheet(v.id) : null, got: () => gotTodo(todoViews().find(x => x.id === v.id)), today: !!v.d && v.d <= ymd(t0) }));
-  const when = v.d && !v.done && v.d > ymd(t0) ? dayEl(v.d, evT) : null, name = step === 1 && !/예약/.test(v.x) ? `${v.x} 예약하기` : v.x;
+  const when = v.d && !v.done && v.d > ymd(t0) ? dayEl(v.d, step === 1 || !(v.real?.length || says(v.x, v.d).length)) : null, name = step === 1 && !/예약/.test(v.x) ? `${v.x} 예약하기` : v.x;
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, ck(cb),
     v.done ? el("span", { class: "tx", text: v.x })
       : el("button", { type: "button", class: "tx", "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""}${step ? step === 1 ? ", 예약 전" : ", 예약 완료" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...txBody(name, v.m)),
@@ -8322,8 +8323,9 @@ function todoDragStart(e, id) {
 const todoSeen = {};
 // 아빠 근무: 체크할 일이 아니라서 칸 없이 오늘 할 일 맨 위에 보여 줘요. 누르면 캘린더로
 function dutyRow() {
+  const nm = s => el("b", { class: shiftCls(s.l), text: s.l });
   const t = today0(), a = shiftOn(ymd(t)), b = shiftOn(ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))); if (!a || !b) return null;
-  return el("li", { class: "duty" }, el("a", { class: "tx", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, "아빠 근무 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), el("span", { text: ` · 내일은 ${b.l}` })));
+  return el("li", { class: "duty" }, el("a", { class: "tx", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, "오늘은 ", nm(a), ", 내일은 ", nm(b)));
 }
 function renderTodos() {
   if (todoDragging) return;
