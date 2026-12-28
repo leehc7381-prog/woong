@@ -947,6 +947,23 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 .sp-q button[aria-pressed="true"] { background: var(--c-docs); border-color: var(--c-docs); color: #fff; font-weight: 700; }
 .sp-empty .tohome { margin: 6px 0; }
 .sp-src { font-size: max(var(--fmin), .74rem); color: var(--muted); margin-top: 14px; line-height: 1.5; }
+/* ---------- 할 일 박스: 한 줄이 박스 하나. 메모지 보드는 종이 한 장, 활판은 줄로 나눠요 ---------- */
+.tdo { display: flex; align-items: center; gap: 8px; } .tdo .tadd { white-space: nowrap; } .todo .duec, .todo .late { margin-right: 6px; } .todo .gcard-h { flex-wrap: nowrap; }
+/* 정렬과 + 추가는 높이·모서리·글씨를 똑같이 */
+.tdo > .lsort, .todo .tdo > .tadd { height: 40px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--surface); color: var(--ink); font: 400 16px/1.2 var(--f-body); }   /* 16px: 아이폰이 고를 때 화면을 키우지 않게 */
+.tdo > .lsort { -webkit-appearance: none; appearance: none; padding-right: 30px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
+:root .todo .tdo > :is(.lsort, .tadd) { font-size: 16px !important; font-weight: 400 !important; }
+:root[data-skin="clay"] .todo .tdo > :is(.lsort, .tadd) { height: 44px; border: 0; border-radius: 20px; padding-left: 14px; background-color: #F3F0FA; }
+:root[data-flat] .todo .tdo > :is(.lsort, .tadd) { height: 44px; border: 0; border-radius: var(--rb); background-color: var(--surface-2); }
+:root[data-skin="board"][data-flat] .todo .tdo > :is(.lsort, .tadd) { background-color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
+.todos .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; font-size: max(var(--fmin), .78rem); line-height: 1.5; color: var(--muted); } .todos .sub .stp { margin: 0; }
+.todos .duty b { margin-left: 4px; } .todos .duty .shw { color: var(--accent); } .todos .duty .shr { color: var(--danger); }
+:root:not([data-skin="board"], [data-skin="press"]) .todo .todos { gap: 8px; }
+:root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty) { border: 0; border-radius: 12px; padding: 10px 8px 10px 12px; min-height: 60px; }
+:root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
+:root[data-skin="clay"] .todo .todos > li:not(.donetog, .clrdone, .empty) { border-radius: 20px; padding: 12px 10px 12px 14px; }
+:root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty) { padding: 12px 4px 12px 16px; border-radius: var(--ri); } :root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: #F7F7F7; }
+:root[data-flat] .todos .sub { font-size: 13px; }
 </style>
 <script>
 /* 화면 테마: 이 휴대폰에만 저장. yw.skin = 종이 (갱지·줄노트·모눈종이·메모지), yw.color = 색 ("" 원래색, "dark" 다크, 그 밖은 색 이름).
@@ -1235,7 +1252,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 }
 
 /* ---------- 소프트 클레이 & 벤토 (data-skin="clay") ----------
-   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 홈의 다가오는 일정은 clayUp()이 그려요.
+   색이 정해진 테마라 '색' 고르기와 다크는 쓰지 않아요 (applySkin). 
    작은 글자는 12px 아래로 안 내려가고(--fmin), 글자색은 바탕과 4.5:1 이상. 흰 글자는 16px 이상일 때만 #FF7B89·#8B7CFF 위에 올려요. */
 :root[data-skin="clay"] {
   --m-live: #00B894; --m-baby: #F47230; --m-fix: #257DE0; --m-save: #F2A600;
@@ -1327,14 +1344,10 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .daynav button { width: 36px; height: 36px; border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--accent); } :root[data-skin="clay"] .daynav b { font-weight: 700; font-size: 15px; }
 :root[data-skin="clay"] .rec { padding: 10px 0; font-size: 14px; }
 
-/* 홈: 맨 위 요약 + 다가오는 일정 */
+/* 홈: 맨 위 요약 */
 :root[data-skin="clay"] section.today { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 :root[data-skin="clay"] .hero h2 { font-size: 24px; }
-:root[data-skin="clay"] .up h2 { font-family: var(--f-display); font-weight: 400; font-size: 20px; line-height: 1.3; margin: 0; } :root[data-skin="clay"] :is(.hann, .hev) { font-size: 14px; } :root[data-skin="clay"] .hrec { font-size: 13px; }
-:root[data-skin="clay"] .up { gap: 12px; } :root[data-skin="clay"] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-skin="clay"] .up-h a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 8px 0 8px 12px; }
-:root[data-skin="clay"] .shifts { display: flex; flex-wrap: wrap; gap: 8px; } :root[data-skin="clay"] .shifts span { border-radius: 12px; padding: 4px 12px; font-size: 13px; line-height: 1.4; background: #F3F0FA; color: var(--muted); } :root[data-skin="clay"] .shifts b { color: var(--accent); } :root[data-skin="clay"] .shifts b.shr { color: var(--danger); }
-:root[data-skin="clay"] .up-r { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; color: var(--ink); text-decoration: none; padding: 4px 0; }
-:root[data-skin="clay"] .up-r b { display: block; font-size: 16px; line-height: 1.4; } :root[data-skin="clay"] .up-r small { display: block; font-size: 12px; line-height: 1.5; color: var(--muted); }
+:root[data-skin="clay"] :is(.hann, .hev) { font-size: 14px; } :root[data-skin="clay"] .hrec { font-size: 13px; }
 
 /* 할 일·체크 */
 :root[data-skin="clay"] .todos li { gap: 12px; padding: 10px 0; } :root[data-skin="clay"] .todos .tx, :root[data-skin="clay"] .todos button.tx { font-size: 15px; } :root[data-skin="clay"] .todos li.done .tx { color: var(--muted); }
@@ -1392,7 +1405,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 움직임: 누르면 버튼은 0.96, 카드는 1.02 */
 :root[data-skin="clay"] :is(.btn, .icon-btn, .tab, .stage, .chip, .seg button, .mtabs button, .htabs a, .qadd button, .tadd, .pbtn, .x, .skin) { transition: transform var(--back) var(--ease), background-color var(--ms) ease-out, color var(--ms) ease-out; }
 :root[data-skin="clay"] :is(.btn, .icon-btn, .tab, .stage, .chip, .seg button, .mtabs button, .htabs a, .qadd button, .tadd, .pbtn, .x, .skin):not(:disabled):active { transform: scale(.96); transition-duration: 80ms; }
-:root[data-skin="clay"] :is(.up-r, .cat, .card, .tcard, .mnrow, .metric.diary) { transition: transform var(--ms) var(--ease); } :root[data-skin="clay"] :is(.up-r, .cat, .card, .tcard, .mnrow, .metric.diary):active { transform: scale(1.02); }
+:root[data-skin="clay"] :is(.cat, .card, .tcard, .mnrow, .metric.diary) { transition: transform var(--ms) var(--ease); } :root[data-skin="clay"] :is(.cat, .card, .tcard, .mnrow, .metric.diary):active { transform: scale(1.02); }
 @media (prefers-reduced-motion: no-preference) { :root[data-skin="clay"] .sheet:not([hidden]) { animation: clayUp var(--ms) ease-out; } :root[data-skin="clay"] .scrim:not([hidden]) { animation: clayIn var(--ms) ease-out; } }
 @media (prefers-reduced-motion: reduce) { :root[data-skin="clay"] { --ms: 120ms; --back: 120ms; --ease: ease-out; } :root[data-skin="clay"] :is(button, a, .cat, .card):active { transform: none !important; } }
 @media (max-width: 359px) { .hero-t { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; } .hphoto { width: 104px; height: 104px; } :root[data-skin="clay"] .wrap { padding-left: 16px; padding-right: 16px; } :root[data-skin="clay"] .logo { font-size: 24px; } :root[data-skin="clay"] .gcard, :root[data-skin="clay"] .tcell { padding: 16px; } :root[data-skin="clay"] .tab { font-size: 16px; letter-spacing: -.08em; } :root[data-skin="clay"] .tabs { grid-template-columns: 36px repeat(5, minmax(0, 1fr)); padding: 4px 3px; } }
@@ -1416,8 +1429,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-flat] body { font-size: 15px; line-height: 1.6; }
 :root[data-flat] .wrap { padding-left: max(var(--side), env(safe-area-inset-left, 0px)); padding-right: max(var(--side), env(safe-area-inset-right, 0px)); gap: 20px; grid-template-columns: minmax(0, 1fr); }
 :root[data-flat] .view, :root[data-flat] #homeView, :root[data-flat] .gpane, :root[data-flat] #moneyView, :root[data-flat] section.today { gap: var(--sec); grid-template-columns: minmax(0, 1fr); } :root[data-flat] .sec, :root[data-flat] #growView { grid-template-columns: minmax(0, 1fr); } :root[data-flat] #growView, :root[data-flat] .sec { gap: 20px; }
-:root[data-flat] .logo, :root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .flatup h2, :root[data-flat] .group-h h3, :root[data-flat] .hero h2 { font-family: var(--f-display); font-weight: var(--w2); color: var(--ink); line-height: 1.3; letter-spacing: var(--ls, 0); }
-:root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .flatup h2, :root[data-flat] .group-h h3 { font-size: var(--h2) !important; margin: 0; }
+:root[data-flat] .logo, :root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .group-h h3, :root[data-flat] .hero h2 { font-family: var(--f-display); font-weight: var(--w2); color: var(--ink); line-height: 1.3; letter-spacing: var(--ls, 0); }
+:root[data-flat] .gcard h3, :root[data-flat] .grow-h h2, :root[data-flat] .sec-h h2, :root[data-flat] .sheet-h h2, :root[data-flat] .all-h h2, :root[data-flat] .detail h3, :root[data-flat] .group-h h3 { font-size: var(--h2) !important; margin: 0; }
 :root[data-flat] :is(.gcard-h, .grow-h, .sec-h, .group-h) small, :root[data-flat] .gcard h3 small { font: 400 13px/1.4 var(--f-body); color: var(--muted); }
 :root[data-flat] :where(small) { font-size: max(12px, .8em); }
 :root[data-flat] :is(.cc, .shpill, .twit.on, .twsep, .pbg, .vx.done .ic) { font-weight: 700; } :root[data-flat] :is(.vx .nm .gv, .medp .sub b, .hdate, .evprev) { font-weight: 400; }
@@ -1508,15 +1521,12 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-flat] .ask-out { border-left: 0; border-radius: var(--ri); padding: var(--pad); background: var(--surface-2); } :root[data-flat] .ask-out .added button { border: 0; background: var(--surface); min-height: 48px; }
 /* 달력 아래: 색 안내 한 줄 */
 :root[data-flat] .calfoot { padding: 0 8px; } :root[data-flat] .calfoot .legend#calLegend { padding: 0; margin: 0; gap: 0 14px; } :root[data-flat] .calfoot .legend > span { min-height: 32px; }
-:root[data-flat] .flatup { display: grid; gap: 16px; } :root[data-flat] .up-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } :root[data-flat] .up-h a { min-height: 44px; display: grid; align-items: center; color: var(--accent); font-size: 14px; }
-:root[data-flat] .shifts { display: flex; gap: 16px; margin-top: -12px; font-size: 14px; color: var(--muted); } :root[data-flat] .shifts b { color: var(--ink); } :root[data-flat] .shifts b.shr { color: var(--danger); }
-:root[data-flat] .up-l { display: grid; gap: 12px; } :root[data-flat] .up-r { display: block; color: var(--ink); text-decoration: none; min-width: 0; } :root[data-flat] .up-r b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.4; } :root[data-flat] .up-r small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
 :root[data-flat] .hero { box-shadow: none; } :root[data-flat] .hann { min-height: 44px; font-size: 14.5px; } :root[data-flat] .hev { font-size: 14.5px; } :root[data-flat] .hrec { font-size: 13px; }
 
 /* 비었을 때 */
 :root[data-flat] .empty { border: 0; background: none; } :root[data-flat] .empty::before { content: ""; width: 48px; height: 48px; background: var(--muted); -webkit-mask: var(--i-smile) center / contain no-repeat; mask: var(--i-smile) center / contain no-repeat; } :root[data-flat] .todos .empty::before { display: none; } :root[data-flat] .todos .empty { font-size: 15px; color: var(--muted); }
 
-:root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat, .up-r):not(:disabled):active { transform: scale(.97); } :root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat, .up-r) { transition: transform var(--ms) var(--ease); }
+:root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat):not(:disabled):active { transform: scale(.97); } :root[data-flat] :is(.btn, .tab, .stage, .chip, .seg button, .htabs a, .tadd, .pbtn, .x, .cat) { transition: transform var(--ms) var(--ease); }
 @media (prefers-reduced-motion: no-preference) { :root[data-flat] .sheet:not([hidden]) { animation: clayUp var(--ms) ease-out; } }
 @media (prefers-reduced-motion: reduce) { :root[data-flat] *, :root[data-flat] *::before { transition: none !important; animation: none !important; } }
 @media (min-width: 768px) { :root[data-flat] .wrap, :root[data-flat] .sheet-in { max-width: calc(560px + 2 * var(--side)); } :root[data-flat] #botBox.dock { max-width: 560px; } }
@@ -1533,7 +1543,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 @media (max-width: 359px) { :root[data-flat] .bot form.pill ::placeholder { font-size: 14px; letter-spacing: -.05em; } :root[data-flat] .htabs .bd { top: 2px; right: 2px; } }
 
 /* 화이트 포토와 종이 활판: 묶음을 상자에 담지 않고 선으로 나눠요 */
-:root[data-flat]:is([data-skin="photo"], [data-skin="press"]) :is(.gcard:not(.dock), .group, .vxtbl, .vxmon, .flatup, .sp-entry, .pin) { background: none; box-shadow: none; border-radius: 0 !important; border: 0; border-top: 1px solid var(--line2); padding: var(--sec) 0 0; }
+:root[data-flat]:is([data-skin="photo"], [data-skin="press"]) :is(.gcard:not(.dock), .group, .vxtbl, .vxmon, .sp-entry, .pin) { background: none; box-shadow: none; border-radius: 0 !important; border: 0; border-top: 1px solid var(--line2); padding: var(--sec) 0 0; }
 :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) :is(#calView, #moneyView, .gpane) > .gcard:first-child, :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) #growView > .gpane > .gcard:first-child, :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .pin:first-child { border-top: 0; padding-top: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) #calView .gcard.calbig { padding: 0; }
 :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .group { overflow: visible; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .tcard { padding: 16px 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .tcard:first-of-type { border-top: 0; }
 :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) :is(.metric, .mst) { background: none; padding: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .metrics, :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .mstats { gap: 20px 16px; padding: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .mstats { padding: 16px 0 12px; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .hmon, :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .vxmon > h4 { background: none; border: 0; padding-left: 0; padding-right: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .vx, :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .vxrow { padding-left: 0; padding-right: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .hmon > summary { background: none; padding: 12px 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .hmon > .recs { padding: 0; } :root[data-flat]:is([data-skin="photo"], [data-skin="press"]) .mdays { padding: 0; }
@@ -1560,18 +1570,17 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="board"][data-flat] #findBtn { display: none; }
 
 /* 종이 */
-:root[data-skin="board"][data-flat] :is(.hero, .up-r, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard, .htabs a) { position: relative; border: 0; border-radius: 4px; box-shadow: var(--shadow); color: var(--ink); }
-:root[data-skin="board"][data-flat] :is(.hero, .up-r, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard)::after { content: ""; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; background: linear-gradient(135deg, #0F172A24 0 50%, #F8FAFC 50.5%); border-radius: 3px 0 0 0; pointer-events: none; }
-:root[data-skin="board"][data-flat] :is(.up-l, .todo .todos, .cats, .htabs) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+:root[data-skin="board"][data-flat] :is(.hero, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard, .htabs a) { position: relative; border: 0; border-radius: 4px; box-shadow: var(--shadow); color: var(--ink); }
+:root[data-skin="board"][data-flat] :is(.hero, .todo .todos > li:not(.empty, .donetog, .clrdone), .cat, .tcard)::after { content: ""; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; background: linear-gradient(135deg, #0F172A24 0 50%, #F8FAFC 50.5%); border-radius: 3px 0 0 0; pointer-events: none; }
+:root[data-skin="board"][data-flat] :is(.todo .todos, .cats, .htabs) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 :root[data-skin="board"][data-flat] .hero { background: #FEF08A; transform: rotate(-1deg); padding: 26px 16px 18px; gap: 14px; margin-top: 8px; }
 :root[data-skin="board"][data-flat] .hero::before { content: ""; position: absolute; left: 50%; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FCA5A5 0 3px, #EF4444 4px); box-shadow: 0 3px 3px #0F172A40; }
 :root[data-skin="board"][data-flat] .hphoto { border-radius: 4px; background: #FFFFFF; } :root[data-skin="board"][data-flat] .hphoto.nopic { border: 1.5px dashed #475569; color: #1E293B; } :root[data-skin="board"][data-flat] .hphoto.nopic svg { color: #1E293B; }
 :root[data-skin="board"][data-flat] .hero h2 { font-size: 32px; } :root[data-skin="board"][data-flat] .hann, :root[data-skin="board"][data-flat] .hrec { color: #475569; } :root[data-skin="board"][data-flat] .hev { color: #1E293B; } :root[data-skin="board"][data-flat] .hrec { text-align: left; }
-:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+1), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+1) { background: #FBCFE8; transform: rotate(-1.2deg); }
-:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+2), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+2) { background: #A7F3D0; transform: rotate(1deg); }
-:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n+3), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+3) { background: #BAE6FD; transform: rotate(1.4deg); }
-:root[data-skin="board"][data-flat] :is(.up-r, .cat, .tcard):nth-child(4n), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n) { background: #FBCFE8; transform: rotate(-1deg); }
-:root[data-skin="board"][data-flat] .up-r { padding: 14px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; } :root[data-skin="board"][data-flat] .up-r b { font: 700 18px/1.35 var(--f-body); } :root[data-skin="board"][data-flat] .up-r small { margin-top: auto; color: #334155; }
+:root[data-skin="board"][data-flat] :is(.cat, .tcard):nth-child(4n+1), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+1) { background: #FBCFE8; transform: rotate(-1.2deg); }
+:root[data-skin="board"][data-flat] :is(.cat, .tcard):nth-child(4n+2), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+2) { background: #A7F3D0; transform: rotate(1deg); }
+:root[data-skin="board"][data-flat] :is(.cat, .tcard):nth-child(4n+3), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n+3) { background: #BAE6FD; transform: rotate(1.4deg); }
+:root[data-skin="board"][data-flat] :is(.cat, .tcard):nth-child(4n), :root[data-skin="board"][data-flat] .todos > li:nth-child(4n) { background: #FBCFE8; transform: rotate(-1deg); }
 
 /* 할 일: 한 장에 하나. 직접 순서를 바꿀 때와 확인을 물을 때만 두 칸 */
 :root[data-skin="board"][data-flat] .todo { background: none; box-shadow: none; padding: 0; }
@@ -1634,7 +1643,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="photo"][data-flat] .hero h2 { font-size: 26px; letter-spacing: -.04em; } :root[data-skin="photo"][data-flat] .hann { padding: 0; min-height: 0; line-height: 1.5; display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 32px; } :root[data-skin="photo"][data-flat] .hev { color: #222222; margin: 0; } :root[data-skin="photo"][data-flat] .hrec { border: 0; padding: 0; text-align: left; }
 :root[data-skin="photo"][data-flat] .grow-h h2 { font-size: 26px !important; letter-spacing: -.04em; }
 /* 사진 없는 항목: 옅은 면에 이름과 값을 크게 */
-:root[data-skin="photo"][data-flat] .up-r, :root[data-skin="photo"][data-flat] .cat { background: #F7F7F7; border: 0; border-radius: 12px; padding: 16px; box-shadow: none; } :root[data-skin="photo"][data-flat] .up-r b { font-size: 18px; letter-spacing: -.02em; } :root[data-skin="photo"][data-flat] .up-r small { font-size: 14.5px; } :root[data-skin="photo"][data-flat] .up-l { gap: 12px; }
+:root[data-skin="photo"][data-flat] .cat { background: #F7F7F7; border: 0; border-radius: 12px; padding: 16px; box-shadow: none; }
 :root[data-skin="photo"][data-flat] .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } :root[data-skin="photo"][data-flat] .cat { height: auto; min-height: 76px; } :root[data-skin="photo"][data-flat] .cat .nm { font-size: 16px; } :root[data-skin="photo"][data-flat] .cat .dot, :root[data-skin="photo"][data-flat] .cat .ic { display: none; } :root[data-skin="photo"][data-flat] .cat[aria-pressed="true"] { background: #FFF0F3; color: #C70F42; box-shadow: none; }
 :root[data-skin="photo"][data-flat] .group-h h3 { color: #222222; }
 :root[data-skin="photo"][data-flat] .htabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } :root[data-skin="photo"][data-flat] .htabs a { min-height: 68px; font-size: 13px; }
@@ -1667,9 +1676,8 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="press"][data-flat] .hphoto { grid-area: 2 / 1 / 4 / 2; margin: 14px 0 14px 14px; width: 104px; height: 104px; border-radius: 12px; } :root[data-skin="press"][data-flat] .hann { grid-area: 2 / 2; padding: 14px 18px 0 8px; align-self: end; font-size: 15.5px; line-height: 27px; } :root[data-skin="press"][data-flat] .hev { grid-area: 3 / 2; padding: 0 18px 14px 8px; margin: 0; align-self: start; font-size: 15.5px; line-height: 27px; color: #141413; font-weight: 400; }
 :root[data-skin="press"][data-flat] .hrec { order: 2; border: 0; padding: 0; text-align: left; font-size: 14px; } :root[data-skin="press"][data-flat] .herobtn { justify-self: start; }
 :root[data-skin="press"][data-flat] .grow-h h2 { font-size: 34px !important; } :root[data-skin="press"][data-flat] .grow-h { padding-top: 16px; }
-:root[data-skin="press"][data-flat] :is(.gcard, .flatup) h4 { font-weight: 400; }
+:root[data-skin="press"][data-flat] :is(.gcard) h4 { font-weight: 400; }
 /* 선으로만 나눈 목록 */
-:root[data-skin="press"][data-flat] .up-l { gap: 0; } :root[data-skin="press"][data-flat] .up-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 50px; padding: 8px 0; border-top: 1px solid #1414131F; } :root[data-skin="press"][data-flat] .up-r:first-child { border-top: 0; } :root[data-skin="press"][data-flat] .up-r b { font-weight: 400; } :root[data-skin="press"][data-flat] .up-r small { font: 400 15px/1.5 var(--f-num); color: #5E5D59; white-space: nowrap; }
 :root[data-skin="press"][data-flat] :is(.mnrow b, .mmon b, .msum b, .mbar .mba, .lfold summary b, .lgo b, .lrow b, .txr b, .hlegend b, .mhead .mtot > b, .metric .v, .mst b, .duec, .late, .when, .rec .d, #ledTot, #ledLeft) { font-family: var(--f-num); font-weight: 400; font-variant-numeric: tabular-nums; } :root[data-skin="press"][data-flat] :is(.lgo b, .mnrow b, .lrow b) { font-size: 17px; }
 :root[data-skin="press"][data-flat] .cats { grid-template-columns: minmax(0, 1fr); gap: 0; } :root[data-skin="press"][data-flat] .cat { display: flex; justify-content: space-between; align-items: center; height: auto; min-height: 48px; padding: 0; border: 0; border-top: 1px solid #1414131F; border-radius: 0; background: none; box-shadow: none; } :root[data-skin="press"][data-flat] .cat:first-child { border-top: 0; } :root[data-skin="press"][data-flat] .cat .nm { font-size: 16px; font-weight: 400; } :root[data-skin="press"][data-flat] .cat .dot, :root[data-skin="press"][data-flat] .cat .ic { display: none; } :root[data-skin="press"][data-flat] .cat .ct { font: 400 15px/1 var(--f-num); } :root[data-skin="press"][data-flat] .cat[aria-pressed="true"] { background: none; box-shadow: none; color: #944A33; } :root[data-skin="press"][data-flat] .cat[aria-pressed="true"] .nm { font-weight: 700; }
 :root[data-skin="press"][data-flat] .group-h h3 { color: #141413; }
@@ -1719,13 +1727,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="homeView" class="view">
     <section class="today" id="today" aria-label="오늘"></section>
     <section class="gcard todo" aria-label="오늘 할 일">
-      <div class="gcard-h"><h3>오늘 할 일 <small id="todoCountT"></small></h3><button type="button" class="tadd" id="todoAddT">+ 추가</button></div>
-      <div class="tsort" id="todoSortT" role="group" aria-label="오늘 할 일 정렬"></div>
+      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select><button type="button" class="tadd" id="todoAddT">+ 추가</button></span></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
     <section class="gcard todo" aria-label="나중에 할 일">
-      <div class="gcard-h"><h3>나중에 할 일 <small id="todoCount"></small></h3><button type="button" class="tadd" id="todoAdd">+ 추가</button></div>
-      <div class="tsort" id="todoSort" role="group" aria-label="나중에 할 일 정렬"></div>
+      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select><button type="button" class="tadd" id="todoAdd">+ 추가</button></span></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -7436,9 +7442,9 @@ let todos = {}, todoDelAsk = null, todoOkAsk = null;
 // Finished items hide under a "끝낸 일 N개 보기" row; whether it is open is remembered on this phone only.
 const todoOpen = { T: false, L: false };
 // How each list is sorted on this phone: time (added order), due (마감일 first, none last), name (가나다), hand (dragged order, shared via o).
-const TODO_SORT = [["time", "시간순"], ["due", "마감순"], ["name", "이름순"], ["hand", "직접"]];
-const todoSort = { T: "time", L: "time" };
-try { const x = JSON.parse(lsGet("yw.todoSort") || "{}"); for (const k of ["T", "L"]) if (TODO_SORT.some(([m]) => m === x[k])) todoSort[k] = x[k]; } catch {}
+const TODO_SORT = [["time", "시간순"], ["due", "날짜순"], ["name", "이름순"], ["hand", "직접"]];
+const todoSort = { T: "time", L: "due" };   // 나중에 할 일은 일정과 섞여서 날짜순이 기본이에요. 고른 것은 휴대폰마다 yw.todoSort2
+try { const x = JSON.parse(lsGet("yw.todoSort2") || "{}"); for (const k of ["T", "L"]) if (TODO_SORT.some(([m]) => m === x[k])) todoSort[k] = x[k]; } catch {}
 function readTodos(x) {
   const out = {};
   for (const [id, t] of Object.entries(x && typeof x === "object" ? x : {})) {
@@ -7583,7 +7589,9 @@ const noBook = x => x.replace(/\s*예약\s*(?:하기|하자|해야\s*(?:함|돼|
 // 병원 갈 일의 단계 표시: 한 줄이 예약하기 → 방문하기로 바뀌어요
 const stepEl = booked => el("span", { class: "stp" }, ...(booked ? ["예약 완료", el("i", { text: "›" }), el("b", { text: "② 방문하기" })] : [el("b", { text: "① 예약하기" }), el("i", { text: "›" }), "② 방문하기"]));
 // pv = 이 일로 이어지기 전에 끝낸 일 ("소아과에 전화하기")
-const withStep = (body, st, pv) => st || pv ? [el("span", {}, ...body), pv ? el("span", { class: "stp pv" }, "✓ " + pv, el("i", { text: "›" }), "이어서") : null, st ? stepEl(st === 2) : null].filter(Boolean) : body;
+// sub = 날짜 줄 ("1/26(화) 10:00 · 같이")
+const withStep = (body, st, pv, sub) => st || pv || sub ? [el("span", {}, ...body), pv ? el("span", { class: "stp pv" }, "✓ " + pv, el("i", { text: "›" }), "이어서") : null, sub ? el("span", { class: "sub" }, el("span", { text: sub }), st ? stepEl(st === 2) : null) : st ? stepEl(st === 2) : null].filter(Boolean) : body;
+const isTmr = d => { const t = today0(); return d === ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)); };
 // 예약하기를 체크하고 '이어서 할 일'을 누르면: 예약은 끝내고, 같은 줄을 방문하기로 이어요. 가는 날·시각·병원만 적어요.
 function todoStepSheet(id) {
   const v = todoViews().find(x => x.id === id); if (!v) return;
@@ -7833,7 +7841,7 @@ function todoLists() {
   return {
     today: all.filter(v => v.d && v.d <= t && !v.done).sort(by(todoSort.T)),
     later: all.filter(v => (!v.d || v.d > t) && !v.done).sort(by(todoSort.L)),
-    // Finished ones, newest first: dated ones under 오늘 할 일, the rest under 할 일. They stay until the 60-day clean-up.
+    // Finished ones, newest first: dated ones under 오늘 할 일, the rest under 할 일. They stay until the clean-up (오늘 7일, 나중에 30일, todoPrune).
     todayDone: all.filter(v => v.d && v.d <= t && v.done).sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || (b.at - a.at)),
     laterDone: all.filter(v => (!v.d || v.d > t) && v.done).sort((a, b) => (b.dt || "").localeCompare(a.dt || "") || (b.at - a.at)),
   };
@@ -8039,17 +8047,17 @@ function calMemoSheet(e) {
 // Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
 // Vaccines and checkups are made from the birthday, so they can only be ticked.
 function calItem({ e, done, soon, late, more }) {
-  // 예약해 둔 병원·접종·검진(visit)은 '방문하기' 단계로 보이고, 앞날 것은 날짜와 시각을 오른쪽에 적어요
-  const visit = !done && (e.vk || e.hv), key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t && !(visit && (soon || late)) ? e.t + " " : ""}${e.title}`;
+  // 예약해 둔 병원·접종·검진(visit)은 '방문하기' 단계로 보이고, 앞날 것은 날짜와 시각을 이름 아래에 적어요
+  const visit = !done && (e.vk || e.hv), key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t && !(!done && soon || visit && late) ? e.t + " " : ""}${e.title}`,
+    sub = done ? "" : [soon ? [(isTmr(e.d) ? "내일 " : "") + evRangeDow(e), e.t].filter(Boolean).join(" ") : e.d2 ? evRangeDow(e) : "", more ? `외 ${more}번` : "", (soon || e.who !== "all") && !e.vax && !e.vk && !e.hv ? WHO_EV[e.who]?.[0] : ""].filter(Boolean).join(" · ");
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
   cb.onchange = () => { if (cb.checked && !done) { todoOkAsk = key; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else calCheck(e, cb.checked); };
   if (asking) return el("li", { class: "asking" }, cb, todoOkRow(e.title, () => calCheck(e, true), { x: e.title, today: !soon, got: () => [gotEv(e)].filter(Boolean) }));
-  const own = !e.vax && !!events[e.id], bk = !e.done && e.bk && bookOf(e.bk), label = withStep(txBody(name, !done && e.m, true), visit ? 2 : 0), tx = "tx" + (visit ? " two" : ""), tmr = ymd(new Date(today0().getFullYear(), today0().getMonth(), today0().getDate() + 1));
+  const own = !e.vax && !!events[e.id], bk = !e.done && e.bk && bookOf(e.bk), label = withStep(txBody(name, !done && e.m, true), visit ? 2 : 0, "", sub), tx = "tx" + (visit || sub ? " two" : "");
   return el("li", { class: done ? "done" : "" }, cb,
     own || e.m || bk ? el("button", { type: "button", class: tx, "aria-label": `캘린더 일정 ${e.title} ${own || bk ? "고치기" : "메모 보기"}`, onclick: () => bk ? bookSheet(bk) : e.hv && !done ? hospBook(e.id) : own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
-      : el("a", { class: "tx", href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
+      : el("a", { class: tx, href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
     late ? el("span", { class: "late", title: "예약한 날이 지났어요. 다녀왔으면 체크해 주세요", text: md(e.d) }) : null,
-    soon ? el("span", { class: "duec", title: "그날 오늘 할 일로 옮겨져요", text: (e.d === tmr ? "내일" : md(e.d)) + (visit && e.t ? " " + e.t : "") + (more ? ` 외 ${more}번` : "") }) : null,
     !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } if (bk) bookCancel(bk); else evDelete(e.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
@@ -8099,13 +8107,12 @@ function todoItem(v, hand) {
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
   if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, todoOkRow(v.x, () => todoSet(v.id, { done: true }), { x: v.x, pv: v.pv, at: v.at, o: v.o, next: step === 1 ? () => todoStepSheet(v.id) : null, got: () => gotTodo(todoViews().find(x => x.id === v.id)), today: !!v.d && v.d <= ymd(t0) }));
-  const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
+  const sub = v.d && !v.done && v.d > ymd(t0) ? (isTmr(v.d) ? "내일 " : "") + mdDow(v.d) + (evT ? " " + evT : "") : "";
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     v.done ? el("span", { class: "tx", text: v.x })
-      : el("button", { type: "button", class: "tx" + (step || v.pv ? " two" : ""), "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""}${step ? step === 1 ? ", 예약 전" : ", 예약 완료" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...withStep(txBody(v.x, v.m), step, v.pv)),
+      : el("button", { type: "button", class: "tx" + (step || v.pv || sub ? " two" : ""), "aria-label": `${v.x}${v.m ? " (메모 있음)" : ""}${step ? step === 1 ? ", 예약 전" : ", 예약 완료" : ""} 메모·마감일 보기`, onclick: () => todoEditForm(v.id) }, ...withStep(txBody(v.x, v.m), step, v.pv, sub)),
     v.st === 2 && !v.done ? el("span", { class: "duec", text: "날짜 미정" }) : null,
     old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
-    future ? el("span", { class: "duec", title: `${md(v.d)} 마감 · 그날 오늘 할 일로 옮겨져요`, "aria-label": `${md(v.d)} 마감`, text: (v.d === tmr ? "내일" : md(v.d)) + (evT ? " " + evT : "") }) : null,
     v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: v.evs?.length && !v.done ? "캘린더에서도 지울게요" : "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
@@ -8139,23 +8146,29 @@ function todoDragStart(e, id) {
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
 }
 const todoSeen = {};
+// 아빠 근무: 체크할 일이 아니라서 칸 없이 오늘 할 일 맨 위에 보여 줘요. 누르면 캘린더로
+function dutyRow() {
+  const t = today0(), a = shiftOn(ymd(t)), b = shiftOn(ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))); if (!a || !b) return null;
+  return el("li", { class: "duty" }, el("a", { class: "tx two", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, el("span", {}, "아빠 근무 ", el("b", { class: a.work ? "shw" : "shr", text: a.l })), el("span", { class: "sub", text: `내일은 ${b.l}` })));
+}
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
   notiDraw();
   const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), visits = visitItems(), own = new Set(todoViews().filter(v => v.st === 1 || (v.st === 2 && !v.done)).flatMap(v => String(v.lb || "").split(","))),
-    bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), ended = bk.filter(x => x.b.booked && bkm[x.b.id]?.f && !bkInfo(x.b.id).ev), noDay = bk.filter(x => x.b.booked && !bkm[x.b.id]?.f && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
+    bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), ended = bk.filter(x => x.b.booked >= daysAgo(7) && bkm[x.b.id]?.f && !bkInfo(x.b.id).ev), noDay = bk.filter(x => x.b.booked && !bkm[x.b.id]?.f && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
   // 나중에 할 일은 앞으로 한 달 안의 것과 날짜 없는 것만 보여 주고, 더 뒤의 것은 접어 둬요
   const lim = laterLim(), far = [...L.later.filter(v => v.d > lim), ...visits.ahead.filter(x => x.e.d > lim)].sort((a, b) => (a.d || a.e.d).localeCompare(b.d || b.e.d));
   visits.ahead = visits.ahead.filter(x => x.e.d <= lim);
   L.later = L.later.filter(v => !(v.d > lim));
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...ended, ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...visits.done, ...L.laterDone]]]) {
-    const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
-    $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
+  for (const [k, list, ul, empty, top, doneList] of [["T", L.today, "#todoListT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...ended, ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...visits.done, ...L.laterDone]]]) {
+    const n = list.length + top.length, duty = k === "T" ? dutyRow() : null, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
     const was = todoSeen[k], now = new Set([...top, ...list].map(x => x.b?.id || x.e?.id || x.id)); todoSeen[k] = now;   // 새로 생긴 할 일만 '톡' 붙어요 (메모지 보드)
     const dOf = x => x.d || x.e?.d || "9999", rows = k === "L" && todoSort.L === "due" ? [...top, ...list].sort((a, b) => dOf(a).localeCompare(dOf(b))).map(item) : [...top.map(item), ...list.map(v => todoItem(v, hand))];   // 마감순이면 캘린더 일정도 날짜대로 섞어요
-    $(ul).replaceChildren(...(n ? rows : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
+    // 나중에 할 일은 가까운 5개만 먼저. 직접 순서를 정할 때는 끌어 옮기게 다 보여 줘요
+    const cut = k === "L" && !hand && rows.length > 5 ? rows.length - 5 : 0, moreRow = cut ? el("li", { class: "donetog", id: "todoMore" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.M), text: todoOpen.M ? "가까운 5개만 보기 ▴" : `${cut}개 더 보기 ▾`, onclick: () => { todoOpen.M = !todoOpen.M; todoDelAsk = null; renderTodos(); } })) : null;
+    $(ul).replaceChildren(...(duty ? [duty] : []), ...(n ? (cut && !todoOpen.M ? rows.slice(0, 5) : rows) : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]), ...(moreRow ? [moreRow] : []),
       ...(k === "L" && far.length ? [el("li", { class: "donetog", id: "todoFar" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.F), text: todoOpen.F ? `한 달 뒤 할 일 ${far.length}개 접기 ▴` : `한 달 뒤 할 일 ${far.length}개 보기 ▾`, onclick: () => { todoOpen.F = !todoOpen.F; todoDelAsk = null; renderTodos(); } })), ...(todoOpen.F ? far.map(item) : [])] : []),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
@@ -8166,8 +8179,8 @@ function renderTodos() {
             el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     if (was && isFlat()) for (const li of $(ul).children) if (li.dataset.id && now.has(li.dataset.id) && !was.has(li.dataset.id)) li.classList.add("stuck");
-    $(k === "T" ? "#todoSortT" : "#todoSort").replaceChildren(...TODO_SORT.map(([m, nm]) => el("button", { type: "button", "aria-pressed": String(todoSort[k] === m), text: nm,
-      onclick: () => { todoSort[k] = m; lsSet("yw.todoSort", JSON.stringify(todoSort)); renderTodos(); } })));
+    const sel = $(k === "T" ? "#todoSortT" : "#todoSort"); if (!sel.options.length) { sel.append(...TODO_SORT.map(([m, nm]) => el("option", { value: m, text: nm }))); sel.onchange = () => { todoSort[k] = sel.value; lsSet("yw.todoSort2", JSON.stringify(todoSort)); renderTodos(); }; }
+    sel.value = todoSort[k];
   }
 }
 function todoListText() {
@@ -8355,15 +8368,19 @@ function pushBlock() {
   draw(); return box;
 }
 
-// Finished 오늘 할 일 stop showing the next day. Finished to-dos leave storage 60 days after they were done
+// 끝낸 할 일은 저절로 지워요: 오늘 할 일에서 끝낸 것은 7일, 나중에 할 일에서 끝낸 것은 30일 뒤. 이어진 캘린더 일정과 병원·접종·검진 기록은 그대로예요
 // (backups made before then still have them).
 // Calendar check marks from earlier days go too. Runs at most once a day per phone.
+const daysAgo = n => { const t = today0(); return ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n)); };
 let todoPrunedOn = "";
 function todoPrune() {
-  const t0 = today0(), t = ymd(t0); if (todoPrunedOn === t) return; todoPrunedOn = t;
-  const cut = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 60)), gone = [];
-  for (const [id, v] of Object.entries(todos))
-    if ((v.c && v.d < t) || (v.done && (v.dt || v.d || (v.at ? ymd(new Date(v.at)) : t)) < cut)) { delete todos[id]; gone.push(id); }
+  const t = ymd(today0()); if (todoPrunedOn === t) return; todoPrunedOn = t;
+  const gone = [], ev = { ...events, bkm };
+  for (const [id, v] of Object.entries(todos)) {
+    const dt = v.dt || v.d || (v.at ? ymd(new Date(v.at)) : t), days = v.d && v.d <= dt ? 7 : 30;   // 끝낸 날이 됐던 것 = 오늘 할 일에서, 그 전이나 날짜 없이 끝낸 것 = 나중에 할 일에서
+    const ahead = v.done && !v.c && WOONG.todoEvs(v, ev).some(x => evEnd(ev[x]) >= t);   // 이어진 일정이 아직 남았으면 두어요. 지우면 그 일정이 안 끝낸 일로 다시 떠요
+    if ((v.c && v.d < t) || (v.done && !v.c && !ahead && dt < daysAgo(days))) { delete todos[id]; gone.push(id); }
+  }
   todoWriteMany(gone);
 }
 // 마감일 picker shared by the add and edit forms. Empty = no 마감일.
@@ -8690,46 +8707,9 @@ function homeCard(t0) {
 function renderToday() {
   setRowsDraw(); const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
-  const t0 = today0(), tm = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1); syncMonths();
-  const inTodo = new Set(Object.values(todos).filter(v => v.e && !isHv(v.e)).map(v => v.e));   // 그냥 할 일은 바로 아래 할 일 목록에 있어요
-  const up = allEvents().filter(e => evEnd(e) >= ymd(t0) && !e.done && !inTodo.has(e.id)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
-  const a = shiftOn(ymd(t0)), b = shiftOn(ymd(tm));
-  if (isClay()) { box.replaceChildren(homeCard(t0), clayUp(t0, up, a, b)); return; }
-  if (isFlat()) {
-    const hero = homeCard(t0);
-    if (document.documentElement.dataset.skin === "press") hero.append(el("button", { type: "button", class: "btn herobtn", text: "할 일 추가", onclick: () => todoAddForm(true) }));   // 상자 바로 아래 왼쪽의 주버튼
-    box.replaceChildren(hero, flatUp(t0, up, a, b)); return;
-  }
-  // Date in its own column, so a long title wraps under the title, not under the date.
-  // A multi-day event takes the whole row (its long date would push every title right).
-  const upRow = e => { const ti = (e.t && !e.vax ? e.t + " " : "") + e.title.replace(/^\S+ /, e.vax ? "" : "$&");
-    return e.d2 ? [el("div", { class: "rg" }, el("span", { class: "dt", text: evRangeDow(e) }), " " + ti)] : [el("div", { class: "dt", text: evRangeDow(e) }), el("div", { text: ti })]; };
-  const N = 4;
-  box.replaceChildren(homeCard(t0),
-    el("a", { class: "tcell", href: "#cal" }, el("span", { class: "k" }, "다가오는 일정", up.length > N ? el("span", { class: "more", text: `+${up.length - N}개 ›` }) : null),
-      el("span", { class: "v evs" }, a ? el("div", { class: "sh" }, "오늘 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), " · 내일 ", el("b", { class: b.work ? "shw" : "shr", text: b.l })) : null,
-        ...(up.length ? up.slice(0, N).flatMap(upRow) : [el("div", { class: "sh", text: "일정이 없어요" })]))));
-}
-// 클레이 테마의 다가오는 일정 세 개.
-// 명세 테마의 다가오는 일정: 이름과 날짜만 있는 종이(항목) 네 개. 모양은 테마 CSS가 정해요.
-function flatUp(t0, up, a, b) {
-  const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; }, sh = (n, s) => el("span", {}, n + " ", el("b", { class: s.work ? "" : "shr", text: s.l }));
-  return el("section", { class: "flatup", "aria-label": "다가오는 일정" },
-    el("div", { class: "up-h" }, el("h2", { text: "다가오는 일정" }), up.length > 4 ? el("a", { href: "#cal", text: `모두 보기 (${up.length}개)` }) : null),
-    a && b ? el("div", { class: "shifts", "aria-label": "아빠 근무" }, sh("오늘", a), sh("내일", b)) : null,
-    up.length ? el("div", { class: "up-l" }, up.slice(0, 4).map(e => el("a", { class: "up-r", href: "#cal", onclick: go(e.d < ymd(t0) ? ymd(t0) : e.d) },
-      el("b", { text: e.title.replace(/^(💉|🩺) /, "") }), el("small", { text: [evRangeDow(e), e.vax ? "" : e.t, e.vax ? "" : WHO_EV[e.who]?.[0]].filter(Boolean).join(" ") })))) : el("p", { class: "note", text: "일정이 없어요" }));
-}
-function clayUp(t0, up, a, b) {
-  const go = d => () => { calSel = d; calCursor = parseYmd(d); calMode = "month"; };
-  const row = e => { const k = e.title.startsWith("🩺") ? "chk" : e.vax || e.vk ? "vax" : "cal";
-    return el("a", { class: "up-r", href: "#cal", onclick: go(e.d < ymd(t0) ? ymd(t0) : e.d) }, el("span", { class: "clay" + (k === "cal" ? "" : " p"), "data-k": k, "aria-hidden": "true" }),
-      el("span", {}, el("b", { text: e.title.replace(/^(💉|🩺) /, "") }), el("small", { text: [evRangeDow(e), e.vax ? "" : e.t, e.vax ? "" : WHO_EV[e.who]?.[0]].filter(Boolean).join(" · ") }))); };
-  const sh = (n, s) => el("span", {}, n + " ", el("b", { class: s.work ? "" : "shr", text: s.l }));
-  return el("div", { class: "tcell up" },
-    el("div", { class: "up-h" }, el("h2", { text: "다가오는 일정" }), el("a", { href: "#cal", text: up.length > 3 ? `+${up.length - 3}개 ›` : "일정 ›" })),
-    a && b ? el("div", { class: "shifts", "aria-label": "아빠 근무" }, sh("오늘", a), sh("내일", b)) : null,
-    up.length ? up.slice(0, 3).map(row) : el("p", { class: "note", text: "일정이 없어요" }));
+  const t0 = today0(); syncMonths(); const hero = homeCard(t0);
+  if (document.documentElement.dataset.skin === "press") hero.append(el("button", { type: "button", class: "btn herobtn", text: "할 일 추가", onclick: () => todoAddForm(true) }));   // 상자 바로 아래 왼쪽의 주버튼
+  box.replaceChildren(hero);
 }
 // 할 일을 끝내면 누른 자리에서 종이 가루가 잠깐 날려요 (클레이 테마만).
 function clayPop(btn) {
