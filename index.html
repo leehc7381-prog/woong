@@ -7441,9 +7441,9 @@ function todoAdd(x, today, tp, due) {
   renderTodos(); todoWrite(id); return id;
 }
 function todoSet(id, patch) {
-  if (!todos[id]) return; Object.assign(todos[id], patch);
+  if (!todos[id]) return; const was = "done" in patch && !!patch.done !== !!todos[id].done ? todoViews().find(v => v.id === id) : null; Object.assign(todos[id], patch);
   if (todos[id].done) todos[id].dt = ymd(today0()); else delete todos[id].dt;
-  if ("done" in patch) todoLinkCheck(id, !!patch.done);
+  if ("done" in patch) { todoLinkCheck(id, !!patch.done); todoStepEnd(was, !!patch.done); }
   renderTodos(); todoWrite(id);
   if ("done" in patch && !todos[id].c) tipCheckSync(todos[id], todos[id].done);
 }
@@ -7545,30 +7545,57 @@ const noBook = x => x.replace(/\s*예약\s*(?:하기|하자|해야\s*(?:함|돼|
 const stepEl = booked => el("span", { class: "stp" }, ...(booked ? ["예약 완료", el("i", { text: "›" }), el("b", { text: "② 방문하기" })] : [el("b", { text: "① 예약하기" }), el("i", { text: "›" }), "② 방문하기"]));
 // pv = 이 일로 이어지기 전에 끝낸 일 ("소아과에 전화하기")
 const withStep = (body, st, pv) => st || pv ? [el("span", {}, ...body), pv ? el("span", { class: "stp pv" }, "✓ " + pv, el("i", { text: "›" }), "이어서") : null, st ? stepEl(st === 2) : null].filter(Boolean) : body;
-// 예약 전인 할 일을 체크하면: 가는 날·시각·병원을 묻고, 같은 할 일을 방문하기로 바꿔요
+// 예약하기를 체크하고 '이어서 할 일'을 누르면: 예약은 끝내고, 같은 줄을 방문하기로 이어요. 가는 날·시각·병원만 적어요.
 function todoStepSheet(id) {
   const v = todoViews().find(x => x.id === id); if (!v) return;
-  const bks = String(v.lb || "").split(",").filter(b => bookOf(b)), had = bks.map(bkInfo).find(x => x.ev || x.p);
+  const bks = String(v.lb || "").split(",").filter(b => bookOf(b));
+  stepSheet({ x: noBook(v.x), m: v.m || "", bks, save: (d, t, p, m) => {
+    const cur = todos[id]; if (!cur) return;
+    cur.x = noBook(v.x); if (d) cur.d = d; else delete cur.d; if (m) cur.m = m; else delete cur.m;
+    todoLink(id, { cal: true, hosp: !bks.length, bks, p, t, st: d ? 0 : 2 }, v);
+    if (!d) doneNote("예약했다고 표시했어요. 가는 날을 알게 되면 할 일을 눌러 적어 주세요.");
+  } });
+}
+// 앱이 알려 주는 접종·검진 '예약하기' 줄도 같은 창
+const bookStepSheet = b => stepSheet({ x: b.title, m: bkInfo(b.id).m, bks: [b.id], save: (d, t, p, m) => bookSave(b, d, t, m, p) });
+// 예약하기에서 '끝내기': 예약은 했고 방문은 따로 안 챙겨요 (bkm.f). 되돌리면 예약 전으로
+function bookEnd(id, on) {
+  const b = bookOf(id); if (!b) return;
+  if (!on) { bookCancel(b); return; }
+  bkm[id] = { ...bkm[id], f: 1 };
+  (async () => { try { if (fam) await fam.update({ [`events.bkm.${id}`]: bkm[id] }); else saveLocalEvents(); } catch { showBanner("예약 표시를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); } })();
+  if (!b.booked) vaxSet([id], ymd(today0())); else renderToday();
+}
+// 가는 날을 안 적은 방문을 끝내면 (또는 되돌리면) 그 접종·검진을 오늘 받은 것으로
+function bookVisit(id, on) {
+  const chk = CHECK_EV.some(([c]) => "bk_" + c === id), ids = chk ? [id.slice(3)] : vaxCalGroups().find(g => g.bk === id)?.doses || [], t = ymd(today0());
+  const l = ids.filter(x => on ? !ymdOk(vaxDone[x]) : vaxDone[x] === t); if (l.length) vaxSet(l, on ? t : "");
+}
+// 일정이 없는 예약 단계의 할 일을 끝내거나 되돌릴 때. v = 끝내기 전 todoViews 의 것
+function todoStepEnd(v, on) {
+  if (!v || (v.st !== 1 && v.st !== 2)) return;
+  const bks = String(v.lb || "").split(",").filter(Boolean), cur = todos[v.id];
+  if (on) { cur.st = v.st; if (bks.length) cur.b = bks.join(","); }
+  for (const b of bks) if (v.st === 2) bookVisit(b, on); else if (on || bkm[b]?.f) bookEnd(b, on);
+}
+function stepSheet({ x, m, bks, save }) {
+  const had = bks.map(bkInfo).find(x => x.ev || x.p);
   let tOn = had?.ev?.t || "";
   const date = el("input", { type: "date", "aria-label": "가는 날", value: had?.ev?.d || "" }), warn = el("p", { class: "warn", role: "alert", hidden: true, text: "가는 날을 골라 주세요. 아직 모르면 아래 버튼을 눌러 주세요." });
-  const place = el("input", { type: "text", maxlength: "30", placeholder: "예: 서구보건소", "aria-label": "어디서", value: had?.p || placeIn(v.x) });
+  const place = el("input", { type: "text", maxlength: "30", placeholder: "예: 서구보건소", "aria-label": "어디서", value: had?.p || placeIn(x) }), memo = el("textarea", { maxlength: "500", placeholder: "예: 아기수첩 챙기기, 서류 준비", "aria-label": "메모" }); memo.value = m || "";
   const spots = [...new Set([...careEntries(["hosp"], historyCare()).map(e => e.nm), ...Object.entries(events).filter(([k]) => isHv(k)).map(([, e]) => hospNm(e.title)), ...Object.values(bkm).map(x => x.p)])].filter(x => x && x !== "병원").slice(0, 4);
   const tWheel = timeWheel({ compact: true, value: tOn || "10:00", "aria-label": "가는 시각" }), tBox = el("div", { class: "evtime" });
   const drawT = () => { tBox.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: "몇 시 (선택)" }), el("button", { type: "button", class: "linkbtn", text: tOn ? "시각 빼기" : "+ 시각 넣기", onclick: () => { tOn = tOn ? "" : tWheel.value; drawT(); } })), ...(tOn ? [tWheel] : [])); if (tOn) tWheel.value = tOn; };
   drawT(); date.addEventListener("input", () => { warn.hidden = true; });
-  const go = d => {
-    const cur = todos[id]; closeSheet(); if (!cur) return;
-    cur.x = noBook(v.x); if (d) cur.d = d; else delete cur.d;
-    todoLink(id, { cal: true, hosp: !bks.length, bks, p: str(place.value, 30), t: d && tOn ? tWheel.value : "", st: d ? 0 : 2 }, v);
-    if (!d) doneNote("예약했다고 표시했어요. 가는 날을 알게 되면 할 일을 눌러 적어 주세요.");
-  };
-  const f = el("form", { class: "todoform lnkstep" }, el("p", { class: "calmemo", text: noBook(v.x) + (v.m ? `\n${v.m}` : "") }),
+  const go = d => { closeSheet(); save(d, d && tOn ? tWheel.value : "", str(place.value, 30), str(memo.value, 500)); };
+  const f = el("form", { class: "todoform lnkstep" }, el("p", { class: "calmemo", text: `✓ ${x} 예약하기\n끝내고 이어서: 방문하기` }),
     el("div", { class: "due" }, el("span", { text: "언제 가요? (캘린더와 그날 할 일에 떠요)" }), el("div", { class: "row" }, date)), warn, tBox,
     el("span", { class: "lbl", text: "어디서" }), place,
     spots.length ? el("div", { class: "chips", role: "group", "aria-label": "전에 간 곳" }, spots.map(x => el("button", { type: "button", text: x, onclick: () => { place.value = x; } }))) : null,
-    el("button", { type: "submit", class: "btn", text: "저장하고 방문하기로 바꾸기" }), el("button", { type: "button", class: "btn ghost", text: "가는 날은 나중에 적기", onclick: () => go("") }));
+    el("span", { class: "lbl", text: "메모 (준비할 것)" }), memo,
+    el("button", { type: "submit", class: "btn", text: "끝내고 이어 가기" }), el("button", { type: "button", class: "btn ghost", text: "가는 날은 나중에 적기", onclick: () => go("") }));
   f.onsubmit = e => { e.preventDefault(); if (!ymdOk(date.value)) { warn.hidden = false; date.focus(); return; } go(date.value); };
-  openSheet("예약했어요!", f);
+  openSheet("이어서 할 일", f);
 }
 // 기록 탭이나 예약 창에서 바로 예약해도, 그 접종·검진을 예약하려던 할 일이 방문하기로 바뀌어요
 let todoSaving = false;
@@ -7773,7 +7800,7 @@ function readBkm(x) {
   for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) {
     if (!/^bk_[a-z0-9]{1,20}$/.test(k) || !v || typeof v !== "object") continue;
     const m = str(v.m, 500), e = typeof v.e === "string" && /^[a-z0-9]{1,40}$/i.test(v.e) ? v.e : "", p = str(v.p, 30);
-    if (m || e || p) out[k] = { ...(m ? { m } : {}), ...(p ? { p } : {}), ...(e ? { e } : {}) };
+    if (m || e || p || v.f === 1) out[k] = { ...(m ? { m } : {}), ...(p ? { p } : {}), ...(e ? { e } : {}), ...(v.f === 1 ? { f: 1 } : {}) };
   }
   return out;
 }
@@ -7884,10 +7911,13 @@ function bookSheet(b, fromCal) {
   sheetOnClose = () => { if (!kept) memoKeep(); };
 }
 function bookItem(b) {
-  const done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉", { m } = bkInfo(b.id);
-  // 체크하면 창을 열어 가는 날을 물어봐요. 날을 정하면 이 줄 대신 그 일정이 방문하기로 보여요 (calItem). 취소는 창에서 해요.
-  const cb = el("input", { type: "checkbox", "aria-label": done ? `${b.title} 가는 날 적기` : `${name} 예약했어요` });
-  cb.checked = false; cb.onchange = () => { cb.checked = false; bookSheet(b); };
+  const done = !!b.booked, name = `${b.title} 예약하기`, ic = b.kind === "chk" ? "🩺" : "💉", { m } = bkInfo(b.id), fin = !!bkm[b.id]?.f, asking = todoOkAsk === b.id;
+  // 다른 할 일처럼 체크하면 두 칸. 예약 전이면 '이어서 할 일'은 방문하기, 가는 날 미정이면 가는 날 적기예요.
+  const cb = el("input", { type: "checkbox", "aria-label": fin ? `${name} 다시 하기` : done ? `${b.title} 다녀왔어요` : `${name} 예약했어요` });
+  cb.checked = fin || asking;
+  cb.onchange = () => { if (fin) { bookEnd(b.id, false); return; } todoOkAsk = cb.checked ? b.id : null; todoDelAsk = null; renderTodos(); };
+  if (asking) return el("li", { class: "asking" }, cb, done ? todoOkRow(b.title, () => bookVisit(b.id, true), { x: b.title, today: true }) : todoOkRow(name, () => bookEnd(b.id, true), { next: () => bookStepSheet(b) }));
+  if (fin) return el("li", { class: "done" }, cb, el("button", { type: "button", class: "tx", "aria-label": `${name} 자세히`, onclick: () => bookSheet(b) }, el("span", { class: "ci", "aria-hidden": "true", text: ic }), ...txBody(name, m)), el("span", { class: "when", text: b.booked === ymd(today0()) ? "오늘" : md(b.booked) }));
   const t = ymd(today0()), started = b.d <= t;
   return el("li", {}, cb,
     el("button", { type: "button", class: "tx two", "aria-label": `${name} 자세히`, onclick: () => bookSheet(b) }, ...withStep([el("span", { class: "ci", "aria-hidden": "true", text: ic }), ...txBody(b.title, m)], done ? 2 : 1)),
@@ -7901,11 +7931,11 @@ async function calCheck(e, on) {
   if (on) todos[id] = { x: str(e.title, 80) || "일정", c: true, d: calMarkDay(e), done: true, dt: t, at: Date.now(), ...(e.m ? { m: e.m } : {}) }; else delete todos[id];
   renderTodos(); todoWrite(id);
 }
-// 체크하면 그 줄이 [더 할 일 있어요] [끝내기] 두 칸으로 바뀌어요. 체크를 다시 풀거나 다른 곳을 누르면 그대로 돌아와요.
-// '더 할 일 있어요'는 이 일을 끝내면서 이어서 할 일을 적는 창을 열어요 (저장해야 끝나요). prev = 이어 가는 할 일 { x, at, o, today }
+// 체크하면 그 줄이 [이어서 할 일] [끝내기] 두 칸으로 바뀌어요. 체크를 다시 풀거나 다른 곳을 누르면 그대로 돌아와요.
+// '이어서 할 일'는 이 일을 끝내면서 이어서 할 일을 적는 창을 열어요 (저장해야 끝나요). prev = 이어 가는 할 일 { x, at, o, today }, prev.next = 병원 예약처럼 다음 일이 정해진 것의 창
 function todoOkRow(name, onYes, prev) {
   return el("span", { class: "okask" },
-    el("button", { type: "button", class: "more", "aria-label": `${name} 끝내고 더 할 일 적기`, text: "더 할 일 있어요", onclick: () => { todoOkAsk = null; renderTodos(); todoAddForm(prev.today, { ...prev, done: onYes }); } }),
+    el("button", { type: "button", class: "more", "aria-label": `${name} 끝내고 이어서 할 일 적기`, text: "이어서 할 일", onclick: () => { todoOkAsk = null; renderTodos(); if (prev.next) prev.next(); else todoAddForm(prev.today, { ...prev, done: onYes }); } }),
     el("button", { type: "button", class: "yes", "aria-label": `${name} 끝내기`, text: "끝내기", onclick: e => { clayPop(e.currentTarget); todoOkAsk = null; onYes(); } }));
 }
 document.addEventListener("click", e => { if (todoOkAsk && e.target.isConnected && !e.target.closest(".todos li.asking")) { todoOkAsk = null; renderTodos(); } });
@@ -7971,12 +8001,12 @@ function calEditSheet(id) {
 function todoItem(v, hand) {
   const asking = todoOkAsk === v.id, step = v.done ? 0 : v.st === 1 ? 1 : v.st === 2 || v.real?.length ? 2 : 0, evT = step === 2 && v.evs?.length ? events[v.evs[0]].t : "";
   const cb = el("input", { type: "checkbox", "aria-label": `${v.x} ${v.done ? "다시 하기" : "다 했어요"}` }); cb.checked = v.done || asking;
-  cb.onchange = () => { if (cb.checked && step === 1) { cb.checked = false; todoStepSheet(v.id); } else if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
+  cb.onchange = () => { if (cb.checked && !v.done) { todoOkAsk = v.id; todoDelAsk = null; renderTodos(); } else if (!cb.checked && asking) { todoOkAsk = null; renderTodos(); } else todoSet(v.id, { done: cb.checked }); };
   const t0 = today0(), old = v.d && !v.done && v.d < ymd(t0);
   const yest = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() - 1));
   const grip = hand && !v.done && !asking ? el("span", { class: "grip", "aria-hidden": "true", text: "⠿" }) : null;
   if (grip) grip.addEventListener("pointerdown", e => todoDragStart(e, v.id));
-  if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, todoOkRow(v.x, () => todoSet(v.id, { done: true }), { x: v.x, pv: v.pv, at: v.at, o: v.o, today: !!v.d && v.d <= ymd(t0) }));
+  if (asking) return el("li", { class: "asking", "data-id": v.id }, cb, todoOkRow(v.x, () => todoSet(v.id, { done: true }), { x: v.x, pv: v.pv, at: v.at, o: v.o, next: step === 1 ? () => todoStepSheet(v.id) : null, today: !!v.d && v.d <= ymd(t0) }));
   const tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1)), future = v.d && !v.done && v.d > ymd(t0);
   return el("li", { class: v.done ? "done" : "", "data-id": v.id }, grip, cb,
     v.done ? el("span", { class: "tx", text: v.x })
@@ -8021,13 +8051,13 @@ function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
   notiDraw();
-  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), visits = visitItems(), own = new Set(todoViews().filter(v => !v.done && (v.st === 1 || v.st === 2)).flatMap(v => String(v.lb || "").split(","))),
-    bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), noDay = bk.filter(x => x.b.booked && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
+  const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), visits = visitItems(), own = new Set(todoViews().filter(v => v.st === 1 || v.st === 2).flatMap(v => String(v.lb || "").split(","))),
+    bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), ended = bk.filter(x => x.b.booked && bkm[x.b.id]?.f && !bkInfo(x.b.id).ev), noDay = bk.filter(x => x.b.booked && !bkm[x.b.id]?.f && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
   // 나중에 할 일은 앞으로 한 달 안의 것과 날짜 없는 것만 보여 주고, 더 뒤의 것은 접어 둬요
   const m1 = today0(), lim = ymd(new Date(m1.getFullYear(), m1.getMonth() + 1, Math.min(m1.getDate(), new Date(m1.getFullYear(), m1.getMonth() + 2, 0).getDate()))), far = [...L.later.filter(v => v.d > lim), ...visits.ahead.filter(x => x.e.d > lim)].sort((a, b) => (a.d || a.e.d).localeCompare(b.d || b.e.d));
   visits.ahead = visits.ahead.filter(x => x.e.d <= lim);
   L.later = L.later.filter(v => !(v.d > lim));
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...L.laterDone]]]) {
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...ended, ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...L.laterDone]]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
