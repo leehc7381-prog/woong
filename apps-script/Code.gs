@@ -543,7 +543,9 @@ globalThis.WOONG = (() => {
     for (const [id, m, d, title] of CHECK_EV) if (addMD(birth, m, d) === today && !ymdOk(vax[id]) && !bkIds.has(id)) cal.push({ s: `🩺 ${title}${est}` });
 
     // 검진·접종 예약하기 (4주 전부터, 예약 체크 전까지) 한 줄로
-    const bks = bookings(birth, vax, today).filter(b => !b.booked);
+    // 할 일에 적어 둔 예약(st 1, 오늘까지 온 것)은 그 할 일 줄로 나오니 빼요
+    const mine = new Set(Object.values(todo).filter(v => v && v.done !== true && v.st === 1 && ymdOk(v.d) && v.d <= today).flatMap(v => String(v.b || "").split(",")));
+    const bks = bookings(birth, vax, today).filter(b => !b.booked && !mine.has(b.id));
     if (bks.length) cal.push({ s: `📞 예약하기: ${bks.map(b => b.title).join(", ")}${est}` });
 
     // 지원사업 신청 마감 (해당 표시, 신청 완료 전, 마감 7일 안). 그날 날짜가 붙은 홈 할 일로 이미 나오는 건 빼요.

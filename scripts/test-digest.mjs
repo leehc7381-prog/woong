@@ -172,6 +172,9 @@ t("할 일이 캘린더와 이어져 있으면 알림에는 한 번만, 날짜�
   assert.equal(W.digest(doc, "2027-01-09").body.match(/여권 사진/g).length, 1);
   assert.match(W.digest(doc, "2027-01-10").body, /☐ 여권 사진 \(밀린 일\)/); assert.doesNotMatch(W.digest(doc, "2027-01-10").body, /검진 가기/);
   const b = W.digest(doc, "2027-01-18").body; assert.match(b, /10:00 1차 영유아검진/); assert.doesNotMatch(b, /검진 가기/);
+  // 할 일에 적어 둔 'BCG 예약하기'(예약 전)는 앱이 알려 주는 예약하기 줄과 겹치지 않아요
+  const pre = d => W.digest({ birthDate: "2026-12-15", events: { todo: { t1: { x: "bcg 예약하기", d, st: 1, b: "bk_bcg1", at: 1 } } } }, "2026-12-28").body;
+  assert.doesNotMatch(pre("2026-12-28"), /📞.*BCG/); assert.match(pre("2026-12-30"), /📞.*BCG/);
   // 일정이 지워졌으면 할 일에 적은 날로
   delete doc.events.bkx; assert.match(W.digest(doc, "2027-01-10").body, /☐ 검진 가기/);
 });
