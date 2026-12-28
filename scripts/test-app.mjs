@@ -387,6 +387,29 @@ await t("캘린더에 적은 일정도 한 달 안이면 나중에 할 일에 �
   await p.locator("#todoList li", { hasText: "정기 검진" }).locator("input").click(); await p.click(".okask .yes"); assert.equal(await n("정기 검진"), 0); await p.click("#todoList button:has-text('끝낸 일')");
   await p.locator("#todoList li.done", { hasText: "정기 검진" }).locator("input").click(); assert.equal(await n("정기 검진"), 1); await a.close();
 });
+await t("캘린더에 직접 적은 접종·검진은 자동 일정과 하나로 합쳐지고, 끄거나 풀 수 있어요", async () => {
+  const E = (d, title, who = "all") => ({ d, t: "", title, who });
+  const a = await open("2026-12-29T10:00", { ls: { "yw.events": JSON.stringify({ events: { old1: E("2027-01-12", "1차 영유아검진 소아과") }, vax: { hepb2: "skip" }, todo: {} }) } }), p = a.page, st = () => p.evaluate(() => JSON.parse(localStorage.getItem("yw.events")));
+  const on = () => p.$$eval(".evlnk .chips button", l => l.filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.textContent)), cell = d => p.locator("#calGrid").getByRole("button", { name: new RegExp(`1월 ${+d.slice(8)}일`) }).first();
+  const go = async d => { if (await p.isVisible("#calSheet")) await p.click("#calClose"); if (await p.locator("#calView").isHidden()) { await p.evaluate(() => { location.hash = "#cal"; }); await p.clock.runFor(300); } if (!/2027/.test(await p.innerText("#calLabel"))) await p.click("#calNext"); await cell(d).click(); await p.clock.runFor(300); };
+  const add = async (d, x) => { await go(d); await p.click("#calAddBtn"); await p.fill("#evTitle", x); };
+  // 새로 적으면 미리 골라져 있고, 저장하면 권장일 대신 하나만
+  await add("2027-01-06", "bcg 서구보건소"); assert.deepEqual(await on(), ["BCG 접종"]); assert.match(await p.innerText(".evlnk"), /하나만 보여요/); await p.click("#evForm button[type=submit]");
+  let s = await st(), id = s.bkm.bk_bcg1.e; assert.deepEqual([s.events[id].title, s.bkm.bk_bcg1.p], ["bcg 서구보건소", "서구보건소"]); assert.ok(s.vax.bk_bcg1 && !s.vax.bcg1); await go("2027-01-06"); assert.match(await p.innerText("#calDay"), /bcg 서구보건소[^]*국가예방접종/);
+  // 풀면 일정은 남고 권장일이 돌아와요. 이미 적어 둔 일정은 골라 두지 않고 물어봐요
+  await p.click("#calDay .ev:has-text('bcg 서구보건소')"); await p.click("#sheet button:has-text('합치기 풀기')"); s = await st(); assert.ok(s.events[id] && !s.bkm.bk_bcg1 && !s.vax.bk_bcg1); 
+  await go("2027-01-12"); await p.click("#calDay button:has-text('합치기')"); assert.deepEqual(await on(), []); assert.ok(!(await st()).vax.bk_c1); await p.click(".evlnk .chips button:has-text('1차 영유아검진')"); await p.click("#evForm button[type=submit]"); assert.equal((await st()).bkm.bk_c1.e, "old1");
+  // 끄고 저장하면 따로
+  await add("2027-01-07", "bcg 접종"); await p.click(".evlnk .chips button:has-text('BCG')"); await p.click("#evForm button[type=submit]"); assert.ok(!(await st()).bkm.bk_bcg1);
+  // 엄마 검진이나 해당 없음인 접종은 고르지 않아요 (B형간염 2차 해당 없음 → 6개월 접종으로 잘못 고르지 않게)
+  await add("2027-01-26", "미즈피아 검진"); assert.deepEqual(await on(), []); await p.fill("#evTitle", "b형간염 접종"); assert.deepEqual(await on(), []); assert.match(await p.innerText(".evlnk"), /해당 없음/); await p.fill("#evTitle", "가족 사진"); assert.equal(await p.isVisible(".evlnk"), false);
+  await p.click("#evForm button:has-text('취소')"); await p.click("#calClose"); await p.evaluate(() => { location.hash = ""; }); await p.click("#todoAdd"); await p.fill("#todoNew", "b형간염 접종"); assert.match(await p.innerText("#sheet .lnks"), /해당 없음/); assert.doesNotMatch(await p.innerText("#sheet .lnk"), /6개월/); await p.click("#sheet .x");
+  // 비서로 적어도 합쳐지고, 되돌리면 같이 풀려요
+  await a.say("1월 8일 10시 bcg 접종 캘박"); const yes = p.locator("#botBox button:has-text('넣기'), #botBox button:has-text('넣어')").first(); if (await yes.count()) await yes.click(); s = await st(); assert.equal(s.events[s.bkm.bk_bcg1.e].d, "2027-01-08"); assert.match(await p.innerText("#botBox"), /합쳤어요/);
+  // 이미 예약이 있으면 새 날로 바꾼다고 알려요. 되돌리면 합친 것도 풀려요
+  await p.click("#botBox button:has-text('되돌리기')"); s = await st(); assert.ok(!s.bkm.bk_bcg1 && !Object.values(s.events).some(e => e.d === "2027-01-08"));
+  await add("2027-01-08", "BCG"); await p.click("#evForm button[type=submit]"); await add("2027-01-09", "BCG"); assert.match(await p.innerText(".evlnk"), /1\/8[^]*바꿔요/); await p.click("#evForm button[type=submit]"); s = await st(); assert.equal(s.events[s.bkm.bk_bcg1.e].d, "2027-01-09"); assert.ok(!Object.values(s.events).some(e => e.d === "2027-01-08")); await a.close();
+});
 await t("예약하기: 메모와 병원 가는 날, 그날 캘린더·할 일", async () => {
   const a = await open("2026-12-23T05:30"), p = a.page, openRow = () => p.click(".todos button.tx:has-text('BCG 접종')");
   await openRow(); await p.fill("#sheet textarea", "보건소에 전화"); await p.click("#scrim", { position: { x: 10, y: 10 } });   // 저장을 안 눌러도 남아요
