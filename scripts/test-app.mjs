@@ -1463,9 +1463,9 @@ await t("화이트 포토·종이 활판: 맨 위에는 이름과 설정만 있�
   await p.evaluate(() => document.activeElement?.blur()); await p.mouse.click(5, 300);
   for (const v of ["Home", "Cal", "Money", "Grow", "Tips"]) {   // 끝까지 내려도 마지막 내용이 비서 줄과 탭에 안 가려요
     await p.click(`#tab${v}`); const [end, dock, tabs, inner] = await p.evaluate(() => { scrollTo(0, 1e6); const w = document.querySelector(".wrap"), r = q => document.querySelector(q).getBoundingClientRect(); return [w.getBoundingClientRect().bottom - parseFloat(getComputedStyle(w).paddingBottom), r("#botBox"), r(".tabs"), innerHeight]; });
-    assert.ok(end <= dock.top, `${skin} ${v} 가려짐`); assert.ok(Math.abs(dock.bottom - tabs.top) < 1 && Math.abs(tabs.bottom - inner) < 1, `${skin} ${v} 자리`);
+    assert.ok(end <= dock.top, `${skin} ${v} 가려짐`); assert.ok(Math.abs(tabs.top - dock.bottom - 10) < 1 && Math.abs(tabs.bottom - inner) < 1, `${skin} ${v} 자리`);
   }
-  await p.evaluate(() => document.documentElement.style.setProperty("--kb", "300px")); assert.ok(await p.evaluate(() => Math.abs(innerHeight - document.querySelector("#botBox").getBoundingClientRect().bottom - 300) < 1), "키보드 위로"); await p.evaluate(() => document.documentElement.style.removeProperty("--kb"));
+  await p.evaluate(() => document.documentElement.style.setProperty("--kb", "300px")); assert.ok(await p.evaluate(() => Math.abs(innerHeight - document.querySelector("#botBox").getBoundingClientRect().bottom - 310) < 1), "키보드 위로"); await p.evaluate(() => document.documentElement.style.removeProperty("--kb"));
   await goSet(p, "일정"); await p.click("#setRows .lgo:has-text('교대근무')"); await p.waitForSelector("#sheet:not([hidden])"); assert.match(await p.innerText("#sheetTitle"), /교대근무 설정/); await p.click("#sheet .x");
   assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
   await goSet(p, "공통"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
@@ -1478,12 +1478,14 @@ await t("모든 테마: 내리면 비서 입력창이 숨고 올리면 나와요
   const by = y => p.evaluate(y => scrollBy(0, y), y), colors = await p.evaluate(() => [...new Set([...document.documentElement.innerHTML.matchAll(/data-color="(\w+)"/g)].map(m => m[1]))]); assert.ok(colors.length >= 9);
   for (const skin of ["", "kraft", "note", "grid", "memo", "clay", "board", "photo", "press"]) {
     for (const color of ["dark", ...colors, ""]) {
-      const [href, bar] = await p.evaluate(([s, c]) => { localStorage.setItem("yw.skin", s); localStorage.setItem("yw.color", c); applySkin(); return new Promise(ok => requestAnimationFrame(() => { const cs = getComputedStyle(document.documentElement); ok([document.querySelector('link[rel="manifest"]').getAttribute("href"), (cs.getPropertyValue("--navbar") || cs.getPropertyValue("--bg")).trim().toUpperCase()]); })); }, [skin, color]);
+      const [href, bar] = await p.evaluate(([s, c]) => { localStorage.setItem("yw.skin", s); localStorage.setItem("yw.color", c); applySkin(); return new Promise(ok => requestAnimationFrame(() => { const cs = getComputedStyle(document.documentElement); ok([document.querySelector('link[rel="manifest"]').getAttribute("href"), cs.getPropertyValue("--bg").trim().toUpperCase()]); })); }, [skin, color]);
       const m = JSON.parse(readFileSync(join(ROOT, href), "utf8")); assert.deepEqual([m.theme_color, m.background_color], [bar, bar], `${skin} ${color}`);
       for (const [x, y] of [[m.start_url, "./"], [m.scope, "./"], [m.share_target.action, "./share-target"], [m.icons[0].src, "icon-192.png"], [m.shortcuts[0].url, "./#cal"]]) assert.equal(new URL(x, new URL(href, p.url())).pathname, new URL(y, p.url()).pathname);
     }
     await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(80); await seen();
-    await by(300); await gone(); await by(-5); await p.waitForTimeout(50); await gone(); await by(-60); await seen(); await by(200); await gone();
+    await by(300); await gone(); await by(-5); await p.waitForTimeout(50); await gone(); await by(-60); await seen();
+    assert.deepEqual(await p.evaluate(() => { const b = document.querySelector("#botBox"), c = getComputedStyle(b), f = document.querySelector("#botForm").getBoundingClientRect(), r = b.getBoundingClientRect(); return [c.backgroundColor, c.borderTopWidth, r.width - f.width, r.height - f.height, f.left > 8]; }), ["rgba(0, 0, 0, 0)", "0px", 0, 0, true], `${skin} 입력창만 떠요`);
+    await by(200); await gone();
     await p.evaluate(() => document.querySelector("#botIn").focus()); await seen(); await by(150); await p.waitForTimeout(300); await seen();   // 쓰는 중에는 안 숨어요
     await p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new PointerEvent("pointerdown")); });
     await by(200); await gone(); await p.evaluate(() => { location.hash = "#cal"; }); await seen(); await p.evaluate(() => { location.hash = ""; }); await seen();
