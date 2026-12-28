@@ -222,6 +222,16 @@ globalThis.WOONG = (() => {
     for (const [id, , , , note] of CHECK_EV) add({ id, bk: "bk_" + id, note: note + " · 무료", doses: [], done: ymdOk(vax[id]) ? vax[id] : undefined });
     return out;
   }
+  // 할 일 → 캘린더 일정: todo.e = 일정 id (그냥 일정이나 병원 예약), todo.b = 접종·검진 예약 id 들 ("bk_c1,bk_hepb2"). 지금 있는 일정의 id 만 돌려줘요.
+  function todoEvs(v, ev) {
+    ev = obj(ev); const bkm = obj(ev.bkm);
+    return [...new Set([v.e, ...String(v.b || "").split(",").map(b => obj(bkm[b]).e)])].filter(id => typeof id === "string" && id && ymdOk(obj(ev[id]).d) && str(ev[id].title, 60));
+  }
+  // 할 일의 날짜: 이어진 일정이 있으면 그 일정의 날 (일정을 옮기면 할 일도 같이 옮겨져요). 여러 개면 아직 안 끝난 것 중 가장 이른 날.
+  function todoDay(v, ev, isDone = () => false) {
+    const ids = todoEvs(v, ev), left = ids.filter(id => !isDone(id)), ds = (left.length ? left : ids).map(id => ev[id].d).sort();
+    return ds[0] || (ymdOk(v.d) ? v.d : "");
+  }
   const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|야간|초|지정|근무|출근|당직|교육|출장|일/.test(l);
   // 앱이 스스로 만드는 일정(아빠 근무, 접종 날, 영유아검진) → { 구글 id: 구글 일정 }. doc 은 가족 문서 모양.
   function gcalAuto(doc) {
@@ -322,13 +332,13 @@ globalThis.WOONG = (() => {
 
     // 캘린더 일정 (오늘 걸친 것). 홈에서 이미 체크한 건 빼요.
     const mark = id => ("k" + today.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
-    const cal = [], bkEv = bookedEvents(birth, vax, ev), bkIds = new Set(Object.values(bkEv).flatMap(x => [x.id, ...x.doses]));
+    const cal = [], shown0 = new Set(), bkEv = bookedEvents(birth, vax, ev), bkIds = new Set(Object.values(bkEv).flatMap(x => [x.id, ...x.doses]));
     for (const [id, e] of Object.entries(ev)) {
       if (!e || typeof e !== "object" || !ymdOk(e.d) || !str(e.title, 60)) continue;
       const end = ymdOk(e.d2) && e.d2 > e.d ? e.d2 : e.d;
       if (e.d > today || end < today || obj(todo[mark(id)]).done === true || (bkEv[id] && bkEv[id].done)) continue;
       const tm = /^\d{2}:\d{2}$/.test(e.t || "") ? e.t : "";
-      cal.push({ tm, s: `📅 ${tm ? tm + " " : ""}${str(e.title, 60)}${WHO[e.who] ? ` (${WHO[e.who]})` : ""}` });
+      shown0.add(id); cal.push({ tm, s: `📅 ${tm ? tm + " " : ""}${str(e.title, 60)}${WHO[e.who] ? ` (${WHO[e.who]})` : ""}` });
     }
     cal.sort((a, b) => (a.tm || "99").localeCompare(b.tm || "99"));
 
@@ -358,9 +368,11 @@ globalThis.WOONG = (() => {
 
     // 오늘 할 일: 날짜가 붙은 것 중 아직 안 한 것 (밀린 것도 남아 있어요)
     const open = Object.values(todo).filter(v => v && typeof v === "object" && v.c !== true && v.done !== true && str(v.x, 80));
-    const items = open.filter(v => ymdOk(v.d) && v.d <= today).sort((a, b) => (+a.at || 0) - (+b.at || 0))
-      .map(v => `☐ ${str(v.x, 80)}${v.d < today ? " (밀린 일)" : ""}`);
-    const later = open.filter(v => !ymdOk(v.d) || v.d > today).length;
+    // 캘린더와 이어진 할 일은 위의 일정 줄로 이미 나오면 빼고, 날짜는 그 일정의 날을 봐요
+    const day = new Map(open.map(v => [v, todoDay(v, ev, id => !!(bkEv[id] && bkEv[id].done))]));
+    const items = open.filter(v => day.get(v) && day.get(v) <= today && !todoEvs(v, ev).some(id => shown0.has(id))).sort((a, b) => (+a.at || 0) - (+b.at || 0))
+      .map(v => `☐ ${str(v.x, 80)}${day.get(v) < today ? " (밀린 일)" : ""}`);
+    const later = open.filter(v => !day.get(v) || day.get(v) > today).length;
 
     const body = [...cal.map(c => c.s), ...items], MAX = 7, shown = body.slice(0, MAX);
     if (body.length > MAX) shown.push(`…그리고 ${body.length - MAX}개 더`);
@@ -376,5 +388,5 @@ globalThis.WOONG = (() => {
 
   return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, shiftLabel, addMD, dayDiff,
     sayClock, sayKind, sayShort,
-    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
+    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, todoEvs, todoDay, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
 })();
