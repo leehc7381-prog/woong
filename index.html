@@ -957,10 +957,13 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 :root[data-skin="board"][data-flat] .todo .tdo > :is(.lsort, .tadd) { background-color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
 .todos .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; font-size: max(var(--fmin), .78rem); line-height: 1.5; color: var(--muted); }
 .todos .duty b { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--sh); color: var(--sh-ink); font-weight: 700; }   /* 색은 달력의 근무 칩과 같은 변수 */
-:root:not([data-skin="board"], [data-skin="press"]) .todo .todos { gap: 8px; }
-:root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty) { border: 0; border-radius: 12px; padding: 10px 8px 10px 12px; min-height: 60px; }
-:root:not([data-skin="board"], [data-skin="press"]) .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
-:root[data-skin="clay"] .todo .todos > li:not(.donetog, .clrdone, .empty) { border-radius: 20px; padding: 12px 10px 12px 14px; }
+:root:not([data-skin="board"], [data-skin="press"], [data-skin="clay"]) .todo .todos { gap: 8px; }
+:root:not([data-skin="board"], [data-skin="press"], [data-skin="clay"]) .todo .todos > li:not(.donetog, .clrdone, .empty) { border: 0; border-radius: 12px; padding: 10px 8px 10px 12px; min-height: 60px; }
+:root:not([data-skin="board"], [data-skin="press"], [data-skin="clay"]) .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
+/* 소프트 클레이: 카드 안이라 줄마다 상자 대신 얇은 밑줄로 나눠요 */
+:root[data-skin="clay"] .todo .todos > li:not(.donetog, .clrdone, .empty) { border-top: 0; border-bottom: 1px solid var(--line); padding: 10px 0; min-height: 56px; }
+:root[data-skin="clay"] .todo .todos > li:not(.donetog, .clrdone, .empty):is(:last-child, :has(+ .donetog)) { border-bottom: 0; }
+:root[data-skin="clay"] .todo .todos > li.asking { border-bottom: 0; border-radius: 16px; padding: 10px; }
 :root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty) { padding: 12px 4px 12px 16px; border-radius: var(--ri); } :root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: #F7F7F7; }
 :root[data-flat] .todos .sub { font-size: 13px; }
 :root .todo .todos input[type=checkbox] { width: 18px !important; height: 18px !important; border-width: 1.5px !important; background-size: 13px !important; }
