@@ -92,14 +92,14 @@ globalThis.WOONG = (() => {
   }
 
   // birth = 생일(없으면 예정일), vax = 가족 문서 vax. [{ id: "bk_c2", kind: chk|vac, title, sub, tip, d: 시작일, end: 마지막 날, booked }]
-  // all = true 면 때와 상관없이 모두 (캘린더에서 날짜·장소를 바꿀 때 써요).
+  // all = true 면 때와 상관없이 모두 (캘린더에서 날짜·장소를 바꿀 때 써요). all = "late" 면 마감이 지난 것도 (홈의 밀린 일. 접종은 맞을 때까지, 검진은 30일까지).
   function bookings(birth, vax, today, all) {
     vax = obj(vax);
-    if (!ymdOk(birth) || (!all && today < birth)) return [];
+    if (!ymdOk(birth) || (all !== true && today < birth)) return [];
     const out = [];
     const add = (key, kind, title, sub, tip, d, end, done) => {
       const from = addMD(d, 0, -BOOK_LEAD);
-      if (!all && (done || today > end || today < (from > birth ? from : birth))) return;
+      if (all !== true && (done || (today > end && !(all === "late" && (kind === "vac" || dayDiff(today, end) <= 30))) || today < (from > birth ? from : birth))) return;
       const bk = vax["bk_" + key];
       out.push({ id: "bk_" + key, kind, title, sub, tip, d, end, booked: ymdOk(bk) ? bk : "" });
     };
