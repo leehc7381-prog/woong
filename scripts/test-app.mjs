@@ -1470,6 +1470,26 @@ await t("화이트 포토·종이 활판: 맨 위에는 이름과 설정만 있�
   assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
   await goSet(p, "공통"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
 } });
+await t("모든 테마: 내리면 비서 입력창이 숨고 올리면 나와요. 휴대폰 아래 단추 줄 색(manifest)은 테마 바닥색이에요", async () => {
+  const todo = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`ts${i}`, { x: `할 일 ${i}`, d: "2026-12-22", done: false, at: i }]));
+  const a = await open("2026-12-22T14:30", { ls: { "yw.events": JSON.stringify({ events: {}, todo }) } }), p = a.page;
+  const seen = () => p.waitForFunction(() => { const r = document.querySelector("#botForm").getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= innerHeight && !!x?.closest("#botBox"); });
+  const gone = () => p.waitForFunction(() => { const r = document.querySelector("#botBox").getBoundingClientRect(), tabs = document.querySelector(".tabs"), top = getComputedStyle(tabs).position === "fixed" ? tabs.getBoundingClientRect().top : innerHeight; return r.top >= top; });
+  const by = y => p.evaluate(y => scrollBy(0, y), y), colors = await p.evaluate(() => [...new Set([...document.documentElement.innerHTML.matchAll(/data-color="(\w+)"/g)].map(m => m[1]))]); assert.ok(colors.length >= 9);
+  for (const skin of ["", "kraft", "note", "grid", "memo", "clay", "board", "photo", "press"]) {
+    for (const color of ["dark", ...colors, ""]) {
+      const [href, bar] = await p.evaluate(([s, c]) => { localStorage.setItem("yw.skin", s); localStorage.setItem("yw.color", c); applySkin(); return new Promise(ok => requestAnimationFrame(() => { const cs = getComputedStyle(document.documentElement); ok([document.querySelector('link[rel="manifest"]').getAttribute("href"), (cs.getPropertyValue("--navbar") || cs.getPropertyValue("--bg")).trim().toUpperCase()]); })); }, [skin, color]);
+      const m = JSON.parse(readFileSync(join(ROOT, href), "utf8")); assert.deepEqual([m.theme_color, m.background_color], [bar, bar], `${skin} ${color}`);
+      for (const [x, y] of [[m.start_url, "./"], [m.scope, "./"], [m.share_target.action, "./share-target"], [m.icons[0].src, "icon-192.png"], [m.shortcuts[0].url, "./#cal"]]) assert.equal(new URL(x, new URL(href, p.url())).pathname, new URL(y, p.url()).pathname);
+    }
+    await p.evaluate(() => scrollTo(0, 0)); await seen();
+    await by(300); await gone(); await by(-5); await p.waitForTimeout(50); await gone(); await by(-60); await seen(); await by(200); await gone();
+    await p.evaluate(() => document.querySelector("#botIn").focus()); await seen(); await by(150); await p.waitForTimeout(300); await seen();   // 쓰는 중에는 안 숨어요
+    await p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new PointerEvent("pointerdown")); });
+    await by(200); await gone(); await p.evaluate(() => { location.hash = "#cal"; }); await seen(); await p.evaluate(() => { location.hash = ""; }); await seen();
+  }
+  assert.deepEqual(a.errors || [], []); await a.close();
+});
 await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록과 우리 자료를 묻는 말은 비서가 받아요", async () => {
   const tip = { reply: "정리했어요.", tips: [{ title: "목욕 순서", category: "bath", summary: "짧게 씻겨요", sources: [{ name: "질병관리청", url: "https://www.kdca.go.kr" }] }] }, isTip = b => /육아 정보 정리 도우미/.test(b);
   const a = await open("2026-12-22T14:30", { gemini: b => isTip(b) ? tip : /젖병 소독/.test(b.split("앱에서 할 수 있는")[0]) ? { reply: "", tip: true } : { reply: "답이에요.", actions: [] } }), p = a.page;
