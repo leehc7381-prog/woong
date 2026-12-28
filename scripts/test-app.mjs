@@ -374,6 +374,19 @@ await t("예약이나 할 일을 끝낸 것만으로는 접종 완료로 적지 
   await q.evaluate(() => { location.hash = "#health/vax"; }); await q.click("#vxByDate"); await q.locator("button:has-text('체크 취소')").first().click(); await q.evaluate(() => { location.hash = ""; });
   assert.match(await q.locator(".todos li:not(.done)", { hasText: "BCG" }).innerText(), /② 방문하기[^]*날짜 미정/); await b.close();
 });
+await t("캘린더에 적은 일정도 한 달 안이면 나중에 할 일에 보이고, 할 일과 두 번 나오지 않아요", async () => {
+  const ev = (d, title, o) => ({ d, t: "", title, who: "all", ...o });
+  const a = await open("2026-12-29T10:00", { ls: { "yw.events": JSON.stringify({ events: { e1: ev("2027-01-26", "정기 검진"), e2: ev("2027-01-05", "보건소", { t: "10:00" }), e3: ev("2027-01-29", "한 달째 모임"), e4: ev("2027-01-30", "먼 일정"), e5: ev("2026-12-30", "내일 일정"), e6: ev("2027-01-07", "소독"), e7: ev("2027-01-08", "소독"), e8: ev("2027-01-09", "소독"), tdx: ev("2027-01-10", "여권 사진") },
+    todo: { tb1: { x: "여권 사진", d: "2027-01-10", e: "tdx", at: 2 }, tb2: { x: "서류 내기", d: "2027-01-06", nc: 1, at: 3 } } }) } }), p = a.page;
+  const L = () => p.locator("#todoList li:not(.done):not(.donetog)").allInnerTexts(), n = async x => (await L()).filter(y => y.includes(x)).length;
+  let l = (await L()).join("|"); assert.match(l, /내일 일정[^|]*내일[^]*10:00 보건소[^|]*1\/5[^]*소독[^|]*1\/7 외 2번[^]*정기 검진[^|]*1\/26[^]*한 달째 모임[^|]*1\/29/); assert.doesNotMatch(l, /먼 일정|1개월 접종/);
+  assert.equal(await n("여권 사진"), 1); assert.equal(await n("소독"), 1); assert.match(await p.innerText("#todoFar"), /1개/); await p.click("#todoFar button"); assert.equal(await n("먼 일정"), 1); await p.click("#todoFar button");
+  // 마감순이면 할 일과 날짜대로 섞여요
+  await p.click("#todoSort button:has-text('마감순')"); l = (await L()).join("|"); assert.match(l, /보건소[^]*서류 내기[^]*소독[^]*여권 사진[^]*정기 검진/);
+  // 끝내면 끝낸 일로 가고, 되돌리면 다시 나와요
+  await p.locator("#todoList li", { hasText: "정기 검진" }).locator("input").click(); await p.click(".okask .yes"); assert.equal(await n("정기 검진"), 0); await p.click("#todoList button:has-text('끝낸 일')");
+  await p.locator("#todoList li.done", { hasText: "정기 검진" }).locator("input").click(); assert.equal(await n("정기 검진"), 1); await a.close();
+});
 await t("예약하기: 메모와 병원 가는 날, 그날 캘린더·할 일", async () => {
   const a = await open("2026-12-23T05:30"), p = a.page, openRow = () => p.click(".todos button.tx:has-text('BCG 접종')");
   await openRow(); await p.fill("#sheet textarea", "보건소에 전화"); await p.click("#scrim", { position: { x: 10, y: 10 } });   // 저장을 안 눌러도 남아요

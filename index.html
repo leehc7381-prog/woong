@@ -7851,11 +7851,21 @@ function todayCalItems() {
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax || e.vk || e.hv ? !!e.done : !!todos[calMarkId(e)]?.done }));
 }
-// 예약해 둔 병원·접종·검진 중 할 일에 따로 안 적은 것: 모레부터의 것(ahead)과, 날이 지났는데 다녀왔다고 안 한 것(late, 30일)
+// 나중에 할 일에 보여 줄 마지막 날 (한 달 뒤 같은 날)
+const laterLim = () => { const t = today0(); return ymd(new Date(t.getFullYear(), t.getMonth() + 1, Math.min(t.getDate(), new Date(t.getFullYear(), t.getMonth() + 2, 0).getDate()))); };
+// 캘린더 일정 중 할 일에 따로 안 적은 것: 모레부터의 것(ahead, 병원·접종 예약과 직접 적은 일정)과, 날이 지났는데 다녀왔다고 안 한 병원·접종·검진(late, 30일)
+// 이름이 같은 일정이 여러 날이면 가장 가까운 것만 보여 주고 나머지는 more 로 세요. 접종·검진 권장일(e.vax)은 '예약하기' 줄이 따로 있어요.
 function visitItems() {
   const own = todoEvIds(), t0 = today0(), t = ymd(t0), tm = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
-  const l = allEvents().filter(e => (e.vk || e.hv) && !e.done && !own.has(e.id)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
-  return { ahead: l.filter(e => e.d > tm).map(e => ({ e, done: false, soon: true })), late: l.filter(e => evEnd(e) < t && !hospOld(e.d)).map(e => ({ e, done: false, late: true })) };
+  const l = allEvents().filter(e => !e.vax && !own.has(e.id)).sort((a, b) => (a.d + (a.t || "99")).localeCompare(b.d + (b.t || "99")));
+  const isDone = e => e.vk || e.hv ? !!e.done : !!todos[calMarkId(e)]?.done, next = l.filter(e => e.d > tm), ahead = [], seen = {};
+  for (const e of next) {
+    if (isDone(e)) continue;
+    const k = e.vk || e.hv ? e.id : e.title.replace(/\s/g, ""); if (seen[k]) { seen[k].more++; continue; }
+    ahead.push(seen[k] = { e, done: false, soon: true, more: 0 });
+  }
+  return { ahead, done: next.filter(e => !e.vk && !e.hv && isDone(e)).map(e => ({ e, done: true, soon: true })),
+    late: l.filter(e => (e.vk || e.hv) && !e.done && evEnd(e) < t && !hospOld(e.d)).map(e => ({ e, done: false, late: true })) };
 }
 // Events that start tomorrow show at the top of 나중에 할 일 with a 내일 badge. At midnight they become today's and move up by themselves.
 function tomorrowCalItems() {
@@ -8028,7 +8038,7 @@ function calMemoSheet(e) {
 }
 // Calendar events in the to-do lists work like other to-dos: tick, tap to change (it changes the calendar event), 지우기 (deletes it from the calendar).
 // Vaccines and checkups are made from the birthday, so they can only be ticked.
-function calItem({ e, done, soon, late }) {
+function calItem({ e, done, soon, late, more }) {
   // 예약해 둔 병원·접종·검진(visit)은 '방문하기' 단계로 보이고, 앞날 것은 날짜와 시각을 오른쪽에 적어요
   const visit = !done && (e.vk || e.hv), key = "c:" + e.id, asking = todoOkAsk === key, name = `${e.t && !(visit && (soon || late)) ? e.t + " " : ""}${e.title}`;
   const cb = el("input", { type: "checkbox", "aria-label": `${e.title} ${done ? "다시 하기" : "다 했어요"}` }); cb.checked = done || asking;
@@ -8039,7 +8049,7 @@ function calItem({ e, done, soon, late }) {
     own || e.m || bk ? el("button", { type: "button", class: tx, "aria-label": `캘린더 일정 ${e.title} ${own || bk ? "고치기" : "메모 보기"}`, onclick: () => bk ? bookSheet(bk) : e.hv && !done ? hospBook(e.id) : own ? calEditSheet(e.id) : calMemoSheet(e) }, ...label)
       : el("a", { class: "tx", href: "#cal", "aria-label": `캘린더 일정 ${e.title}`, onclick: () => { calSel = e.d; calCursor = parseYmd(e.d); calMode = "month"; } }, ...label),
     late ? el("span", { class: "late", title: "예약한 날이 지났어요. 다녀왔으면 체크해 주세요", text: md(e.d) }) : null,
-    soon ? el("span", { class: "duec", title: "그날 오늘 할 일로 옮겨져요", text: (e.d === tmr ? "내일" : md(e.d)) + (visit && e.t ? " " + e.t : "") }) : null,
+    soon ? el("span", { class: "duec", title: "그날 오늘 할 일로 옮겨져요", text: (e.d === tmr ? "내일" : md(e.d)) + (visit && e.t ? " " + e.t : "") + (more ? ` 외 ${more}번` : "") }) : null,
     !own ? null : todoDelAsk === key ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${e.title} 캘린더에서 지우기`, text: "캘린더에서 지울게요", onclick: () => { todoDelAsk = null; const mk = calMarkId(e); if (todos[mk]) { delete todos[mk]; todoWrite(mk); } if (bk) bookCancel(bk); else evDelete(e.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
@@ -8136,15 +8146,16 @@ function renderTodos() {
   const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), visits = visitItems(), own = new Set(todoViews().filter(v => v.st === 1 || (v.st === 2 && !v.done)).flatMap(v => String(v.lb || "").split(","))),
     bk = bookItems().filter(b => !own.has(b.id)).map(b => ({ b })), ended = bk.filter(x => x.b.booked && bkm[x.b.id]?.f && !bkInfo(x.b.id).ev), noDay = bk.filter(x => x.b.booked && !bkm[x.b.id]?.f && !bkInfo(x.b.id).ev);   // 할 일에 적어 둔 예약은 그 줄 하나만
   // 나중에 할 일은 앞으로 한 달 안의 것과 날짜 없는 것만 보여 주고, 더 뒤의 것은 접어 둬요
-  const m1 = today0(), lim = ymd(new Date(m1.getFullYear(), m1.getMonth() + 1, Math.min(m1.getDate(), new Date(m1.getFullYear(), m1.getMonth() + 2, 0).getDate()))), far = [...L.later.filter(v => v.d > lim), ...visits.ahead.filter(x => x.e.d > lim)].sort((a, b) => (a.d || a.e.d).localeCompare(b.d || b.e.d));
+  const lim = laterLim(), far = [...L.later.filter(v => v.d > lim), ...visits.ahead.filter(x => x.e.d > lim)].sort((a, b) => (a.d || a.e.d).localeCompare(b.d || b.e.d));
   visits.ahead = visits.ahead.filter(x => x.e.d <= lim);
   L.later = L.later.filter(v => !(v.d > lim));
-  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...ended, ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...L.laterDone]]]) {
+  for (const [k, list, ul, cnt, empty, top, doneList] of [["T", L.today, "#todoListT", "#todoCountT", "오늘 할 일이 없어요.", [...visits.late, ...bk.filter(x => !x.b.booked), ...cal.filter(c => !c.done)], [...ended, ...cal.filter(c => c.done), ...L.todayDone]], ["L", L.later, "#todoList", "#todoCount", "나중에 할 일이 없어요.", [...soon.filter(c => !c.done), ...visits.ahead, ...noDay], [...soon.filter(c => c.done), ...visits.done, ...L.laterDone]]]) {
     const n = list.length + top.length, hand = todoSort[k] === "hand", nDone = doneList.length, open = todoOpen[k] && nDone > 0;
     $(cnt).textContent = n ? `${n}개 남음` : nDone ? "다 했어요" : "";
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
     const was = todoSeen[k], now = new Set([...top, ...list].map(x => x.b?.id || x.e?.id || x.id)); todoSeen[k] = now;   // 새로 생긴 할 일만 '톡' 붙어요 (메모지 보드)
-    $(ul).replaceChildren(...(n ? [...top.map(item), ...list.map(v => todoItem(v, hand))] : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
+    const dOf = x => x.d || x.e?.d || "9999", rows = k === "L" && todoSort.L === "due" ? [...top, ...list].sort((a, b) => dOf(a).localeCompare(dOf(b))).map(item) : [...top.map(item), ...list.map(v => todoItem(v, hand))];   // 마감순이면 캘린더 일정도 날짜대로 섞어요
+    $(ul).replaceChildren(...(n ? rows : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
       ...(k === "L" && far.length ? [el("li", { class: "donetog", id: "todoFar" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.F), text: todoOpen.F ? `한 달 뒤 할 일 ${far.length}개 접기 ▴` : `한 달 뒤 할 일 ${far.length}개 보기 ▾`, onclick: () => { todoOpen.F = !todoOpen.F; todoDelAsk = null; renderTodos(); } })), ...(todoOpen.F ? far.map(item) : [])] : []),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
@@ -8163,7 +8174,7 @@ function todoListText() {
   const L = todoLists(), f = l => l.filter(v => !v.done).map(v => "· " + v.x).join("\n");
   const c = [...bookItems().filter(b => !b.booked && !todoViews().some(v => !v.done && v.st && String(v.lb || "").split(",").includes(b.id))).map(b => `· ${b.title} 예약하기 (${md(b.d)}부터)`), ...todayCalItems().filter(x => !x.done).map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (캘린더)`)].join("\n");
   const g = l => l.map(v => `· ${v.x}${v.d && v.d > ymd(today0()) ? ` (${md(v.d)} 마감)` : ""}`).join("\n");
-  const s = [...tomorrowCalItems(), ...visitItems().ahead].map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (${x.e.d === ymd(new Date(today0().getFullYear(), today0().getMonth(), today0().getDate() + 1)) ? "내일" : md(x.e.d)}, 캘린더)`).join("\n");
+  const s = [...tomorrowCalItems(), ...visitItems().ahead.filter(x => x.e.d <= laterLim())].map(x => `· ${x.e.t ? x.e.t + " " : ""}${x.e.title} (${x.e.d === ymd(new Date(today0().getFullYear(), today0().getMonth(), today0().getDate() + 1)) ? "내일" : md(x.e.d)}, 캘린더)`).join("\n");
   return `오늘 할 일\n${[c, f(L.today)].filter(Boolean).join("\n") || "· 없어요"}\n\n나중에 할 일\n${[s, g(L.later.filter(v => !v.done))].filter(Boolean).join("\n") || "· 없어요"}`;
 }
 // ---------- 아침 알림 (웹 푸시) ----------
