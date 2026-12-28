@@ -840,6 +840,17 @@ details.orig pre { white-space: pre-wrap; font-family: var(--f-body); font-size:
 label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: .86rem; color: var(--ink); grid-column: 1 / -1; } .gnotify input { width: auto; height: auto; min-height: 0; margin: 0; flex: none; } .gnotify.off { color: var(--muted); font-size: .8rem; }
 .banner.aldel { display: flex; align-items: center; gap: 8px; color: var(--ink); } .banner.aldel span { flex: 1; } .banner.aldel button { white-space: nowrap; }
 .banner { font-size: .85rem; background: var(--surface); border-radius: 12px; padding: 10px 14px; color: var(--muted); }
+/* 알림창 (설정 옆 종) */
+#notiBtn { position: relative; }
+#notiBtn b { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #C62828; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; }
+:root[data-skin="clay"] #notiBtn b, :root[data-flat] #notiBtn b { top: 2px; right: 1px; }
+.noti { display: grid; gap: 10px; } .noti .banner { background: var(--surface-2); box-shadow: none; }
+.noti .banner.aldel { flex-wrap: wrap; } .noti .banner.aldel span { flex: 1 1 11em; }
+.noti h3 { font-size: .85rem; color: var(--muted); margin: 10px 0 0; font-weight: 700; }
+#lateBar ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
+#notiLog { list-style: none; margin: 0; padding: 0; }
+#notiLog li { display: flex; gap: 12px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+#notiLog li:last-child { border-bottom: 0; } #notiLog time { flex: none; color: var(--muted); font-size: .8rem; } #notiLog .bad { color: var(--danger); } #notiLog .new { font-weight: 700; }
 .banner.alert { color: var(--danger); border: 1px solid currentColor; cursor: pointer; }
 .banner.alert small { color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1188,6 +1199,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root {
   --i-home: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 21v-6h4v6'/%3E%3C/svg%3E");
   --i-set: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'/%3E%3C/svg%3E");
+  --i-bell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5zM10 20a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
   --i-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4'/%3E%3C/svg%3E");
   --i-feed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3h4M12 3v3M8 10c0-2.5 1.5-4 4-4s4 1.5 4 4v9a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 13h3M8 17h3'/%3E%3C/svg%3E");
   --i-pump: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8h12l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5zM5 8l2-4h10l2 4M8 14h8'/%3E%3C/svg%3E");
@@ -1241,9 +1253,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .metric .v, :root[data-skin="clay"] .mhead .mtot > b, :root[data-skin="clay"] .msum b { font-family: var(--f-display); font-weight: 400; }
 
 /* 둥근 라인 아이콘: 그림 글자 대신 마스크로 그려요 */
-:root[data-skin="clay"] .home-tab svg, :root[data-skin="clay"] #setBtn svg { display: none; }
-:root[data-skin="clay"] .home-tab::before, :root[data-skin="clay"] #setBtn::before, :root[data-skin="clay"] #findBtn::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-:root[data-skin="clay"] .home-tab { --ic: var(--i-home); } :root[data-skin="clay"] #setBtn { --ic: var(--i-set); } :root[data-skin="clay"] #findBtn { --ic: var(--i-find); }
+:root[data-skin="clay"] .home-tab svg, :root[data-skin="clay"] :is(#setBtn, #notiBtn) svg { display: none; }
+:root[data-skin="clay"] .home-tab::before, :root[data-skin="clay"] :is(#setBtn, #notiBtn)::before, :root[data-skin="clay"] #findBtn::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-skin="clay"] .home-tab { --ic: var(--i-home); } :root[data-skin="clay"] #setBtn { --ic: var(--i-set); } :root[data-skin="clay"] #notiBtn { --ic: var(--i-bell); } :root[data-skin="clay"] #findBtn { --ic: var(--i-find); }
 /* 44 클레이 아이콘: 말랑한 덩어리. 한 카드에는 보라와 산호 두 색만 써요. */
 :root[data-skin="clay"] .clay, :root[data-skin="clay"] .qadd .e { width: 44px; height: 44px; flex: none; border-radius: 18px; display: grid; place-items: center; font-size: 0; color: var(--accent); background: #E6DFFF; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(139,124,255,.22); }
 :root[data-skin="clay"] .clay.p, :root[data-skin="clay"] .qadd [data-k="pump"] .e, :root[data-skin="clay"] .qadd [data-k="poop"] .e { color: var(--danger); background: #FFDCE1; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(255,123,137,.24); }
@@ -1405,9 +1417,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-flat] .fi { display: inline-block; width: 1.35em; height: 1.35em; font-size: inherit; vertical-align: -.25em; color: var(--muted); overflow: hidden; text-indent: 200%; white-space: nowrap; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 :root[data-flat] .mrow .fi { width: 20px; height: 20px; justify-self: center; } :root[data-flat] .htabs .e.fi { width: 22px; height: 22px; color: inherit; }
 :root[data-flat] [data-ic="feed"] { --ic: var(--i-feed); } :root[data-flat] [data-ic="pump"] { --ic: var(--i-pump); } :root[data-flat] [data-ic="pee"] { --ic: var(--i-pee); } :root[data-flat] [data-ic="poop"] { --ic: var(--i-poop); } :root[data-flat] [data-ic="sleep"] { --ic: var(--i-sleep); } :root[data-flat] [data-ic="temp"] { --ic: var(--i-temp); } :root[data-flat] [data-ic="med"] { --ic: var(--i-med); } :root[data-flat] [data-ic="hosp"] { --ic: var(--i-hosp); } :root[data-flat] [data-ic="vax"] { --ic: var(--i-vax); } :root[data-flat] [data-ic="chk"] { --ic: var(--i-chk); } :root[data-flat] [data-ic="cal"] { --ic: var(--i-cal); } :root[data-flat] [data-ic="diary"] { --ic: var(--i-diary); }
-:root[data-flat] .home-tab svg, :root[data-flat] #setBtn svg, :root[data-flat] .bot .pbtn svg, :root[data-flat] .pmenu svg { display: none; }
-:root[data-flat] .home-tab::before, :root[data-flat] #setBtn::before, :root[data-flat] #findBtn::before, :root[data-flat] .pbtn::before, :root[data-flat] .pmenu button::before { content: ""; width: 22px; height: 22px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-:root[data-flat] .home-tab { --ic: var(--i-home); } :root[data-flat] #setBtn { --ic: var(--i-set); } :root[data-flat] #findBtn { --ic: var(--i-find); } :root[data-flat] .pbtn.plus { --ic: var(--i-plus); } :root[data-flat] .pbtn.mic { --ic: var(--i-mic); } :root[data-flat] .pbtn.send { --ic: var(--i-up); } :root[data-flat] #botCam { --ic: var(--i-cam); } :root[data-flat] #botAlbum { --ic: var(--i-img); } :root[data-flat] #botFileBtn { --ic: var(--i-clip); }
+:root[data-flat] .home-tab svg, :root[data-flat] :is(#setBtn, #notiBtn) svg, :root[data-flat] .bot .pbtn svg, :root[data-flat] .pmenu svg { display: none; }
+:root[data-flat] .home-tab::before, :root[data-flat] :is(#setBtn, #notiBtn)::before, :root[data-flat] #findBtn::before, :root[data-flat] .pbtn::before, :root[data-flat] .pmenu button::before { content: ""; width: 22px; height: 22px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-flat] .home-tab { --ic: var(--i-home); } :root[data-flat] #setBtn { --ic: var(--i-set); } :root[data-flat] #notiBtn { --ic: var(--i-bell); } :root[data-flat] #findBtn { --ic: var(--i-find); } :root[data-flat] .pbtn.plus { --ic: var(--i-plus); } :root[data-flat] .pbtn.mic { --ic: var(--i-mic); } :root[data-flat] .pbtn.send { --ic: var(--i-up); } :root[data-flat] #botCam { --ic: var(--i-cam); } :root[data-flat] #botAlbum { --ic: var(--i-img); } :root[data-flat] #botFileBtn { --ic: var(--i-clip); }
 
 /* 위쪽: 이름, 탭 */
 :root[data-flat] .icon-btn { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--ink); }
@@ -1666,6 +1678,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 @media (max-width: 359px) { :root[data-skin="press"][data-flat] .hero h2 { font-size: 34px; line-height: 44px; } :root[data-skin="press"][data-flat] .hero-t { grid-template-columns: 104px minmax(0, 1fr); } :root[data-skin="press"][data-flat] .hphoto { width: 84px; height: 84px; } }
 @media (min-width: 768px) { :root[data-skin="press"][data-flat] .wrap { max-width: calc(560px + 44px); } }
 :root[data-skin="press"][data-flat] #q { padding-left: 10px; padding-right: 0; }
+/* 종이 하나 늘어서, 좁은 휴대폰에서는 제목이 잘리지 않게 */
+@media (max-width: 400px) { :root[data-skin="clay"] .logo { font-size: 20px !important; } :root[data-skin="board"][data-flat] #dday { display: none !important; } }
+@media (max-width: 380px) { #dday { display: none !important; } }
 @keyframes boardStick { from { scale: 1.1; } }
 </style>
 </head>
@@ -1677,14 +1692,13 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <div class="top-right">
       <div class="dday" id="dday"><b>D-?</b></div>
       <button class="icon-btn clay-only" id="findBtn" aria-label="꿀팁 찾기" title="꿀팁 찾기"></button>
+      <button class="icon-btn" id="notiBtn" aria-haspopup="dialog" aria-label="알림" title="알림"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5c0 5-2 6.5-2 7.5 0 .6.4 1 1 1h15c.6 0 1-.4 1-1 0-1-2-2.5-2-7.5A6.5 6.5 0 0 0 12 2.5zM9.5 19a2.5 2.5 0 0 0 5 0z"/></svg><b hidden></b></button>
       <button class="icon-btn" id="setBtn" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1L14.5 2.7a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.7 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
     </div>
   </header>
 
   <div class="banner" id="banner" hidden></div>
-  <div class="banner aldel" id="gcalBar" hidden></div>
-  <div class="banner aldel" id="trashBar" role="status" hidden></div>
-  <div class="banner aldel" id="keepBar" role="status" hidden></div>
+  <div class="banner aldel" id="fullBar" role="status" hidden></div>
 
   <nav class="tabs" aria-label="화면">
     <a href="#" class="tab home-tab" id="tabHome" aria-label="홈" title="홈"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5l.9-.8V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1v-8.3l.9.8a1 1 0 0 0 1.3-1.5L12 3.2z"/></svg></a>
@@ -1904,6 +1918,22 @@ body { background-image: var(--tex); background-attachment: fixed; }
 
 <button class="btn fab" id="addBtn" hidden>+ 영상·직접 넣기</button>
 
+<div class="scrim" id="notiScrim" hidden></div>
+<div class="sheet" id="notiSheet" hidden role="dialog" aria-modal="true" aria-labelledby="notiTitle">
+  <div class="sheet-in">
+    <div class="sheet-h"><h2 id="notiTitle">알림</h2><button type="button" class="x" id="notiX" aria-label="닫기">✕</button></div>
+    <div class="noti">
+      <p class="banner" id="notiMsg" role="status" hidden></p>
+      <div class="banner aldel" id="lateBar" hidden></div>
+      <div class="banner aldel" id="trashBar" role="status" hidden></div>
+      <div class="banner aldel" id="gcalBar" hidden></div>
+      <div class="banner aldel" id="keepBar" role="status" hidden></div>
+      <p class="note" id="notiNone" hidden>지금 챙길 것이 없어요.</p>
+      <h3 id="notiLogH">지난 소식</h3>
+      <ul id="notiLog"></ul>
+    </div>
+  </div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet-in" id="sheetBody"></div>
@@ -2188,7 +2218,7 @@ function render() { renderCats(); renderList(); const v = curView(); if (v === "
 const TAB_ORDER = ["#", "#cal", "#money", "#grow", "#tips"];
 const tabIndex = () => ["home", "cal", "money", "grow", "tips"].indexOf(curView());   // 설정 = -1
 function swipeBlocked(t) {
-  if (!$("#sheet").hidden || !$("#calSheet").hidden) return true;
+  if (!$("#sheet").hidden || !$("#notiSheet").hidden || !$("#calSheet").hidden) return true;
   for (let n = t; n && n !== document.body; n = n.parentElement) {
     if (n.matches?.("input, textarea, select, #calGrid, #botBox, .grip, [data-noswipe]")) return true;
     if (n.scrollWidth > n.clientWidth + 2) { const o = getComputedStyle(n).overflowX; if (o === "auto" || o === "scroll") return true; }
@@ -2262,7 +2292,7 @@ function openSheet(title, body) {
 }
 function closeSheet() {
   sheetGone();
-  $("#sheet").hidden = true; $("#scrim").hidden = true; document.body.style.overflow = $("#calSheet").hidden ? "" : "hidden";
+  $("#sheet").hidden = true; $("#scrim").hidden = true; document.body.style.overflow = $("#calSheet").hidden && $("#notiSheet").hidden ? "" : "hidden";
   images.forEach(i => URL.revokeObjectURL(i.url)); images = []; draft = null;
 }
 $("#scrim").addEventListener("click", closeSheet);
@@ -2275,6 +2305,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#sheet
 const POPUPS = [   // top first
   [() => !$("#sheet").hidden && !!$("#sheet .ladback"), () => $("#sheet .ladback").click()],   // 직접 넣기의 양식 → 처음 버튼들
   [() => !$("#sheet").hidden, () => closeSheet()],
+  [() => !$("#notiSheet").hidden, () => closeNoti()],
   [() => !$("#calSheet").hidden, () => closeCalDay()],
   [() => !$("#botMenu").hidden, () => $("#botPlus").click()],
   [() => !!document.querySelector(".view:not([hidden]) .mpick"), () => { monPickK = null; monRerender(); }],
@@ -2307,7 +2338,7 @@ function setupBack() {
     backSync();
   });
   const mo = new MutationObserver(backSync);
-  for (const id of ["#sheet", "#calSheet", "#botMenu"]) mo.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
+  for (const id of ["#sheet", "#notiSheet", "#calSheet", "#botMenu"]) mo.observe($(id), { attributes: true, attributeFilter: ["hidden"] });
   mo.observe($("#botBox"), { attributes: true, attributeFilter: ["class"] }); mo.observe($("#botMsgs"), { childList: true });
   for (const k of ["click", "keydown"]) document.addEventListener(k, () => setTimeout(backSync), true);   // the month list, and popups shown before the first touch
 }
@@ -2763,6 +2794,9 @@ function paintBanner() {
 }
 $("#banner").addEventListener("click", () => { if (bannerAlert) alertBanner(""); });
 
+// 다 됐다는 말: 위 줄에 잠깐 떴다가 사라지고, 알림창의 지난 소식에 남아요.
+function doneNote(msg) { showBanner(msg); noteAdd(msg, { quiet: true }); setTimeout(() => { if (bannerInfo === msg) showBanner(""); }, 6000); }
+
 // ---------- Local storage (IndexedDB) with the same shape the page uses ----------
 const LocalDB = (() => {
   const ST = "docs";
@@ -3110,7 +3144,7 @@ async function exportBackup() {
   setStatus("백업 파일을 저장했어요.");
   backupAt = Date.now(); keepBarDraw();
   if (fam) fam.update({ "events.bk": backupAt }).catch(() => {}); else lsSet("yw.bkAt", String(backupAt));
-  if (curView() !== "set") showBanner("백업 파일을 저장했어요. 휴대폰이 고장 나도 찾을 수 있게 이메일이나 드라이브에도 하나 두면 좋아요.");
+  noteAdd("백업 파일을 저장했어요. 휴대폰이 고장 나도 찾을 수 있게 이메일이나 드라이브에도 하나 두면 좋아요.", { quiet: curView() === "set" });
   return true;
 }
 // 백업 불러오기: 먼저 지금 것과 견줘서 몇 개가 새 것이고 몇 개가 다른지 보여 주고, 고른 것만 넣어요.
@@ -3198,7 +3232,7 @@ async function importBackup(file) {
         el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:8px" }, el("button", { type: "button", class: "btn ghost", text: "취소", onclick: closeSheet }),
           el("button", { type: "button", class: "btn", disabled: !n || busy, text: busy ? "넣는 중이에요…" : `${n}개 불러오기`, onclick: async () => {
             const sel = pickRows(); busy = true; draw();
-            try { await importApply(sel); closeSheet(); setStatus(`${sel.length}개를 불러왔어요.`); showBanner(`백업에서 ${sel.length}개를 불러왔어요.`); }
+            try { await importApply(sel); closeSheet(); setStatus(`${sel.length}개를 불러왔어요.`); doneNote(`백업에서 ${sel.length}개를 불러왔어요.`); }
             catch { busy = false; closeSheet(); setStatus("다 불러오지 못했어요. 인터넷 연결을 확인하고 같은 파일로 다시 해 주세요. 이미 들어간 것은 두 번 들어가지 않아요.", true); }
           } }))]));
   };
@@ -3479,7 +3513,7 @@ function supQuizView() {
       el("button", { type: "button", class: "btn", text: !answered ? "먼저 하나 이상 골라 주세요" : unmarked.length ? `${unmarked.length}개 골라 주기` : "더 고를 게 없어요", disabled: !unmarked.length || null, onclick: () => {
         const ny = unmarked.filter(([, v]) => v === "y").length;
         supTab = "mine"; supQDraft = {};
-        supSave([["supQ", "", { ...q }], ...unmarked.map(([id, v]) => ["sup", id, v])]).then(() => showBanner(`해당 ${ny}개, 미해당 ${unmarked.length - ny}개를 골랐어요. 가족 휴대폰에도 같이 보여요.`));
+        supSave([["supQ", "", { ...q }], ...unmarked.map(([id, v]) => ["sup", id, v])]).then(() => doneNote(`해당 ${ny}개, 미해당 ${unmarked.length - ny}개를 골랐어요. 가족 휴대폰에도 같이 보여요.`));
       } })),
   ];
 }
@@ -5483,24 +5517,25 @@ function docBytes(v) {
 const DOC_WARN = 700 * 1024, DOC_MAX = 1048576, kb = n => `${Math.round(n / 1024).toLocaleString("ko-KR")}KB`;
 const DOC_PARTS = [["일기", d => d.growth?.diary], ["가계부", d => ["money", "fix", "spend", "hlog", "pays", "led", "lad", "lmv", "lru", "lkp", "lnx", "lnm", "lbk", "lvc", "lvu", "lsv", "lsp"].map(k => d.growth?.[k] || {})], ["일정·할 일", d => d.events], ["예전 기록 사본", d => d.care]];
 let famBytes = 0;
-// 홈 위 한 줄: 저장 공간 경고(두 폰 모두) → 백업한 지 30일 넘음
+// 저장 공간 경고는 놓치면 안 돼서 화면 위 줄(#fullBar)에, 백업한 지 30일 넘음·월급날은 알림창(#keepBar)에
 const BACKUP_DAYS = 30;
 let backupAt = 0;   // 마지막 백업 (가족이면 events.bk 에 있어 두 폰이 같이 봐요)
 function keepBarDraw() {
-  const bar = $("#keepBar"); if (!bar) return;
-  let kids = null;
+  const bar = $("#keepBar"), fullBar = $("#fullBar"); if (!bar) return;
+  let kids = null, full = null;
   if (fam && famBytes > DOC_WARN) {
     const top = DOC_PARTS.map(([n, f]) => [n, docBytes(f(famData) || {})]).sort((a, b) => b[1] - a[1])[0];
-    kids = [el("span", { text: `⚠️ 가족 저장 공간이 ${kb(famBytes)} 찼어요 (한도 ${kb(DOC_MAX)}). 다 차면 저장이 안 돼요. 제일 큰 것은 ${top[0]} ${kb(top[1])}예요. 백업을 받아 두고 Claude에게 "일기를 월별 문서로 옮겨 줘"라고 말해 주세요.` }), el("button", { type: "button", class: "btn sm", text: "백업 받기", onclick: () => exportBackup() })];
-  } else if (curView() === "home" && +lsGet("yw.bkSnooze") < Date.now()) {
+    full = [el("span", { text: `⚠️ 가족 저장 공간이 ${kb(famBytes)} 찼어요 (한도 ${kb(DOC_MAX)}). 다 차면 저장이 안 돼요. 제일 큰 것은 ${top[0]} ${kb(top[1])}예요. 백업을 받아 두고 Claude에게 "일기를 월별 문서로 옮겨 줘"라고 말해 주세요.` }), el("button", { type: "button", class: "btn sm", text: "백업 받기", onclick: () => exportBackup() })];
+  } else if (+lsGet("yw.bkSnooze") < Date.now()) {
     const from = backupAt || (fam ? +famData.createdAt || 0 : 0), n = from ? Math.floor((Date.now() - from) / 864e5) : 0;
     if (n > BACKUP_DAYS) kids = [el("span", { text: backupAt ? `💾 마지막 백업이 ${n}일 전이에요` : "💾 아직 백업을 받은 적이 없어요" }), el("button", { type: "button", class: "btn sm", text: "지금 백업", onclick: () => exportBackup() }),
       el("button", { type: "button", class: "btn sm ghost", text: "나중에", onclick: () => { lsSet("yw.bkSnooze", String(Date.now() + 3 * 864e5)); keepBarDraw(); } })];
   }
-  const due = !kids && curView() === "home" && houseDue();
+  const due = !kids && !full && houseDue();
   if (due) kids = [el("span", { text: due[0] }), el("button", { type: "button", class: "btn sm", text: due[1], onclick: due[2] }),
     el("button", { type: "button", class: "btn sm ghost", text: "나중에", onclick: () => { lsSet(due[3], ymd(new Date())); keepBarDraw(); } })];
-  bar.hidden = !kids; bar.replaceChildren(...(kids || []));
+  fullBar.hidden = !full; fullBar.replaceChildren(...(full || []));
+  bar.hidden = !kids; bar.replaceChildren(...(kids || [])); notiDraw();
 }
 const countRecs = raw => careDays(raw).reduce((s, [, d]) => s + Object.keys(d).length, 0);
 function idsOf(raw) { const s = new Set(); for (const [, day] of careDays(raw)) for (const id of Object.keys(day)) s.add(id); return s; }
@@ -6148,7 +6183,7 @@ function hospDone(e) {
   const t = e.d > today || (d === today && (!e.t || e.t > hm(now))) ? hm(now) : e.t || "12:00";
   hospMark(e.id, true);
   careSave(dayK(d), e.id, { k: "hosp", t, ft: "", ml: 0, min: 0, nm: hospNm(e.title), memo: str(e.m, 120) });
-  todoLinkSettle([e.id]); showBanner(`${hospNm(e.title)}에 다녀온 기록을 남겼어요. 들은 말은 기록 탭 → 병원에서 적을 수 있어요.`);
+  todoLinkSettle([e.id]); doneNote(`${hospNm(e.title)}에 다녀온 기록을 남겼어요. 들은 말은 기록 탭 → 병원에서 적을 수 있어요.`);
 }
 function hospUndone(e) { const r = hospRec(e.id); hospMark(e.id, false); if (r) careDelete(r.day, r.id); todoLinkSettle([e.id]); renderToday(); }
 // 병원 기록을 고치면 그 일정도 같이
@@ -6168,7 +6203,7 @@ function hospRecSync(id, e) {
 // 병원 기록을 지우면 그 일정도 휴지통으로 (30일 안에 되돌릴 수 있어요)
 function recDelete(e) {
   careDelete(e.day, e.id);
-  if (e.k === "hosp" && isHv(e.id) && events[e.id]) { bkEvDelete(e.id); showBanner("병원 기록과 그날 캘린더 일정을 지웠어요. 일정은 휴지통에 30일 동안 있어요."); }
+  if (e.k === "hosp" && isHv(e.id) && events[e.id]) { bkEvDelete(e.id); doneNote("병원 기록과 그날 캘린더 일정을 지웠어요. 일정은 휴지통에 30일 동안 있어요."); }
 }
 // 병원 예약 창. id 가 있으면 고치기.
 function hospBook(id) {
@@ -6199,7 +6234,7 @@ function hospBook(id) {
     const n = { ...(cur || { who: "baby" }), d, t: tOn ? tWheel.value : "", title: cur && nm === nm0 ? cur.title : hospTitle(nm) };
     if (m) n.m = m; else delete n.m; delete n.d2;
     closeSheet(); evSave(id || "hv" + newCareId(), n); if (curView() === "grow") renderGrow();
-    showBanner(`${nm}: ${bkWhen(n)} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.`);
+    doneNote(`${nm}: ${bkWhen(n)} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.`);
   };
   openSheet(old ? "병원 예약 바꾸기" : "병원 예약", f);
 }
@@ -7011,7 +7046,7 @@ async function trashSave(up, msg) {
   renderCal(); renderToday(); gcalBarDraw();
   const p = fam ? fam.update(up) : (saveLocalEvents(), gcalSaveLocal(), Promise.resolve());
   gcalSync(false, p.catch(() => {}));   // never opens Google's window by itself: the top line's button does
-  try { await p; if (msg) showBanner(msg); } catch { showBanner("저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
+  try { await p; if (msg) doneNote(msg); } catch { showBanner("저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 // 구글에서 한꺼번에 여러 개가 지워졌을 때: 지울지 그대로 둘지 물어본 답
 async function holdAnswer(del) {
@@ -7045,7 +7080,7 @@ function trashBarDraw() {
   bar.replaceChildren(...(held.length ? [el("span", { text: `⚠️ 구글 캘린더에서 일정 ${held.length}개가 한꺼번에 지워졌어요. 앱에서도 지울까요? (${held.slice(0, 3).map(id => events[id].title).join(", ")}${held.length > 3 ? " …" : ""})` }),
       el("button", { type: "button", class: "btn sm ghost", text: "그대로 두기", onclick: () => holdAnswer(false) }), el("button", { type: "button", class: "btn sm", text: "휴지통으로", onclick: () => holdAnswer(true) })]
     : g.length ? [el("span", { text: `구글에서 지운 일정 ${g.length}개` }), el("button", { type: "button", class: "btn sm", text: "되돌리기", onclick: trashSheet }),
-      el("button", { type: "button", class: "btn sm ghost", text: "확인", onclick: () => { lsSet("yw.trashSeen", String(Date.now())); trashBarDraw(); } })] : []));
+      el("button", { type: "button", class: "btn sm ghost", text: "확인", onclick: () => { lsSet("yw.trashSeen", String(Date.now())); trashBarDraw(); notiDraw(); } })] : []));
 }
 // 30일 지난 것은 앱을 열 때 정리해요
 let trashSwept = false;
@@ -7139,7 +7174,7 @@ async function evSave(id, e, ask = true) {
   const p = fam ? fam.update({ [`events.${id}`]: e, ...more }) : (saveLocalEvents(), Promise.resolve());
   // Saving never opens Google's sign-in window (it kept popping up on every save). With a sign-in still open it goes in quietly;
   // otherwise the top line counts it and its button puts everything in at once.
-  if (e.gs) gcalSync(false, p.catch(() => {}), t => showBanner(`${t} 위의 '구글에 넣기'를 눌러 주세요.`));
+  if (e.gs) gcalSync(false, p.catch(() => {}), t => topNote(`${t} 위쪽 종(알림)에서 '구글에 넣기'를 눌러 주세요.`));
   try { await p; } catch { showBanner("일정을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 async function evDelete(id) {
@@ -7423,6 +7458,52 @@ function todoDel(id) {
   if (v && !v.done && !v.c) { for (const bk of todoBks(v)) { const b = bkInfo(bk).ev && bookOf(bk); if (b) bookCancel(b); } if (v.e && events[v.e]) bkEvDelete(v.e); }
   renderTodos(); todoWrite(id);
 }
+// ---------- 알림창 (설정 옆 종) ----------
+// 위쪽은 지금 할 것 (밀린 일, 구글에서 지운 일정, 구글에 안 들어간 일정, 백업·월급날), 아래쪽은 지난 소식이에요.
+// 지난 소식은 이 휴대폰에만 남아요: yw.notes = [{ t: 때, x: 글, bad?, q?: 종에 안 세는 것, g?: 구글에 반영한 개수 }] 새것부터. yw.noteSeen = 마지막으로 연 때.
+const NOTE_MAX = 30, NOTE_DAYS = 14;
+let notes = (() => { try { const l = JSON.parse(lsGet("yw.notes") || "[]"); return Array.isArray(l) ? l.filter(n => n && +n.t > Date.now() - NOTE_DAYS * 864e5 && typeof n.x === "string") : []; } catch { return []; } })();
+let noteSeen = +lsGet("yw.noteSeen") || 0, noteNewFrom = 0;
+const notiOpen = () => !$("#notiSheet").hidden;
+const gNoteText = n => `구글 캘린더에 ${n}개 반영했어요.`;
+function noteAdd(x, { bad, quiet, g } = {}) {
+  const top = notes[0], now = Date.now();
+  if (g && top?.g && now - top.t < 36e5) { g += top.g; quiet = quiet && !!top.q; x = gNoteText(g); notes.shift(); }   // 잇달아 넣은 것은 한 줄로
+  notes = [{ t: now, x, ...(bad ? { bad: 1 } : {}), ...(quiet ? { q: 1 } : {}), ...(g ? { g } : {}) }, ...notes].slice(0, NOTE_MAX);
+  lsSet("yw.notes", JSON.stringify(notes));
+  if (notiOpen()) noteSaw();
+  notiDraw();
+}
+function noteSaw() { noteSeen = Date.now(); lsSet("yw.noteSeen", String(noteSeen)); }
+// 방금 누른 것의 답: 알림창이 열려 있으면 그 안에, 아니면 위 줄에.
+let topNoteLast = "";
+function topNote(t) { if (notiOpen()) { $("#notiMsg").textContent = t; $("#notiMsg").hidden = !t; } else { topNoteLast = t; showBanner(t); } }
+function topNoteClear() { $("#notiMsg").hidden = true; if (topNoteLast && bannerInfo === topNoteLast) showBanner(""); topNoteLast = ""; }
+const lateTodos = () => todoLists().today.filter(v => v.d < ymd(today0())).sort((a, b) => a.d.localeCompare(b.d));
+function notiDraw() {
+  const late = lateTodos(), bar = $("#lateBar"), LATE_SHOW = 5;
+  bar.hidden = !late.length;
+  bar.replaceChildren(...(late.length ? [el("span", {}, el("b", { text: `밀린 일이 ${late.length}건 있어요` }),
+      el("ul", {}, ...late.slice(0, LATE_SHOW).map(v => el("li", { text: `${md(v.d)} ${v.x}` })), late.length > LATE_SHOW ? el("li", { text: `그 밖에 ${late.length - LATE_SHOW}건` }) : null)),
+    el("button", { type: "button", class: "btn sm", text: "보러 가기", onclick: () => { closeNoti(); goTodo(); } })] : []));
+  const bars = ["#lateBar", "#trashBar", "#gcalBar", "#keepBar"].map(id => $(id)).filter(b => !b.hidden);
+  $("#notiNone").hidden = bars.length > 0;
+  // 종의 숫자 = 지금 할 것 + 아직 안 본 소식. 저절로 되는 중인 것(data-auto)은 안 세요.
+  const n = bars.filter(b => !b.dataset.auto).length + notes.filter(x => !x.q && x.t > noteSeen).length, b = $("#notiBtn b");
+  b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); $("#notiBtn").setAttribute("aria-label", n ? `알림 ${n}개` : "알림");
+  if (!notiOpen()) return;
+  const t = ymd(today0());
+  $("#notiLogH").hidden = !notes.length;
+  $("#notiLog").replaceChildren(...notes.map(x => { const d = new Date(x.t); return el("li", {}, el("span", { class: [x.bad && "bad", !x.q && x.t > noteNewFrom && "new"].filter(Boolean).join(" "), text: x.x }), el("time", { text: ymd(d) === t ? hm(d) : `${md(ymd(d))} ${hm(d)}` })); }));
+}
+function openNoti() {
+  noteNewFrom = noteSeen; $("#notiMsg").hidden = true; gcalBarDraw(); keepBarDraw();
+  $("#notiSheet").hidden = false; $("#notiScrim").hidden = false; $("#notiSheet").scrollTop = 0; document.body.style.overflow = "hidden";
+  noteSaw(); notiDraw(); $("#notiX").focus({ preventScroll: true });
+}
+function closeNoti() { $("#notiSheet").hidden = true; $("#notiScrim").hidden = true; document.body.style.overflow = ""; }
+$("#notiBtn").addEventListener("click", openNoti); $("#notiX").addEventListener("click", closeNoti); $("#notiScrim").addEventListener("click", closeNoti);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && notiOpen() && $("#sheet").hidden) closeNoti(); });
 // ---------- 할 일 ↔ 캘린더·병원·접종·검진 ----------
 const todoBks = v => String(v.b || "").split(",").filter(Boolean);
 // 화면에 보일 할 일: 날짜는 이어진 일정의 날, 그냥 일정이면 이름·메모도 캘린더에서 고친 것을 따라요.
@@ -7480,7 +7561,7 @@ function todoLink(id, L, was) {
     if (!cur || stable(n) !== stable(cur)) evSave(v.e, n);
   }
   renderTodos(); todoWrite(id); if (curView() === "grow") renderGrow();
-  if (d && (bks.length || hosp)) showBanner(`${md(d)} 예약으로 캘린더와 기록 탭 ${bks.length ? "접종·검진" : "병원"}에 넣었어요.`);
+  if (d && (bks.length || hosp)) doneNote(`${md(d)} 예약으로 캘린더와 기록 탭 ${bks.length ? "접종·검진" : "병원"}에 넣었어요.`);
 }
 const placeIn = x => (/[가-힣A-Za-z0-9]*(?:병원|소아과|소아청소년과|의원|보건소|치과|안과|피부과|이비인후과|한의원)/.exec(x) || [""])[0].slice(0, 30);
 const VAX_WORD = { hepb: /[bB비]\s*형\s*간염/, bcg: /bcg|비씨지|결핵/i, dtap: /dtap|디프테리아|파상풍/i, ipv: /폴리오|소아마비/, hib: /hib|뇌수막/i, pcv: /폐렴구균|폐구균/, rv: /로타/, flu: /독감|인플루엔자/, mmr: /mmr|홍역/i, var: /수두/, hepa: /[aA에]이?\s*형\s*간염/, je: /일본\s*뇌염/ };
@@ -7673,7 +7754,7 @@ function bookSave(b, d, t, m, p) {
     if (!ev || stable(n) !== stable(ev)) evSave(eid, n);
   } else { bkmWrite(b.id, m, "", p); if (ev) bkEvDelete(eid); }
   if (!ymdOk(vaxDone[b.id])) vaxSet([b.id], ymd(today0())); else { vxDraw(); renderToday(); }
-  showBanner(d ? `${b.title}: ${md(d)}${t ? " " + t : ""} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.` : `${b.title}: 예약했다고 표시했어요.`);
+  doneNote(d ? `${b.title}: ${md(d)}${t ? " " + t : ""} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.` : `${b.title}: 예약했다고 표시했어요.`);
 }
 function bookCancel(b) {
   const { eid, m } = bkInfo(b.id);
@@ -7856,6 +7937,7 @@ const todoSeen = {};
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
+  notiDraw();
   const L = todoLists(), cal = todayCalItems(), soon = tomorrowCalItems(), bk = bookItems().map(b => ({ b }));
   // 나중에 할 일은 앞으로 한 달 안의 것과 날짜 없는 것만 보여 주고, 더 뒤의 것은 접어 둬요
   const m1 = today0(), lim = ymd(new Date(m1.getFullYear(), m1.getMonth() + 1, Math.min(m1.getDate(), new Date(m1.getFullYear(), m1.getMonth() + 2, 0).getDate()))), far = L.later.filter(v => v.d > lim).sort((a, b) => a.d.localeCompare(b.d));
@@ -9276,7 +9358,7 @@ async function gAutoMark(gid, h) {
   if (h) gcalCfg.auto[gid] = h; else delete gcalCfg.auto[gid];
   if (fam) await fam.update({ [`events.gcal.auto.${gid}`]: h || FV().delete() }); else gcalSaveLocal();
 }
-// Called after the app changes 근무 or 접종 marks: puts them in quietly if a Google sign-in is already open, otherwise the top line asks.
+// Called after the app changes 근무 or 접종 marks: puts them in quietly if a Google sign-in is already open, otherwise the 알림창 asks.
 function gcalAutoKick() { gcalBarDraw(); if (gcalTok() && gAutoPending().length) gcalSync(false); }
 
 // --- family doc bookkeeping ---
@@ -9305,7 +9387,9 @@ async function gUnmarkDel(gid) {
 
 // Brings Google in line with the app: pending deletes first, then pending events. ask: may open Google's window (from a tap).
 // after: a write to wait for first (so the server has the event before we check it).
-function gcalSync(ask, after, say = t => showBanner(t)) {
+// 된 것과 안 된 것은 알림창의 지난 소식에 남고, say 는 바로 알려야 하는 것(안 된 것)만 말해요.
+function gcalSync(ask, after, say) {
+  const own = !say; say ||= topNote;
   if (!gcalOn() || gcalBusy) return;
   const dels = Object.keys(gcalGdel), evs = Object.entries(events).filter(([, e]) => gPending(e));
   if (!dels.length && !evs.length && !gAutoPending().length) { gcalBarDraw(); return; }
@@ -9336,8 +9420,9 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
       }
     } finally { gcalBusy = false; }
     if (gcalTok() && !gcalPulling) await gcalPull(gcalTok());
-    if (bad) say(`구글 캘린더에 ${bad}개를 반영하지 못했어요. ${msg}`.trim());
-    else if (ask && ok) say("구글 캘린더에 반영했어요.");
+    if (ok) noteAdd(gNoteText(ok), { g: ok, quiet: !ask });
+    if (bad) { const m = `구글 캘린더에 ${bad}개를 반영하지 못했어요. ${msg}`.trim(); noteAdd(m, { bad: true }); if (!own || !notiOpen()) say(m); }
+    else { topNoteClear(); if (ask && ok && !own) say("구글 캘린더에 반영했어요."); }
     gcalBarDraw(); renderCal();
   }, ask);
 }
@@ -9345,7 +9430,7 @@ function gcalSync(ask, after, say = t => showBanner(t)) {
 // events.gcal.st = Google's sync token (shared by both phones), so each pull asks only for what changed since the last one.
 // Auto events (근무·접종·검진) belong to the app: a change made to them in Google is put back. Repeating events made in Google are left out.
 // A change waiting to go to Google (gs) wins over Google's copy.
-let gcalPulling = false, gcalPulledAt = 0;
+let gcalPulling = false, gcalPulledAt = 0, gcalPulledMsg = "";
 async function gcalPull(tok, say) {
   if (!gcalOn() || gcalPulling) return;
   gcalPulling = true; gcalPullDraw();
@@ -9372,9 +9457,8 @@ async function gcalPull(tok, say) {
     added = plan.added; changed = plan.changed; gone = plan.gone;
     if (next) { gcalCfg.st = next; up["events.gcal.st"] = next; }
     if (fam) { if (Object.keys(up).length) await fam.update(up); } else { saveLocalEvents(); gcalSaveLocal(); }
-    gcalPulledAt = Date.now();
-    if (added + changed + gone) { renderCal(); renderToday(); say?.(`구글 캘린더에서 ${[added && `새 일정 ${added}개`, changed && `바뀐 일정 ${changed}개`, gone && `지운 일정 ${gone}개(휴지통에 있어요)`].filter(Boolean).join(", ")}를 가져왔어요.`); }
-    else if (!plan.hold.length) say?.("구글 캘린더에서 새로 바뀐 일정은 없어요.");
+    gcalPulledAt = Date.now(); gcalPulledMsg = added + changed + gone || plan.hold.length ? "" : "새로 바뀐 일정은 없어요";
+    if (added + changed + gone) { renderCal(); renderToday(); noteAdd(`구글 캘린더에서 ${[added && `새 일정 ${added}개`, changed && `바뀐 일정 ${changed}개`, gone && `지운 일정 ${gone}개(휴지통에 있어요)`].filter(Boolean).join(", ")}를 가져왔어요.`, { quiet: !(added + changed) }); }   // 지운 것은 위의 되돌리기 줄이 세요
   } catch (e) { say?.(gcalApiErr(e)); }
   finally { gcalPulling = false; gcalPullDraw(); gcalBarDraw(); }
 }
@@ -9383,16 +9467,17 @@ function gcalPullDraw() {
   const box = $("#gcalPull"); if (!box) return;
   if (!gcalOn()) { box.replaceChildren(); return; }
   box.replaceChildren(el("button", { type: "button", class: "linkbtn", disabled: gcalPulling, text: gcalPulling ? "구글 캘린더 확인하는 중…" : "🔄 구글 캘린더에서 가져오기", onclick: () => {
-    gcalAuth((tok, err) => { if (!tok) { showBanner(gcalErr(err)); return; } gcalPull(tok, t => showBanner(t)).then(() => gcalSync(false)); });
-  } }), gcalPulledAt ? el("small", { class: "note", text: ` ${alHm(new Date(gcalPulledAt))}에 확인` }) : "");
+    gcalAuth((tok, err) => { if (!tok) { topNote(gcalErr(err)); return; } gcalPull(tok, topNote).then(() => gcalSync(false)); });
+  } }), gcalPulledAt ? el("small", { class: "note", text: ` ${alHm(new Date(gcalPulledAt))}에 확인${gcalPulledMsg && ` · ${gcalPulledMsg}`}` }) : "");
 }
-// The line on top (home and calendar): what Google doesn't have yet. Shown on both phones, since it comes from the family doc.
-function gcalBarDraw() {
+// The line in the 알림창: what Google doesn't have yet. Shown on both phones, since it comes from the family doc.
+function gcalBarDraw() { gcalBarFill(); notiDraw(); }
+function gcalBarFill() {
   trashBarDraw();
   const bar = $("#gcalBar"); if (!bar) return;
   const nDel = gcalOn() ? Object.keys(gcalGdel).length : 0, nEv = gcalOn() ? Object.values(events).filter(gPending).length + gAutoPending().length : 0;
   bar.hidden = !(nDel || nEv); if (bar.hidden) { bar.replaceChildren(); return; }
-  gcalLoad();
+  gcalLoad(); if (gSrv()) bar.dataset.auto = "1"; else delete bar.dataset.auto;
   if (gSrv()) { bar.replaceChildren(el("span", { text: `⏳ 구글 캘린더에 10분쯤 안에 자동으로 들어가요 (${nDel + nEv}개)` }), el("button", { type: "button", class: "btn sm ghost", disabled: gcalBusy, text: gcalBusy ? "하는 중…" : "지금 넣기", onclick: () => gcalSync(true) })); return; }
   bar.replaceChildren(el("span", { text: nDel ? `⚠️ 지운 일정 ${nDel}개의 알림이 아직 올 수 있어요${nEv ? ` · 반영 안 된 일정 ${nEv}개` : ""}` : `📅 구글 캘린더에 아직 안 들어간 일정 ${nEv}개 (앱에는 저장됐어요)` }),
     el("button", { type: "button", class: "btn sm", disabled: gcalBusy, text: gcalBusy ? "하는 중…" : nDel ? "지금 지우기" : "구글에 넣기", onclick: () => gcalSync(true) }));
