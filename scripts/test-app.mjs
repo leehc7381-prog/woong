@@ -381,7 +381,7 @@ await t("캘린더에 적은 일정도 한 달 안이면 나중에 할 일에 �
   const a = await open("2026-12-29T10:00", { ls: { "yw.events": JSON.stringify({ events: { e1: ev("2027-01-26", "정기 검진"), e2: ev("2027-01-05", "보건소", { t: "10:00" }), e3: ev("2027-01-29", "한 달째 모임"), e4: ev("2027-01-30", "먼 일정"), e5: ev("2026-12-30", "내일 일정"), e6: ev("2027-01-07", "소독"), e7: ev("2027-01-08", "소독"), e8: ev("2027-01-09", "소독"), tdx: ev("2027-01-10", "여권 사진") },
     todo: { tb1: { x: "여권 사진", d: "2027-01-10", e: "tdx", at: 2 }, tb2: { x: "서류 내기", d: "2027-01-06", nc: 1, at: 3 } } }) } }), p = a.page;
   const L = () => p.locator("#todoList li:not(.done):not(.donetog)").allInnerTexts(), n = async x => (await L()).filter(y => y.includes(x)).length;
-  let l = (await L()).join("|"); assert.doesNotMatch(l, /정기 검진/); await p.click("#todoMore button"); l = (await L()).join("|"); assert.match(l, /내일 일정[^|]*내일[^]*보건소[^|]*1\/5\(화\) 10:00[^]*소독[^|]*1\/7\(목\) · 외 2번[^]*정기 검진[^|]*1\/26[^]*한 달째 모임[^|]*1\/29/); assert.doesNotMatch(l, /먼 일정/); assert.equal(await n("1개월 접종"), 1);
+  let l = (await L()).join("|"); assert.match(l, /내일 일정[^|]*내일[^]*보건소[^|]*1\/5\(화\) 10:00[^]*소독[^|]*1\/7\(목\) · 외 2번[^]*정기 검진[^|]*1\/26[^]*한 달째 모임[^|]*1\/29/); assert.doesNotMatch(l, /먼 일정/); assert.equal(await n("1개월 접종"), 1);
   assert.equal(await n("여권 사진"), 1); assert.equal(await n("소독"), 1); assert.equal(await n("먼 일정"), 0); assert.equal(await p.locator("#todoFar").count(), 0);
   // 날짜순(기본)이면 할 일과 날짜대로 섞이고, 드롭다운으로 바꿀 수 있어요
   assert.equal(await p.inputValue("#todoSort"), "due"); l = (await L()).join("|"); assert.match(l, /보건소[^]*서류 내기[^]*소독[^]*여권 사진[^]*정기 검진/); await p.selectOption("#todoSort", "name"); l = (await L()).join("|"); assert.match(l, /정기 검진[^]*서류 내기[^]*여권 사진/); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("yw.todoSort2")).L), "name");
@@ -1325,11 +1325,11 @@ await t("위쪽 탭: 홈·일정·가계부·기록·꿀팁, 기록은 투약·�
   await p.goto(URL0 + "?go=feed"); await p.waitForSelector("#careForm:visible"); assert.deepEqual(await panes(), ["gRec"]);
   assert.ok((await p.evaluate(() => localStorage.getItem("yw.care"))).includes('"sleep"')); assert.deepEqual(a.errors || [], []); await a.close();
 });
-await t("홈: 다가오는 일정은 할 일에 합쳐져서 가까운 5개만 먼저 보이고, 아빠 근무는 오늘 할 일 맨 위에", async () => {
+await t("홈: 다가오는 일정은 할 일에 합쳐져서 접지 않고 모두 보이고, 아빠 근무는 오늘 할 일 맨 위에", async () => {
   const ev = n => ({ "yw.events": JSON.stringify({ events: Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: "일정" + i, who: "all" }])) }) });
   const a = await open("2026-12-23T12:30", { ls: ev(7) }), p = a.page, n = () => p.locator("#todoList li", { hasText: "일정" }).count(); assert.equal(await p.locator("#today > *").count(), 1);
-  assert.match(await p.innerText("#todoListT li:first-child"), /아빠 근무 \S+\s+내일은 \S+/); assert.equal(await p.locator("#todoListT li:first-child input").count(), 0);
-  assert.equal(await n(), 5); assert.match(await p.innerText("#todoMore"), /5개 더 보기/); await p.click("#todoMore button"); assert.equal(await n(), 7); await p.click("#todoMore button"); assert.equal(await n(), 5);
+  assert.match(await p.innerText("#todoListT li:first-child"), /^아빠 근무 \S+ · 내일은 \S+$/); assert.ok(await p.evaluate(() => document.querySelector("#todoListT li").offsetHeight <= 44)); assert.equal(await p.locator("#todoListT li:first-child input").count(), 0);
+  assert.equal(await n(), 7); assert.equal(await p.locator("#todoMore").count(), 0);
   await p.selectOption("#todoSort", "hand"); assert.equal(await n(), 7); await a.close();
 });
 await t("끝낸 할 일은 오늘 할 일 7일, 나중에 할 일 30일 뒤 지워지고 일정·접종 기록은 남아요", async () => {

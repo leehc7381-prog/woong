@@ -964,6 +964,10 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 :root[data-skin="clay"] .todo .todos > li:not(.donetog, .clrdone, .empty) { border-radius: 20px; padding: 12px 10px 12px 14px; }
 :root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty) { padding: 12px 4px 12px 16px; border-radius: var(--ri); } :root[data-skin="photo"][data-flat] .todo .todos > li:not(.donetog, .clrdone, .empty, .asking, .drag) { background: #F7F7F7; }
 :root[data-flat] .todos .sub { font-size: 13px; }
+/* 아빠 근무는 한 줄로 작게 */
+:root .todo .todos > li.duty { min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; } :root[data-skin="board"] .todo .todos > li.duty { grid-column: 1 / -1; }
+:root .todo .todos > li.duty > a.tx { display: block; min-height: 0; padding: 9px 0; font-size: max(var(--fmin), .8rem); line-height: 1.5; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-flat] .todo .todos > li.duty > a.tx { font-size: 13px; }
 </style>
 <script>
 /* 화면 테마: 이 휴대폰에만 저장. yw.skin = 종이 (갱지·줄노트·모눈종이·메모지), yw.color = 색 ("" 원래색, "dark" 다크, 그 밖은 색 이름).
@@ -7910,8 +7914,9 @@ const calMarkDay = e => { const t = ymd(today0()); return e.d > t ? e.d : t; };
 const calMarkId = e => ("k" + calMarkDay(e).replace(/-/g, "") + String(e.id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
 function todayCalItems() {
   const t = ymd(today0());
-  const own = todoEvIds();
-  return allEvents().filter(e => evOverlaps(e, t, t) && (!e.vax || e.d === t) && !own.has(e.id))
+  // 예약하기 줄이 따로 있는 검진·접종은 권장일을 한 번 더 띄우지 않아요
+  const own = todoEvIds(), pre = new Set(bookItems().filter(b => !bkm[b.id]?.f).map(b => b.id));
+  return allEvents().filter(e => evOverlaps(e, t, t) && (!e.vax || (e.d === t && (e.done || !pre.has(e.bk)))) && !own.has(e.id))
     .sort((a, b) => (a.t || "99").localeCompare(b.t || "99"))
     .map(e => ({ e, done: e.vax || e.vk || e.hv ? !!e.done : !!todos[calMarkId(e)]?.done }));
 }
@@ -8220,7 +8225,7 @@ const todoSeen = {};
 // 아빠 근무: 체크할 일이 아니라서 칸 없이 오늘 할 일 맨 위에 보여 줘요. 누르면 캘린더로
 function dutyRow() {
   const t = today0(), a = shiftOn(ymd(t)), b = shiftOn(ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))); if (!a || !b) return null;
-  return el("li", { class: "duty" }, el("a", { class: "tx two", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, el("span", {}, "아빠 근무 ", el("b", { class: a.work ? "shw" : "shr", text: a.l })), el("span", { class: "sub", text: `내일은 ${b.l}` })));
+  return el("li", { class: "duty" }, el("a", { class: "tx", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, "아빠 근무 ", el("b", { class: a.work ? "shw" : "shr", text: a.l }), el("span", { text: ` · 내일은 ${b.l}` })));
 }
 function renderTodos() {
   if (todoDragging) return;
@@ -8238,9 +8243,7 @@ function renderTodos() {
     const item = x => x.b ? bookItem(x.b) : x.e ? calItem(x) : todoItem(x, false);
     const was = todoSeen[k], now = new Set([...top, ...list].map(x => x.b?.id || x.e?.id || x.id)); todoSeen[k] = now;   // 새로 생긴 할 일만 '톡' 붙어요 (메모지 보드)
     const dOf = x => x.d || x.e?.d || x.b?.end || "9999", rows = k === "L" && todoSort.L === "due" ? [...top, ...list].sort((a, b) => dOf(a).localeCompare(dOf(b))).map(item) : [...top.map(item), ...list.map(v => todoItem(v, hand))];   // 마감순이면 캘린더 일정도 날짜대로 섞어요
-    // 나중에 할 일은 가까운 5개만 먼저. 직접 순서를 정할 때는 끌어 옮기게 다 보여 줘요
-    const cut = k === "L" && !hand && rows.length > 5 ? rows.length - 5 : 0, moreRow = cut ? el("li", { class: "donetog", id: "todoMore" }, el("button", { type: "button", "aria-expanded": String(!!todoOpen.M), text: todoOpen.M ? "가까운 5개만 보기 ▴" : `${cut}개 더 보기 ▾`, onclick: () => { todoOpen.M = !todoOpen.M; todoDelAsk = null; renderTodos(); } })) : null;
-    $(ul).replaceChildren(...(duty ? [duty] : []), ...(n ? (cut && !todoOpen.M ? rows.slice(0, 5) : rows) : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]), ...(moreRow ? [moreRow] : []),
+    $(ul).replaceChildren(...(duty ? [duty] : []), ...(n ? rows : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
       ...(open ? doneList.map(item) : []),
