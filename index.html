@@ -1678,14 +1678,16 @@ body { background-image: var(--tex); background-attachment: fixed; }
   --side: 22px; --sec: 32px; --pad: 22px; --rb: 10px; --ri: 12px; --r-card: 16px; --h2: 23px; --w2: 400; --ls: -.03em; --ms: 280ms; --ease: cubic-bezier(.25,.1,.25,1); --shadow: 0 2px 8px #1414130A;
 }
 :root[data-skin="press"][data-flat] body { font-size: 16px; } :root[data-skin="press"][data-flat] .wrap { max-width: 520px; padding-top: 16px; gap: 16px; }
-:root[data-skin="press"][data-flat] .logo { font-size: 20px; } :root[data-skin="press"][data-flat] #dday { background: none; padding: 0; } :root[data-skin="press"][data-flat] #dday b { font: 400 17px/1 var(--f-num); } :root[data-skin="press"][data-flat] #findBtn { display: none; }
+:root[data-skin="press"][data-flat] .logo { font-size: 20px; } :root[data-skin="press"][data-flat] :is(#dday, #findBtn) { display: none; }   /* 날수는 홈 큰 제목에 있어요 */
+/* 맨 윗줄: 글꼴마다 글자 자리가 달라서 제목과 아이콘의 가운데를 맞춰요. 설정 아이콘 끝은 아래 줄 끝에 맞춰요 */
+:root[data-skin="press"][data-flat] .logo { position: relative; top: -1.5px; } :root[data-skin="press"][data-flat] #setBtn { margin-right: -11px; }
 :root[data-skin="press"][data-flat] .tabs { border-bottom: 1px solid var(--line2); gap: 0; } :root[data-skin="press"][data-flat] .tab { border-radius: 0; color: #5E5D59; font-size: 16px; } :root[data-skin="press"][data-flat] .tab[aria-current="page"] { background: none; color: #944A33; box-shadow: inset 0 -2px 0 #A8583F; }
 /* 홈: 비운 자리, 큰 명조, 상자 하나, 왼쪽 버튼 */
-:root[data-skin="press"][data-flat] .hero { background: none; border: 0; padding: 56px 0 0; gap: 12px; } :root[data-skin="press"][data-flat] .hero-t { grid-template-columns: 124px minmax(0, 1fr); gap: 0; } :root[data-skin="press"][data-flat] .hero-t > div { display: contents; }
+:root[data-skin="press"][data-flat] .hero { background: none; border: 0; padding: 8px 0 0; gap: 12px; } :root[data-skin="press"][data-flat] .hero-t { grid-template-columns: 124px minmax(0, 1fr); gap: 0; } :root[data-skin="press"][data-flat] .hero-t > div { display: contents; }
 :root[data-skin="press"][data-flat] .hero h2 { grid-area: 1 / 1 / 2 / 3; font: 400 40px/50px var(--f-display); letter-spacing: -.04em; color: #141413; text-align: left; margin-bottom: 16px; }
 :root[data-skin="press"][data-flat] .hero-t::before { content: ""; grid-area: 2 / 1 / 4 / 3; align-self: stretch; border-radius: 16px; background: #FFFFFE; border: 1px solid #14141329; box-shadow: 0 2px 8px #1414130A; }
 :root[data-skin="press"][data-flat] .hphoto { grid-area: 2 / 1 / 4 / 2; margin: 14px 0 14px 14px; width: 104px; height: 104px; border-radius: 12px; } :root[data-skin="press"][data-flat] .hann { grid-area: 2 / 2; padding: 14px 18px 0 8px; align-self: end; font-size: 15.5px; line-height: 27px; } :root[data-skin="press"][data-flat] .hev { grid-area: 3 / 2; padding: 0 18px 14px 8px; margin: 0; align-self: start; font-size: 15.5px; line-height: 27px; color: #141413; font-weight: 400; }
-:root[data-skin="press"][data-flat] .hrec { order: 2; border: 0; padding: 0; text-align: left; font-size: 14px; } :root[data-skin="press"][data-flat] .herobtn { justify-self: start; }
+:root[data-skin="press"][data-flat] .hrec { order: 2; border: 0; padding: 0; text-align: left; font-size: 14px; }
 :root[data-skin="press"][data-flat] .grow-h h2 { font-size: 34px !important; } :root[data-skin="press"][data-flat] .grow-h { padding-top: 16px; }
 :root[data-skin="press"][data-flat] :is(.gcard) h4 { font-weight: 400; }
 /* 선으로만 나눈 목록 */
@@ -8885,7 +8887,6 @@ function renderToday() {
   setRowsDraw(); const box = $("#today"); if (!box || curView() !== "home") return;
   renderTodos();
   const t0 = today0(); syncMonths(); const hero = homeCard(t0);
-  if (document.documentElement.dataset.skin === "press") hero.append(el("button", { type: "button", class: "btn herobtn", text: "할 일 추가", onclick: () => todoAddForm(true) }));   // 상자 바로 아래 왼쪽의 주버튼
   box.replaceChildren(hero);
 }
 // 할 일을 끝내면 누른 자리에서 종이 가루가 잠깐 날려요 (클레이 테마만).
