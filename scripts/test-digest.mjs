@@ -166,4 +166,14 @@ t("구글에서 지운 일정: 휴지통으로, 많으면 먼저 물어봐요", 
   assert.equal(W.gcalPullPlan(gone(["a"]), { [id]: { ...ev.ea, g: W.gidOf(id) } }).del.length, 0);   // 되돌린 일정은 다시 안 지워져요
   assert.equal(W.trashOld({ a: { x: 0 }, b: { x: 29 * 864e5 } }, 31 * 864e5).join(), "a");
 });
+t("할 일이 캘린더와 이어져 있으면 알림에는 한 번만, 날짜는 일정의 날", () => {
+  const doc = { birthDate: "2026-12-15", vax: { bk_c1: "2026-12-28" }, events: { tdt1: { d: "2027-01-09", t: "", title: "여권 사진", who: "all" }, bkx: { d: "2027-01-18", t: "10:00", title: "1차 영유아검진 (서구보건소)", who: "baby" }, bkm: { bk_c1: { e: "bkx" } },
+    todo: { t1: { x: "여권 사진", d: "2027-01-09", e: "tdt1", at: 1 }, t2: { x: "검진 가기", d: "2027-01-10", b: "bk_c1", at: 2 } } } };
+  assert.equal(W.digest(doc, "2027-01-09").body.match(/여권 사진/g).length, 1);
+  assert.match(W.digest(doc, "2027-01-10").body, /☐ 여권 사진 \(밀린 일\)/); assert.doesNotMatch(W.digest(doc, "2027-01-10").body, /검진 가기/);
+  const b = W.digest(doc, "2027-01-18").body; assert.match(b, /10:00 1차 영유아검진/); assert.doesNotMatch(b, /검진 가기/);
+  // 일정이 지워졌으면 할 일에 적은 날로
+  delete doc.events.bkx; assert.match(W.digest(doc, "2027-01-10").body, /☐ 검진 가기/);
+});
+
 console.log(`\n${n}개 모두 통과`);
