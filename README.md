@@ -9,10 +9,12 @@
 - `firestore.rules`: Firestore 보안 규칙(2단계). Firebase 콘솔 → Firestore → 규칙 탭에 붙여넣어요. 기록을 새 방식으로 옮긴 뒤 **예전 사본이 정리된 다음**(앱 설정 → 공통 → 백업 아래 "예전 사본 정리 끝")에 게시해요. 그 전에는 `firestore-step1.rules`. 자세한 건 `docs/storage-plan.md`.
   - **새 가족 코드를 만들 때:** 평소에는 규칙이 새 가족 문서를 못 만들게 막아요(`create: if false`). 꼭 만들어야 하면 ① Firebase 콘솔 → Firestore → 규칙에서 `match /families/{code}` 안의 `allow create: if false;` 를 `allow create: if request.auth != null && request.resource.data.keys().hasOnly(famFields()) && famShapeOk(request.resource.data);` 로 바꿔 게시 → ② 앱에서 "새 가족 코드 만들기" → ③ **바로** `if false` 로 되돌려 게시해요. 꿀팁·기록 문서는 가족 문서가 있을 때만 쓸 수 있어요. 이미 쓰는 코드는 규칙을 바꿔도 그대로 돼요.
 - `manifest.webmanifest`, `icon-*.png`: 홈 화면 앱 설정
+- `themes/*.webmanifest`: 테마 바닥색마다 하나씩 만든 홈 화면 앱 설정. 휴대폰 맨 아래 단추 줄 색이 이 색을 따라가요. `manifest.webmanifest` 나 테마 바닥색을 바꾸면 `node scripts/build-manifests.mjs` 로 다시 만들어요.
 - 화면 테마: `index.html` 의 `data-skin` 블록. 설정 → 공통 맨 위에서 골라요. `clay`(소프트 클레이 & 벤토, 시제품)는 색까지 정해져 있고 홈 맨 위는 `clayToday()` 가 그려요. `board`(메모지 보드), `photo`(화이트 포토), `press`(종이 활판)처럼 명세로 만든 테마는 `data-flat` 공통 바탕 위에 색과 모양만 얹어요. 홈 일정은 `flatUp()`, 그림 글자를 선 아이콘으로 바꾸는 일은 `flatTx()` 가 맡아요. 더 만들 때는 `applySkin()` 의 `FLAT` 과 `themeBlock()` 의 목록에 한 줄씩 넣어요.
 
 ## 시험 (PR 마다 자동)
 - `node scripts/test-digest.mjs`: 날짜·알림·말로 기록하기·구글 가져오기 계산
+- `node scripts/build-manifests.mjs --check`: 테마별 홈 화면 앱 설정이 원본과 같은지
 - `node scripts/test-app.mjs`: 진짜 앱을 크롬으로 열어 눌러 봐요. 이름 일부를 붙이면 그것만 돌아요 (`node scripts/test-app.mjs "8."`).
 - `node scripts/test-apps-script.mjs`: 자동 동기화 스크립트를 흉내 낸 구글과 에뮬레이터로 (에뮬레이터가 있을 때만)
 - `node scripts/test-rules.mjs`: Firestore 에뮬레이터에서 보안 규칙. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8099` 를 주면 `test-app.mjs` 도 "두 폰" 시험까지 해요. 에뮬레이터 띄우는 법은 `.github/workflows/test.yml` 에 있어요. 진짜 가족 자료에는 닿지 않아요.

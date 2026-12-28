@@ -23,6 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/test-digest.mjs
       - run: node scripts/build-apps-script.mjs --check
+      - run: node scripts/build-manifests.mjs --check
       # Firestore 에뮬레이터 (진짜 가족 자료에는 닿지 않아요). 받은 파일은 해시로 확인해요.
       - name: 에뮬레이터 받기
         run: |
