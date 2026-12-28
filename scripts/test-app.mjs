@@ -1141,7 +1141,7 @@ if (EMU) await t("예약하기: 두 폰이 메모와 날짜를 같이 봐요", a
   const a = await open("2026-12-23T05:30", { fam }), b = await open("2026-12-23T05:30", { fam });
   const row = ".todos button.tx:has-text('BCG 접종')";
   await a.page.click(row); await a.page.fill("#sheet textarea", "서구보건소"); await a.page.fill("#sheet input[type=date]", "2027-01-06"); await a.page.click("#sheet button[type=submit]");
-  await b.page.waitForFunction(() => /BCG 접종[\s\S]*방문하기[\s\S]*1\/6/.test(document.querySelector("#todoList").innerText)); await b.page.click(row);
+  await b.page.waitForFunction(() => /BCG 접종[\s\S]*1\/6[\s\S]*방문하기/.test(document.querySelector("#todoList").innerText)); await b.page.click(row);
   assert.equal(await b.page.inputValue("#sheet textarea"), "서구보건소");
   await b.page.fill("#sheet textarea", "서구보건소 10시"); await b.page.click("#sheet button[type=submit]");
   await a.page.waitForSelector(".todos .memo[title='서구보건소 10시']");
