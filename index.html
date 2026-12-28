@@ -4519,14 +4519,18 @@ const PART_C = ["live", "baby", "fix", "save", "out"], readLsp = v => PART_C.inc
 // 국민행복카드 바우처 (지금은 저장만 해 둬요): 바우처(lvc) = { t 이름, a 받은 돈, e 기한, l: { a, d } 직접 적은 잔액 }, 쓴 것(lvu) = { v 바우처, d, t, a }. 생활비·이벤트비나 남은 돈에는 안 들어가요
 const readLvc = v => v && typeof v === "object" && +v.a > 0 && wonOk(v.a) ? { t: str(v.t, 20) || "바우처", a: Math.round(+v.a), ...(ymdOk(v.e) ? { e: v.e } : {}), ...(v.l && v.l.a != null && wonOk(v.l.a) && ymdOk(v.l.d) ? { l: { a: Math.round(+v.l.a), d: v.l.d } } : {}) } : null;
 const readLvu = v => v && typeof v === "object" && /^v[a-z0-9]{4,24}$/.test(v.v || "") && ymdOk(v.d) && ledWon(v.a) ? { v: v.v, d: v.d, t: str(v.t, 40) || "(이름 없음)", a: Math.round(+v.a), ...(/^\d\d:\d\d$/.test(v.h) ? { h: v.h } : {}), ...(v.b != null && wonOk(v.b) ? { b: Math.round(+v.b) } : {}) } : null;
-// 적금 통장(lsv) = { t 이름, w 누구 것, a 매달 금액, d 넣는 날, own: 1 이면 개인 통장·월급에서 바로 나가는 것, auto: 1 이면 매달 나가는 것으로 알아서 세기 (own 일 때만. 가족 통장은 은행 내역으로만 세요), f 시작한 달, mt 만기 달, e 마지막으로 넣은 달,
+// 적금 통장(lsv) = { t 이름, w 누구 것, a 매달 금액, d 넣는 날, own: 1 이면 개인 통장·월급에서 바로 나가는 것, auto: 1 이면 매달 나가는 것으로 알아서 세기 (own 일 때만. 공동통장은 은행 내역으로만 세요), f 시작한 달, mt 만기 달, e 마지막으로 넣은 달,
+//   z 찾은 것(만기·해지) = { d 찾은 날, a 찾은 돈, b 원금(모르면 없음), to: joint 공동통장 | own 개인 통장 | save 다시 적금·예금, p 그 가운데 넣은 돈, r: joint 이면 이어진 입금 id (0 이면 잇지 않기), n: save 이면 넣은 통장 id, nw: 1 이면 그때 만든 통장 }, nz 만기로 찾은 돈이 아니라고 한 입금 id,
 //   sb·sd 그날까지 모은 돈, al 은행 내역에 나오는 다른 이름들, v: { mYYYYMM: 그달만 다른 금액. 0 이면 안 넣음 } }
-// own 은 적금 탭의 모은 돈에만 세고, 요약의 적금과 남은 돈에는 안 들어가요 (가족 통장을 안 거쳐서)
+// own 은 적금 탭의 모은 돈에만 세고, 요약의 적금과 남은 돈에는 안 들어가요 (공동통장을 안 거쳐서)
 const readLsv = v => { if (!v || typeof v !== "object" || !str(v.t, 30) || (v.a != null && !wonOk(v.a))) return null;
   const x = { t: str(v.t, 30) }; if (+v.a > 0) x.a = Math.round(+v.a); if (v.w === "dad" || v.w === "mom") x.w = v.w; if (intIn(v.d, 1, 31)) x.d = intIn(v.d, 1, 31);
   if (v.own) x.own = 1; if (v.own && v.auto) x.auto = 1; for (const k of ["f", "mt", "e"]) if (ymOk(v[k])) x[k] = v[k];
   if (v.sb != null && wonOk(v.sb) && ymdOk(v.sd)) { x.sb = Math.round(+v.sb); x.sd = v.sd; }
   const al = (Array.isArray(v.al) ? v.al : []).map(t => str(t, 60)).filter(Boolean).slice(0, 6); if (al.length) x.al = al;
+  const z = v.z; if (z && typeof z === "object" && ymdOk(z.d) && +z.a > 0 && wonOk(z.a) && ["joint", "own", "save"].includes(z.to)) { const n = k => z[k] != null && z[k] !== "" && wonOk(z[k]) && +z[k] > 0 ? { [k]: Math.round(+z[k]) } : {};
+    x.z = { d: z.d, a: Math.round(+z.a), to: z.to, ...n("b"), ...(z.to === "own" ? {} : { p: n("p").p || Math.round(+z.a) }), ...(z.to === "joint" && (z.r === 0 || LED_ID.test(z.r || "")) ? { r: z.r } : {}), ...(z.to === "save" && /^s[a-z0-9]{4,24}$/.test(z.n || "") ? { n: z.n, ...(z.nw ? { nw: 1 } : {}) } : {}) }; }
+  const nz = (Array.isArray(v.nz) ? v.nz : []).filter(i => typeof i === "string" && LED_ID.test(i)).slice(-20); if (nz.length) x.nz = nz;
   const m = Object.fromEntries(Object.entries(v.v && typeof v.v === "object" ? v.v : {}).filter(([k, a]) => /^m\d{6}$/.test(k) && a != null && wonOk(a)).map(([k, a]) => [k, Math.round(+a)])); if (Object.keys(m).length) x.v = m;
   return x; };
 function readLed(g) {
@@ -4557,7 +4561,7 @@ const INST_T = { live: "생활비", baby: "이벤트비", fix: "고정비" }, in
 // 등록한 달부터만 세서 지난달 합계는 안 바뀌어요. regDue[달] = 그 달에 나갈 것들 (ledAll 이 채워요)
 const regDue = {}, regSince = it => { const t = it.id.length >= 12 ? idAt(it.id) : 0; return it.f || ymOf(t ? new Date(t) : new Date()); };
 const regLike = (it, a, t, n) => { const x = ledSame(it.t), y = ledSame(t); return (Math.min(x.length, y.length) > 1 && (x.includes(y) || y.includes(x))) || n === a; };
-// 개인 카드로 산 것: 산 돈이 아니라 가족 통장에서 카드 주인에게 보낸 돈만 세요. 회차(달)마다 은행 내역의 이체 하나와 이어서, 새 줄을 만들지 않으니 두 번 세지 않아요
+// 개인 카드로 산 것: 산 돈이 아니라 공동통장에서 카드 주인에게 보낸 돈만 세요. 회차(달)마다 은행 내역의 이체 하나와 이어서, 새 줄을 만들지 않으니 두 번 세지 않아요
 // 저절로 잇는 것: 이름이나 메모에 산 것의 이름이 있고 금액이 30% 안, 또는 카드 주인에게 보낸 이체이고 금액이 5% 안(이자), 그런 것이 딱 하나일 때. 나머지는 ask 로 물어봐요
 const pcSlots = [];   // { it, m 달, k 몇 번째, d 보낼 날, a 금액, row 이은 이체, ask 물어볼 이체들 }. ledAll 이 채워요
 const pcCard = it => `${whoNm(it.pw)} ${it.b ? `${it.b}카드` : "개인통장"}`, pcNth = z => z.it.n > 1 ? `${z.k}/${z.it.n}번째` : "";
@@ -4646,7 +4650,7 @@ function ledAll() {
   // 일부만 옮긴 것. 새 파일에서 금액이 줄었으면 남은 만큼만 나눠요
   for (const x of [...all]) { x.sk = !growth.lsp?.[x.id] && x.same && growth.lsp?.[x.same.id] ? x.same.id : x.id; if (x.inst || x.gone || x.a <= 0) continue; const whole = x.a;
     for (const [p, v] of Object.entries(growth.lsp?.[x.sk] || {}).sort((a, b) => a[0].localeCompare(b[0]))) { const a = (x.s === GIFT) !== !!v.u ? 0 : Math.min(v.a, x.a); if (!a) continue; x.a -= a; (x.parts ||= []).push(p); x.whole = whole; all.push({ id: p, d: x.d, ym: x.ym, t: v.t || ledName(x), c: v.c, s: x.s, a, p: `${ledName(x)}에서`, m: "", of: x.id }); } }
-  backLink(all);
+  matLink(all, add); backLink(all);
   lsvSlip(all.filter(x => !x.gone && (x.c === "save" || x.c === "mine")), all, now);
   return [...all.filter(x => !x.gone), ...add].sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
 }
@@ -4819,23 +4823,27 @@ function ledCards(tab) {
   if (tab === "baby") { const l = of("baby"), year = fixAll().filter(x => (x.k === "y" || (x.k === "o" && x.f >= now)) && !isSave(x) && !(x.e && x.e < now) && !fixDue(x, ym)), d = el("details", { class: "lfold lhand" }, el("summary", {}, el("span", { text: "직접 적은 것만 분류별로 보기" }))); d.append(...babyMoney()); d.open = ledOpen.has("hand"); d.addEventListener("toggle", () => d.open ? ledOpen.add("hand") : ledOpen.delete("hand"));
     return [top(`${mon} 이벤트비`, ledSum(l), el("small", { text: `지금까지 모두 ${wonFmt(ledSum(all.filter(x => x.c === "baby")))}` }), giftIn(l), moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null), list("이벤트비 목록", [...l, ...pcWait("baby", ym)], "baby", el("div", { class: "lfoot" }, year.length ? later(year) : null, hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("baby")))), Object.keys(growth.money || {}).length ? el("section", { class: "gcard" }, d) : null, ...housePay("inst", "baby")].filter(Boolean); }
   if (tab === "save") {
-    const { got, rest } = lsvMonth(all, ym), have = lsvSaved(all), L = lsvAll(), live = L.filter(([id, x]) => got[id] || !lsvOver(x)), over = L.filter(x => !live.includes(x)), own = sumBy(live, ([id]) => got[id]?.x || 0) + ledSum(of("mine")), fam = ledSum(of("save")), known = Object.values(have);
+    const { got, rest } = lsvMonth(all, ym), have = lsvSaved(all), L = lsvAll(), live = L.filter(([id, x]) => x.z ? ym < x.z.d.slice(0, 7) : got[id] || !lsvOver(x) || (x.mt && !x.e)), over = L.filter(x => !live.includes(x)), own = sumBy(Object.values(got), g => g.x) + ledSum(of("mine")), fam = ledSum(of("save")), known = Object.values(have);
     const acct = ([id, x]) => { const g = got[id], day = lsvDay(x, ym), put = () => { const today = ymd(new Date()), d = ym === now ? today : day; ledSave(x.own ? { [`lsv.${id}.v.${mKey(ym)}`]: x.a } : { [`lad.${newHouseId("a")}`]: readLad({ d, t: lsvName(x), c: "save", a: x.a }) }, `${lsvName(x)} ${wonFmt(x.a)}, 넣었어요`); };
+      if (x.z && ym >= x.z.d.slice(0, 7)) { const z = x.z, i = z.to === "joint" ? all.find(y => y.mat === id) : null, kv = (t, v, ...k) => el("div", { class: "lwh" }, el("span", { text: t }), el("span", { text: v }), ...k);
+        return shelf(id, lsvName(x), `${z.d.slice(2, 4)}년 ${matMd(z)}에 찾음`, wonFmt(z.a), z.b ? kv("모은 돈", wonFmt(z.b)) : null, z.b && z.a > z.b ? kv("이자", wonFmt(z.a - z.b)) : null, kv(z.to === "own" ? "개인 통장에 두었어요" : z.to === "joint" ? "공동통장에 넣었어요" : `${growth.lsv[z.n] ? lsvName(growth.lsv[z.n]) : "다시 적금·예금"}에 넣었어요`, z.p ? wonFmt(z.p) : ""),
+          i && !i.wait ? el("div", { class: "lwh" }, el("span", { text: `${matMd(i)} ${ledName(i)} 입금과 이었어요` }), hBtn("linkbtn", "이 입금이 아니에요", () => ledSave({ [`lsv.${id}`]: readLsv({ ...x, z: { ...z, r: undefined }, nz: [...(x.nz || []), i.id] }) }, "입금으로 돌려놓았어요"))) : null, ...(g?.rows || []).map(r => line(r)), el("div", { class: "ldest" }, hBtn("btn ghost", "고치기", () => ledMatSheet(id)))); }
+      const ripe = x.mt && x.mt <= now;
       return shelf(id, lsvName(x), [x.a ? `매달 ${x.d ? (x.d === 31 ? "말일 " : x.d + "일 ") : ""}${wonBig(x.a)}` : "", have[id] != null ? `모은 돈 ${wonBig(have[id])}` : ""].filter(Boolean).join(" · "), g ? wonFmt(g.a) : "-", ...(g?.rows || []).map(r => line(r)),
-        x.mt ? el("div", { class: "lwh" }, el("span", { text: "만기" }), el("span", { text: ymLabel(x.mt) })) : null, el("div", { class: "ldest" }, !g && x.a && lsvDue(x, ym) ? hBtn("btn ghost", "넣었어요", put) : x.own && !(g?.rows.length && !g.x) ? hBtn("btn ghost", `${mon} 고치기`, () => ledSavMon(id, ym)) : null, hBtn("btn ghost", "통장 고치기", () => ledSavSheet(id)))); };
-    return [top(`${mon} 적금`, fam + own, own ? el("small", { text: `가족 통장 ${wonFmt(fam)} · 개인 통장 ${wonFmt(own)}` }) : null, known.length ? el("small", { id: "savAll", text: `지금까지 모은 돈 ${wonFmt(sumBy(known, x => x))}${known.length < L.length ? ` (${known.length}개 통장)` : ""}` }) : null),
-      el("section", { class: "gcard", id: "savBox" }, el("h3", { text: "적금 통장" }), live.length ? el("div", {}, live.map(acct)) : emptyS("등록한 통장이 없어요."), over.length ? el("div", {}, shelf("over", "끝난 통장", "", `${over.length}개`, ...over.map(acct))) : null, hBtn("btn ghost", "＋ 적금 통장 넣기", () => ledSavSheet())),
+        x.mt ? el("div", { class: "lwh" }, el("span", { text: "만기" }), el("span", { text: ymLabel(x.mt) })) : null, el("div", { class: "ldest" }, !g && x.a && lsvDue(x, ym) ? hBtn("btn ghost", "넣었어요", put) : x.own && !(g?.rows.length && !g.x) ? hBtn("btn ghost", `${mon} 고치기`, () => ledSavMon(id, ym)) : null, hBtn("btn ghost", "통장 고치기", () => ledSavSheet(id)), hBtn(ripe ? "btn" : "btn ghost", x.mt && !ripe ? "중간에 찾았어요" : "만기로 찾았어요", () => ledMatSheet(id)))); };
+    return [top(`${mon} 적금`, fam + own, own ? el("small", { text: `공동통장 ${wonFmt(fam)} · 개인 통장 ${wonFmt(own)}` }) : null, known.length ? el("small", { id: "savAll", text: `지금까지 모은 돈 ${wonFmt(sumBy(known, x => x))}${known.length < L.filter(x => !x[1].z).length ? ` (${known.length}개 통장)` : ""}` }) : null),
+      el("section", { class: "gcard", id: "savBox" }, matAskBox(all), el("h3", { text: "적금 통장" }), live.length ? el("div", {}, live.map(acct)) : emptyS("등록한 통장이 없어요."), over.length ? el("div", {}, shelf("over", "끝난 통장", "", `${over.length}개`, ...over.map(acct))) : null, hBtn("btn ghost", "＋ 적금 통장 넣기", () => ledSavSheet())),
       rest.length ? el("section", { class: "gcard" }, el("h3", { text: "그 밖의 적금·예금" }), el("div", {}, rest.map(x => line(x)))) : null,
       bars("달마다 적금", m => { const g = lsvMonth(all, m).got; return ledSum(of("save", m)) + ledSum(of("mine", m)) + sumBy(L, ([id]) => g[id]?.x || 0); }), ...(fixAll().some(isSave) ? housePay("save") : [])].filter(Boolean);
   }
-  // 요약: 입금 − 생활비 − 이벤트비 − 고정비 − 적금 = 남은 돈. 할부는 속한 탭의 금액에 들어 있어요
-  const i = ledSum(of("in")), o = spent(ym) + ledSum(of("save")), out = of("out"), real = ym >= LED_REAL ? ledReal(all, ym, i, o) : null;
+  // 요약: 입금 − 생활비 − 이벤트비 − 고정비 − 적금 = 남은 돈. 만기로 찾아 공동통장에 넣은 돈은 입금과 따로 보이고 남은 돈에는 더해요. 할부는 속한 탭의 금액에 들어 있어요
+  const i = ledSum(of("in")), o = spent(ym) + ledSum(of("save")), out = of("out"), mat = ledSum(of("mat")), real = ym >= LED_REAL ? ledReal(all, ym, i, o) : null;
   const plain = (t, a) => el("div", { class: "lgo", style: "cursor:default" }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i")), bal = (t, m, v, id) => el("button", { type: "button", class: "lgo", "data-bal": id, onclick: () => ledAccSheet(m) }, el("span", {}, t, v ? el("small", { class: "lcnt", text: `${+v.d.slice(5, 7)}/${+v.d.slice(8)}` }) : null), el("b", { text: v ? wonFmt(v.a) : "잔액 적기" }), el("i", { "aria-hidden": "true", text: "›" }));
   const go = c => el("button", { type: "button", class: "lgo", "data-go": c, onclick: () => { moneyGo(c, true); window.scrollTo(0, 0); } }, el("span", c === "in" ? { text: "입금" } : { class: "mdot", style: `--mc:var(--m-${c})`, text: LED_ALL[c] }), el("b", { text: wonFmt(ledSum(of(c))) }), el("i", { "aria-hidden": "true", text: "›" }));
   // 한 칸 들인 작은 줄: 보여 주기만 하고 어디에도 더하지 않아요. 상품권 충전은 그 칸에 이미 든 돈(있을 때만), 월급에서 미리 뺀 적금(own)은 입금에도 적금에도 없는 돈
-  const sub = (k, t, a, c, open) => el("button", { type: "button", class: "lgo lgosub", "data-sub": k, onclick: () => { if (open) ledOpen.add(open); moneyGo(c, true, open ? "cat" : ""); window.scrollTo(0, 0); } }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i", { "aria-hidden": "true", text: "›" }));
+  const sub = (k, t, a, c, open) => el("button", { type: "button", class: "lgo lgosub", "data-sub": k, onclick: () => { if (open) ledOpen.add(open); moneyGo(c, true, open && c !== "save" ? "cat" : ""); window.scrollTo(0, 0); } }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i", { "aria-hidden": "true", text: "›" }));
   const sav = lsvMonth(all, ym).got, own = sumBy(Object.values(sav), g => g.x);
-  return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["live", "baby", "fix", "save"].map(c => [c, ledSum(of(c))]), real?.left), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), real?.take ? plain("밝은미래에서 꺼낸 돈", real.take) : null, ...["live", "baby", "fix"].flatMap(c => [go(c), giftSum(of(c)) ? sub("gift" + c, GIFT, giftSum(of(c)), c, c + GIFT) : null]), go("save"), own ? sub("own", "＋ 월급에서 미리 뺀 적금", own, "save") : null, real?.put ? plain("밝은미래로 보낸 돈", real.put) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])),
+  return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["live", "baby", "fix", "save"].map(c => [c, ledSum(of(c))]), real ? real.left : mat ? i + mat - o : undefined), matAskBox(all), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), mat ? sub("mat", "＋ 적금 만기로 찾은 돈", mat, "save", "walover") : null, real?.take ? plain("밝은미래에서 꺼낸 돈", real.take) : null, ...["live", "baby", "fix"].flatMap(c => [go(c), giftSum(of(c)) ? sub("gift" + c, GIFT, giftSum(of(c)), c, c + GIFT) : null]), go("save"), own ? sub("own", "＋ 월급에서 미리 뺀 적금", own, "save") : null, real?.put ? plain("밝은미래로 보낸 돈", real.put) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])),
       el("div", { id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store())), hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("live")), hFlash()),
     bars("달마다 쓴 돈", spent),
     out.length ? el("section", { class: "gcard" }, fold("out", "공동 지출에서 뺀 것", out, "mv", ledSum(out.filter(x => !x.paid)))) : null,
@@ -4853,8 +4861,8 @@ function ledAccSheet(m) {
   openSheet(`${+m.slice(5)}월 통장 잔액`, f); setTimeout(() => IN[0][2].focus(), 50);
 }
 function ledReal(all, ym, i, o) {
-  const prev = accSum(ymAdd(ym, -1)), cur = accSum(ym); if (!prev && !cur) return { left: i - o, put: 0, take: 0, gap: 0 };
-  const M = all.filter(x => x.ym === ym), pot = M.filter(x => x.c === "pot"), put = sumBy(pot, x => Math.max(0, x.a)), take = sumBy(pot, x => Math.max(0, -x.a)), calc = prev ? prev.a + i + take - o - put : null;
+  const prev = accSum(ymAdd(ym, -1)), cur = accSum(ym); const mat = sumBy(all.filter(x => x.c === "mat" && x.ym === ym && !(cur && x.wait && x.d > cur.d)), x => x.a); if (!prev && !cur) return { left: i + mat - o, put: 0, take: 0, gap: 0 };   // 잔액을 본 뒤에 찾은 돈은 그 잔액에 아직 없어요
+  const M = all.filter(x => x.ym === ym), pot = M.filter(x => x.c === "pot"), put = sumBy(pot, x => Math.max(0, x.a)), take = sumBy(pot, x => Math.max(0, -x.a)), calc = prev ? prev.a + i + mat + take - o - put : null;
   return { left: cur ? cur.a : calc, put, take, gap: cur && prev ? cur.a - calc : 0 };
 }
 // 원형 왼쪽 위: 은행 내역 파일을 마지막으로 불러온 날. 적어 둔 날이 없으면(예전에 불러온 것) 들어 있는 마지막 은행 내역 날짜까지
@@ -4985,7 +4993,7 @@ function ledSheet(id, c0, dir = 1, pre = null) {
   let c = old ? ledTo(growth.lmv?.[id]?.c || old.c) : c0, vary = !!pre?.vary; const neg = !!pre?.neg; if (old?.c === "pot") dir = old.a < 0 ? -1 : 1;
   const d = el("input", { type: "date", id: "laD", required: true, "aria-label": "날짜", value: old?.d || (pre ? pre.d || "" : ymd(new Date())) }), a = numIn("laA", old ? Math.abs(old.a) : pre?.a || "", "0", "금액 (원)"), t = el("input", { type: "text", id: "laT", maxlength: "40", autocomplete: "off", "aria-label": "이름", value: old?.t || pre?.t || "" }), m = el("input", { type: "text", id: "laM", maxlength: "60", autocomplete: "off", placeholder: "메모 (선택)", "aria-label": "메모", value: old?.m || pre?.m || "" }), need = el("p", { class: "warnbox", role: "alert", hidden: true, text: "어디에 넣을지 골라 주세요." });
   const pick = label => el("div", { class: "pick", role: "group", "aria-label": label, hidden: true }), chips = el("div", { class: "chips" }), inst = instCheck(a, d, () => { fr.inst(inst.on()); draw(); }, null, pre?.inst), fr = frPick(old?.fr), every = pick("금액이 매달 같은가요"), dLab = el("span", { text: "날짜" }), more = pick("넣었나요, 뺐나요"), sav = pick("어느 통장"), tBox = el("div", { style: "grid-column: 1 / -1" }, t), mBox = el("div", { style: "grid-column: 1 / -1" }, m), kinds = { live: "생활비", fix: "고정비", baby: "이벤트비", save: "적금·예금", in: "입금", pot: "공동 창고", ...(c === "out" ? { out: LED_C.out } : {}) };
-  // 개인통장이나 개인 카드로 산 것: 누구 것인지. 가족 통장에서 보낸 이체가 은행 내역에 나오면 그 돈만 세요
+  // 개인통장이나 개인 카드로 산 것: 누구 것인지. 공동통장에서 보낸 이체가 은행 내역에 나오면 그 돈만 세요
   const pc = !old && !neg && !!pre?.pc && ["live", "fix", "baby", "save", "", undefined].includes(c0), own = !old && c0 === "out"; let who = pre?.pw || (lsGet("yw.pcWho") === "mom" ? "mom" : "dad");
   const pcB = el("select", { id: "laPb", "aria-label": "카드 이름" }, el("option", { value: "", text: "카드 이름 (선택)" }), payNames().filter(n => !isPay(n)).map(n => el("option", { value: n, text: n, selected: n === pre?.pb }))), pcBox = pc ? el("div", { class: "pick" }, "누구 통장인가요", segPick("누구 통장인가요", WHO2.map(w => [w, whoNm(w)]), who, v => { who = v; draw(); }), pcB) : null, ask = pc || c0 === "live" ? "어디에 썼나요" : "어디에 넣을까요";
   const row = (opts, cur, on, key) => el("div", { class: "chips" }, Object.entries(opts).map(([k, l]) => el("button", { type: "button", [key]: k, "aria-pressed": String(cur === k), text: l, onclick: () => { on(k); draw(); } })));
@@ -5032,8 +5040,8 @@ function instCheck(aIn, dIn, onTurn, near, pre) {
   return { node, on: () => chk.checked && !node.hidden, make: (t, m, ic, more) => { const a = numOf(aIn); if (!n() || !a) { (a ? nIn : aIn).focus(); return null; } return readFix({ t, m, k: "i", a: Math.floor(a / n()), tot: a, n: n(), f: first(), d: +dIn.value.slice(8) || 15, p: "card", ic, ...more }); } };
 }
 // ---------- 적금 통장: 한 번 등록해 두고 직접 넣기에서 눌러서 넣어요 ----------
-const lsvName = x => x.w ? `${whoNm(x.w)} ${x.t}` : x.t, lsvAll = () => Object.entries(growth.lsv || {}), lsvOver = x => { const m = ymOf(new Date()); return (x.e && x.e < m) || (x.mt && x.mt <= m); }, lsvLive = () => lsvAll().filter(([, x]) => !lsvOver(x));
-const lsvDue = (x, m) => (!x.f || m >= x.f) && (!x.e || m <= x.e) && (!x.mt || m < x.mt), lsvDay = (x, m) => `${m}-${String(Math.min(x.d || 1, ymDays(m))).padStart(2, "0")}`;
+const lsvName = x => x.w ? `${whoNm(x.w)} ${x.t}` : x.t, lsvAll = () => Object.entries(growth.lsv || {}), lsvOver = x => { const m = ymOf(new Date()); return !!x.z || (x.e && x.e < m) || (x.mt && x.mt <= m); }, lsvLive = () => lsvAll().filter(([, x]) => !lsvOver(x));
+const lsvDue = (x, m) => (!x.f || m >= x.f) && (!x.e || m <= x.e) && (!x.mt || m < x.mt) && (!x.z || lsvDay(x, m) < x.z.d), lsvDay = (x, m) => `${m}-${String(Math.min(x.d || 1, ymDays(m))).padStart(2, "0")}`;
 // 그달에 통장마다 넣은 돈(got)과 어느 통장인지 모르는 적금(rest). 내역은 이름(al 포함)으로 먼저 잇고, 남은 것은 금액이 같은 통장과 이어요
 // 개인 통장(own)도 월급에서 빼고 보낸 것처럼 내역이 있으면 그 내역이 그달 넣은 돈이에요. x = 내역 없이 더 센 돈 (내역은 적금 합계에 이미 들어 있어서 x 만 더해요)
 function lsvMonth(all, m) {
@@ -5051,9 +5059,61 @@ function lsvSlip(S, all, now) {
 }
 // 지금까지 모은 돈: 적어 둔 돈(sb)에 그 뒤로 넣은 것을 더해요. 적은 적이 없으면 null
 function lsvSaved(all) {
-  const out = {}, now = ymOf(new Date()), L = lsvAll().filter(([, x]) => x.sd); if (!L.length) return out; for (const [id, x] of L) out[id] = x.sb;
+  const out = {}, now = ymOf(new Date()), L = lsvAll().filter(([, x]) => x.sd && !x.z); if (!L.length) return out; for (const [id, x] of L) out[id] = x.sb;
   for (let m = L.map(([, x]) => x.sd.slice(0, 7)).sort()[0]; m <= now; m = ymAdd(m, 1)) { const { got } = lsvMonth(all, m); for (const [id, x] of L) if (got[id]) out[id] += (lsvDay(x, m) > x.sd ? got[id].x : 0) + sumBy(got[id].rows, r => r.d > x.sd ? r.a : 0); }
+  for (const [, { z }] of lsvAll()) if (z?.to === "save" && out[z.n] != null && z.d > growth.lsv[z.n].sd) out[z.n] += z.p;   // 찾아서 다시 넣은 돈
   return out;
+}
+// ---------- 적금을 찾았을 때 (만기·해지) ----------
+// 공동통장에 넣은 돈은 입금이 아니라 '적금 만기'(c: "mat")예요. 은행 내역에 같은 금액 입금이 있으면 그 줄이고, 없으면 적어 둔 것으로 한 줄. 다른 금액은 물어본 뒤에만 이어요
+const matDay = d => Date.parse(d + "T00:00:00Z") / 864e5, matIn = x => x.c === "in" && x.a > 0 && !x.g && !/월급|상여/.test(x.s), matMd = x => `${+x.d.slice(5, 7)}/${+x.d.slice(8)}`;
+function matLink(all, add) {
+  const Z = lsvAll().filter(([, x]) => x.z?.to === "joint"), free = all.filter(matIn), join = (id, x, i) => { i.c = "mat"; i.mat = id; }; if (!Z.length) return;
+  const has = Z.filter(([id, x]) => { const i = x.z.r && free.find(i => i.c === "in" && (i.id === x.z.r || i.same?.id === x.z.r)); if (i) join(id, x, i); return !i; });
+  for (const [id, x] of has) { const z = x.z, i = z.r === 0 ? null : free.filter(i => i.c === "in" && i.a === z.p && !x.nz?.includes(i.id) && matDay(i.d) - matDay(z.d) >= -5 && matDay(i.d) - matDay(z.d) <= 31).sort((a, b) => Math.abs(matDay(a.d) - matDay(z.d)) - Math.abs(matDay(b.d) - matDay(z.d)))[0];
+    if (i) join(id, x, i); else add.push({ id: `z${id}`, d: z.d, ym: z.d.slice(0, 7), t: lsvName(x), c: "mat", s: "적금 만기", a: z.p, p: "", m: "", mat: id, wait: 1 }); }
+}
+// 만기로 찾은 돈 같은 입금. 적어 둔 것과 금액이 다르거나, 아직 안 적었는데 만기 무렵에 모은 돈보다 조금 큰 입금이 있을 때
+function matAsks(all) {
+  const have = lsvSaved(all), out = [], used = new Set(), I = all.filter(matIn);
+  for (const [id, x] of lsvAll()) {
+    const z = x.z, b = have[id], word = i => /만기|해지|적금|예금/.test(`${i.t} ${i.nt || ""} ${ledMemo(i) || ""}`), near = (a, p) => a >= p * .995 && a <= p * 1.25;
+    const ok = i => { if (used.has(i.id) || x.nz?.includes(i.id)) return false; if (z) { const n = matDay(i.d) - matDay(z.d); return z.to === "joint" && z.r == null && all.some(y => y.mat === id && y.wait) && n >= -7 && n <= 45 && i.a >= z.p * .8 && i.a <= z.p * 1.25; }
+      if (i.d < (x.sd || "") || (b != null && b < 1e5)) return false; const m = i.d.slice(0, 7), due = x.mt && m >= ymAdd(x.mt, -1) && m <= ymAdd(x.mt, 2); return b ? near(i.a, b) && (due || word(i)) : !!due && word(i); };
+    const p = z ? z.p : b || 0, i = I.filter(ok).sort((c, d) => Math.abs(c.a - p) - Math.abs(d.a - p))[0]; if (i) { used.add(i.id); out.push({ id, x, i, b }); }
+  }
+  return out;
+}
+const matNo = (id, i) => ({ [`lsv.${id}`]: readLsv({ ...growth.lsv[id], nz: [...(growth.lsv[id].nz || []), i.id] }) });
+function matAskBox(all) {
+  const l = matAsks(all); return l.length ? el("div", { class: "lfoot", id: "matAsk" }, l.map(({ id, x, i, b }) => el("div", {}, el("p", { class: "ask", text: `${matMd(i)} 입금 ${wonFmt(i.a)}, '${lsvName(x)}' 만기로 찾은 돈인가요?` }), el("div", { class: "ldest" },
+    hBtn("btn", "네", () => { const z = x.z; if (!z && b == null) { ledMatSheet(id, i); return; } ledSave({ [`lsv.${id}`]: readLsv({ ...x, z: z ? { ...z, a: z.a === z.p ? i.a : Math.max(z.a, i.a), p: i.a, r: i.id } : { d: i.d, a: i.a, p: i.a, b, to: "joint", r: i.id } }) }, `${lsvName(x)}, 만기로 찾은 돈 ${wonFmt(i.a)}${z && z.p !== i.a ? "으로 맞췄어요" : "이에요"}`); }),
+    hBtn("btn ghost", "아니에요", () => ledSave(matNo(id, i), "입금 그대로 두었어요")))))) : null;
+}
+// 만기로 찾았어요: 찾은 날, 찾은 돈, 넣은 곳. pre = 이미 고른 입금
+function ledMatSheet(id, pre) {
+  const x = growth.lsv[id], old = x.z, all = ledAll(), today = ymd(new Date()), base = old ? old.b : lsvSaved(all)[id]; let to = old?.to || "joint", rid = old?.r ?? null, tgt = old?.to === "save" ? old.n || "" : "", own = !!old && old.p != null && old.p !== old.a;
+  const d = el("input", { type: "date", id: "mzD", required: true, max: today, value: old?.d || today, "aria-label": "찾은 날" }), a = numIn("mzA", old?.a ?? "", "세금 뗀 금액", "찾은 돈 (원)"), b = numIn("mzB", base || "", "모르면 비워 두세요", "모은 돈, 원금 (원)"), p = numIn("mzP", old?.p ?? old?.a ?? "", "0", "넣은 돈 (원)"), out = el("small", { id: "mzOut", role: "status" });
+  const nm = el("input", { type: "text", id: "mzN", maxlength: "30", autocomplete: "off", "aria-label": "새 통장 이름", placeholder: "새 통장 이름 (예: 정기예금)" }), pl = el("span", {}), part = hBtn("linkbtn", "일부만 넣었어요", () => { own = true; draw(); p.focus(); p.select(); }), pBox = el("label", { class: "mamt" }, pl, el("div", { class: "mwin" }, p, el("span", { text: "원" }))), tBox = el("div", { class: "pick" });
+  const P = numOf(b) || 0, cand = all.filter(i => (matIn(i) || (i.mat === id && !i.wait)) && matDay(today) - matDay(i.d) <= 60 && (P ? i.a >= P * .5 && i.a <= P * 1.5 : i.a >= 1e5)).sort((c, e) => P ? Math.abs(c.a - P) - Math.abs(e.a - P) : e.d.localeCompare(c.d)).slice(0, 4), cBox = el("div", { class: "pick", id: "mzIn" });
+  const say = () => { const n = numOf(a), q = numOf(b); out.textContent = n && q && n !== q ? `${n > q ? "이자" : "모은 돈보다 덜 받은 돈"} ${wonFmt(Math.abs(n - q))}` : ""; };
+  const draw = () => {
+    cBox.hidden = !cand.length || to !== "joint"; cBox.replaceChildren("은행 내역에 있으면 고르기", el("div", { class: "chips" }, cand.map(i => el("button", { type: "button", "aria-pressed": String(rid === i.id), text: `${matMd(i)} ${wonFmt(i.a)}`, onclick: () => { if (rid === i.id) rid = null; else pick(i); draw(); } }))));
+    pBox.hidden = to === "own" || !own; part.hidden = to === "own" || own; pl.textContent = to === "joint" ? "공동통장에 넣은 돈" : "다시 넣은 돈"; tBox.hidden = to !== "save"; const L = lsvLive().filter(([k]) => k !== id), nw = old?.nw && growth.lsv[old.n] ? old.n : "";
+    if (tgt && !L.some(([k]) => k === tgt)) tgt = ""; tBox.replaceChildren("어느 통장인가요", el("div", { class: "chips" }, [...L.map(([k, y]) => [k, lsvName(y)]), ["", "새 통장"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tgt === k), text: t, onclick: () => { tgt = k; draw(); } }))), nm); nm.hidden = !!tgt; say(); };
+  const pick = i => { rid = i.id; d.value = i.d; p.value = i.a.toLocaleString("ko-KR"); if (!own) a.value = p.value; };
+  a.addEventListener("input", () => { if (!own) p.value = a.value; if (rid) rid = null; draw(); }); p.addEventListener("input", () => { if (rid) { rid = null; draw(); } }); b.addEventListener("input", say); if (pre) pick(pre);
+  // 그때 새로 만든 통장은 손대지 않았으면 같이 고치거나 지워요
+  const mine = old?.nw && growth.lsv[old.n] && growth.lsv[old.n].sb === old.p && growth.lsv[old.n].sd === old.d && !growth.lsv[old.n].z ? old.n : "";
+  const f = el("form", { id: "mForm", class: "recform hsheet" }, cBox, el("label", { style: "grid-column: 1 / -1" }, "찾은 날", d), el("label", { class: "mamt" }, "찾은 돈", el("div", { class: "mwin" }, a, el("span", { text: "원" }))), el("label", { class: "mamt" }, "모은 돈 (원금)", el("div", { class: "mwin" }, b, el("span", { text: "원" }))), out,
+    el("div", { class: "pick" }, "어디에 넣었나요", segPick("어디에 넣었나요", [["joint", "공동통장"], ["own", "개인 통장"], ["save", "다시 적금·예금"]], to, v => { to = v; draw(); })), tBox, part, pBox, el("button", { type: "submit", class: "btn", text: "저장" }),
+    old ? hBtn("btn ghost", "안 찾은 것으로 되돌리기", () => { closeSheet(); ledSave({ [`lsv.${id}`]: readLsv({ ...x, z: undefined }), ...(mine ? { [`lsv.${mine}`]: null } : {}) }, `${lsvName(x)}, 다시 모으는 통장이에요`); }) : null);
+  f.onsubmit = e => { e.preventDefault(); const n = numOf(a), q = to === "own" ? null : own ? numOf(p) : n; if (!n) { a.focus(); return; } if (to !== "own" && (!q || q > n)) { p.focus(); return; } if (to === "save" && !tgt && !nm.value.trim()) { nm.focus(); return; }
+    const ch = {}; let k = tgt, nw = to === "save" && tgt && tgt === mine ? 1 : undefined; if (mine && tgt !== mine) ch[`lsv.${mine}`] = null;
+    if (to === "save" && (!tgt || nw)) { k = tgt || newHouseId("s"); nw = 1; ch[`lsv.${k}`] = readLsv({ ...(tgt ? growth.lsv[tgt] : { t: nm.value, w: x.w, own: x.own }), sb: q, sd: d.value }); } else if (to !== "save" && mine) ch[`lsv.${mine}`] = null;
+    const r = readLsv({ ...x, z: { d: d.value, a: n, b: numOf(b), to, p: q, ...(to === "joint" && rid != null ? { r: rid } : {}), ...(to === "save" ? { n: k, nw } : {}) } }); if (!r?.z) { d.focus(); return; }
+    ch[`lsv.${id}`] = r; closeSheet(); ledOpen.add("walover"); ledSave(ch, `${lsvName(x)} ${wonFmt(n)}, 찾은 것으로 적었어요`); };
+  draw(); openSheet(`${lsvName(x)} 찾기`, f);
 }
 // 이번 달만: 금액이 다르거나 못 넣은 달
 function ledSavMon(id, m) {
@@ -5073,8 +5133,8 @@ function ledSavSheet(id, back) {
   const del = hBtn("btn ghost", "이 통장 지우기", () => { if (!del.dataset.ask) { del.dataset.ask = 1; del.textContent = "모은 돈 기록도 지워요. 한 번 더 눌러 주세요"; return; } closeSheet(); ledSave({ [`lsv.${id}`]: null }, `${lsvName(old)}, 지웠어요`); });
   const f = el("form", { id: "mForm", class: "recform hsheet" }, seen.size ? el("div", { class: "pick", id: "savOld" }, "쓰던 적금", el("div", { class: "chips" }, [...seen.values()].slice(0, 8).map(x => el("button", { type: "button", text: `${x.t} ${wonBig(x.a)}`, onclick: () => { t.value = x.t; a.value = x.a.toLocaleString("ko-KR"); al = x.al ? [x.al] : undefined; } })))) : null,
     el("div", { style: "grid-column: 1 / -1" }, t), el("div", { class: "pick" }, "누구 통장", segPick("누구 통장", [["", "안 적기"], ...WHO2.map(w => [w, whoNm(w)])], w, v => { w = v; })), el("label", { class: "mamt" }, "매달 넣는 금액", el("div", { class: "mwin" }, a, el("span", { text: "원" }))),
-    el("div", { class: "pick" }, "어디서 나가나요", segPick("어디서 나가나요", [[false, "가족 통장"], [true, "개인 통장·월급"]], own, v => { own = v; draw(); })), el("div", { class: "hcard" }, line("넣는 날", d), line("만기 달", mt), line("지금까지 모은 돈", sb)), monBox,
-    el("button", { type: "submit", class: "btn", text: "저장" }), old ? hBtn("btn ghost", lsvOver(old) ? "다시 넣어요" : "이제 안 넣어요", () => { closeSheet(); ledSave({ [`lsv.${id}`]: readLsv({ ...old, mt: undefined, e: lsvOver(old) ? undefined : ymAdd(now, lsvMonth(all, now).got[id] ? 0 : -1) }) }, `${lsvName(old)}, ${lsvOver(old) ? "다시 넣어요" : "이제 안 넣어요"}`); }) : null, old ? del : null);
+    el("div", { class: "pick" }, "어디서 나가나요", segPick("어디서 나가나요", [[false, "공동통장"], [true, "개인 통장·월급"]], own, v => { own = v; draw(); })), el("div", { class: "hcard" }, line("넣는 날", d), line("만기 달", mt), line("지금까지 모은 돈", sb)), monBox,
+    el("button", { type: "submit", class: "btn", text: "저장" }), old && !old.z ? hBtn("btn ghost", lsvOver(old) ? "다시 넣어요" : "이제 안 넣어요", () => { closeSheet(); ledSave({ [`lsv.${id}`]: readLsv({ ...old, mt: undefined, e: lsvOver(old) ? undefined : ymAdd(now, lsvMonth(all, now).got[id] ? 0 : -1) }) }, `${lsvName(old)}, ${lsvOver(old) ? "다시 넣어요" : "이제 안 넣어요"}`); }) : null, old ? del : null);
   f.onsubmit = e => { e.preventDefault(); const n = numOf(sb), r = readLsv({ ...old, t: t.value, a: numOf(a), w, own, auto: own && auto.checked, d: +d.value || undefined, f: own && auto.checked ? f0.value || now : old?.f, mt: mt.value, al, ...(n == null ? { sb: undefined, sd: undefined } : n !== cur ? { sb: n, sd: ymd(new Date()) } : {}) }); if (!r) { t.focus(); return; } if (r.auto && !r.a) { a.focus(); return; }
     ledSave({ [`lsv.${id || newHouseId("s")}`]: r }, `${lsvName(r)}, ${old ? "고쳤어요" : "등록했어요"}`); done(); };
   draw(); openSheet(old ? "적금 통장 고치기" : "적금 통장 넣기", f); if (!old && !seen.size) setTimeout(() => t.focus(), 50);
