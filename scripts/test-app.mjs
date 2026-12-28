@@ -1454,15 +1454,22 @@ await t("명세 테마: 색이 정해져 있고, 홈이 바뀌고, 고른 색과
   await goSet(p, "공통"); await p.click('.skin[data-v=""]'); assert.deepEqual([await root("data-skin"), await root("data-theme"), await root("data-flat")], [null, "dark", null]);
   await p.click("#tabHome"); await p.waitForFunction(() => !document.documentElement.hasAttribute("data-flat") && document.querySelector("#today .hero")); assert.deepEqual(a.errors || [], []); await a.close();
 });
-await t("화이트 포토: 맨 위에는 이름과 설정만 있고, 비서는 아래 탭 바로 위에 있어요", async () => {
-  const a = await open("2026-12-22T14:30", { ls: { "yw.skin": "photo" } }), p = a.page, y = async q => (await p.locator(q).boundingBox()).y;
+await t("화이트 포토·종이 활판: 맨 위에는 이름과 설정만 있고, 비서는 아래 탭 바로 위에 있어요", async () => { for (const skin of ["photo", "press"]) {
+  const a = await open("2026-12-22T14:30", { ls: { "yw.skin": skin } }), p = a.page, y = async q => (await p.locator(q).boundingBox()).y;
   assert.deepEqual(await Promise.all([".logo", "#setBtn", "#dday", "#findBtn"].map(q => p.locator(q).isVisible())), [true, true, false, false]);
   assert.ok(await y("#botForm") > await p.evaluate(() => innerHeight) / 2); assert.ok(await y("#botForm") < await y("#tabHome"));
   await a.say("오늘 할 일 추가 분유 사기"); assert.match(await p.innerText("#todoListT"), /분유 사기/); assert.ok(await y("#botMsgs") < await y("#botForm"));
+  assert.equal(((await p.innerText("#homeView")) + (await p.innerText(".top"))).match(/지한이 \d+일/g).length, 1);
+  await p.evaluate(() => document.activeElement?.blur()); await p.mouse.click(5, 300);
+  for (const v of ["Home", "Cal", "Money", "Grow", "Tips"]) {   // 끝까지 내려도 마지막 내용이 비서 줄과 탭에 안 가려요
+    await p.click(`#tab${v}`); const [end, dock, tabs, inner] = await p.evaluate(() => { scrollTo(0, 1e6); const w = document.querySelector(".wrap"), r = q => document.querySelector(q).getBoundingClientRect(); return [w.getBoundingClientRect().bottom - parseFloat(getComputedStyle(w).paddingBottom), r("#botBox"), r(".tabs"), innerHeight]; });
+    assert.ok(end <= dock.top, `${skin} ${v} 가려짐`); assert.ok(Math.abs(dock.bottom - tabs.top) < 1 && Math.abs(tabs.bottom - inner) < 1, `${skin} ${v} 자리`);
+  }
+  await p.evaluate(() => document.documentElement.style.setProperty("--kb", "300px")); assert.ok(await p.evaluate(() => Math.abs(innerHeight - document.querySelector("#botBox").getBoundingClientRect().bottom - 300) < 1), "키보드 위로"); await p.evaluate(() => document.documentElement.style.removeProperty("--kb"));
   await goSet(p, "일정"); await p.click("#setRows .lgo:has-text('교대근무')"); await p.waitForSelector("#sheet:not([hidden])"); assert.match(await p.innerText("#sheetTitle"), /교대근무 설정/); await p.click("#sheet .x");
   assert.doesNotMatch(await p.innerText("#calView"), /예방접종도우미/);
   await goSet(p, "공통"); await p.waitForSelector("#setView h4"); assert.deepEqual(a.errors || [], []); await a.close();
-});
+} });
 await t("꿀팁 탭: 아래 비서 입력창 하나로 꿀팁을 찾고, 기록과 우리 자료를 묻는 말은 비서가 받아요", async () => {
   const tip = { reply: "정리했어요.", tips: [{ title: "목욕 순서", category: "bath", summary: "짧게 씻겨요", sources: [{ name: "질병관리청", url: "https://www.kdca.go.kr" }] }] }, isTip = b => /육아 정보 정리 도우미/.test(b);
   const a = await open("2026-12-22T14:30", { gemini: b => isTip(b) ? tip : /젖병 소독/.test(b.split("앱에서 할 수 있는")[0]) ? { reply: "", tip: true } : { reply: "답이에요.", actions: [] } }), p = a.page;
