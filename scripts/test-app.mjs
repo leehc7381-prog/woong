@@ -966,7 +966,7 @@ await t("탭 가계부: 목록에서 금액을 눌러도 이름을 누른 것과
   await putLed(p, ledFile([T("tam01", "2026-12-10", "가게", "live", "마트", 11000), T("tam02", "2026-12-11", "사진관", "baby", "촬영", 22000), T("tam03", "2026-12-12", "인터넷", "fix", "통신", 33000), T("tam04", "2026-12-13", "적금", "save", "적금", 44000), T("tam05", "2026-12-14", "월급", "in", "급여", 55000), T("tam06", "2026-12-15", "내 옷", "out", "개인", 66000), T("tam07", "2026-11-12", "정수기", "fix", "렌탈", 77000), T("tam08", "2026-12-16", "상생카드 충전", "live", "상품권·상생카드", 88000)]));
   const seen = new Set(); for (const tab of ["요약", "입금", "생활비", "이벤트비", "고정비", "적금"]) {
     if (tab === "입금") { await moneyTab(p, "요약"); await p.click("[data-go=in]"); } else await moneyTab(p, tab); const ready = () => p.evaluate(() => { for (const d of document.querySelectorAll("#moneyView details")) d.open = true; }); await ready();
-    for (let i = 0, n = await p.locator("#moneyView .lrow").count(); i < n; i++) { await ready(); const r = p.locator("#moneyView .lrow").nth(i); if (!await r.isVisible()) continue; const name = await r.locator(".lnm").getAttribute("aria-label"), b = r.locator("b").last(); await b.scrollIntoViewIfNeeded(); await b.evaluate(e => e.scrollIntoView({ block: "center" })); const box = await b.boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForSelector("#sheetTitle", { state: "visible", timeout: 3000 }).catch(() => assert.fail(`${tab}: ${name}`)); assert.equal(await b.evaluate(e => getComputedStyle(e).userSelect), "none"); seen.add(name.split(" ")[0]); await p.keyboard.press("Escape"); await p.waitForSelector("#sheetTitle", { state: "hidden" }); }
+    for (let i = 0, n = await p.locator("#moneyView .lrow").count(); i < n; i++) { await ready(); const r = p.locator("#moneyView .lrow").nth(i); if (!await r.isVisible()) continue; const name = await r.locator(".lnm").getAttribute("aria-label"), b = r.locator("b").last(); await b.scrollIntoViewIfNeeded(); await b.evaluate(e => { e.scrollIntoView({ block: "center" }); return new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); });   /* 비서 줄이 숨으며 여백이 줄어 움직인 다음 자리를 재요 */ const box = await b.boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForSelector("#sheetTitle", { state: "visible", timeout: 3000 }).catch(() => assert.fail(`${tab}: ${name}`)); assert.equal(await b.evaluate(e => getComputedStyle(e).userSelect), "none"); seen.add(name.split(" ")[0]); await p.keyboard.press("Escape"); await p.waitForSelector("#sheetTitle", { state: "hidden" }); }
   }
   for (const n of ["가게", "사진관", "인터넷", "적금", "월급", "내", "정수기", "상생카드"]) assert.ok(seen.has(n), `${n}: ${[...seen]}`); await a.close();
 });
@@ -1482,11 +1482,18 @@ await t("모든 테마: 내리면 비서 입력창이 숨고 올리면 나와요
       const m = JSON.parse(readFileSync(join(ROOT, href), "utf8")); assert.deepEqual([m.theme_color, m.background_color], [bar, bar], `${skin} ${color}`);
       for (const [x, y] of [[m.start_url, "./"], [m.scope, "./"], [m.share_target.action, "./share-target"], [m.icons[0].src, "icon-192.png"], [m.shortcuts[0].url, "./#cal"]]) assert.equal(new URL(x, new URL(href, p.url())).pathname, new URL(y, p.url()).pathname);
     }
-    await p.evaluate(() => scrollTo(0, 0)); await seen();
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(80); await seen();
     await by(300); await gone(); await by(-5); await p.waitForTimeout(50); await gone(); await by(-60); await seen(); await by(200); await gone();
     await p.evaluate(() => document.querySelector("#botIn").focus()); await seen(); await by(150); await p.waitForTimeout(300); await seen();   // 쓰는 중에는 안 숨어요
     await p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new PointerEvent("pointerdown")); });
     await by(200); await gone(); await p.evaluate(() => { location.hash = "#cal"; }); await seen(); await p.evaluate(() => { location.hash = ""; }); await seen();
+    for (const h of ["", "#cal", "#money", "#grow", "#tips"]) {   // 맨 끝: 숨어 있으면 여백이 작고, 짧은 화면이라 떠 있으면 마지막 내용을 안 가려요
+      await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(60);
+      for (let i = 0; i < 3; i++) { await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(80); }
+      const [down, gap, room] = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), w = document.querySelector(".wrap"), end = r(".wrap").bottom - parseFloat(getComputedStyle(w).paddingBottom), t = getComputedStyle(document.querySelector(".tabs")).position === "fixed" ? r(".tabs").top : innerHeight; return [document.querySelector("#botBox").classList.contains("down"), t - end, r("#botBox").top - end]; });
+      if (h === "") assert.ok(down, `${skin} 홈 끝에서 숨어요`); if (down) assert.ok(gap >= 20 && gap <= 90, `${skin} ${h} 여백 ${gap}`); else assert.ok(room >= 0, `${skin} ${h} 가려짐 ${room}`);
+    }
+    await p.evaluate(() => { location.hash = ""; }); await seen(); await p.evaluate(() => scrollTo(0, 1e6)); await gone(); await p.waitForTimeout(400); await gone(); await by(-60); await seen(); await by(300); await gone();   // 끝에서 깜빡이지 않아요
   }
   assert.deepEqual(a.errors || [], []); await a.close();
 });

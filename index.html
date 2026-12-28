@@ -1231,6 +1231,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
 /* 아래로 읽어 내려가면 비서 줄이 화면 밑으로 숨고, 위로 올리면 다시 나와요 (모든 테마). 쓰는 중이거나 답이 펼쳐져 있으면 그대로 있어요 */
 #botBox.dock { transition: translate .22s ease-out; } #botBox.dock.down:not(.open, .show, .away) { translate: 0 calc(100% + 28px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { #botBox.dock { transition: none; } }
+/* 비서 줄이 숨은 동안에는 맨 아래에 그 자리를 비워 두지 않아요. 휴대폰 아래 단추 자리는 html 과 --nav 에 이미 들어 있어요 */
+:root.barless .wrap { padding-bottom: calc(24px + var(--nav, 0px)) !important; }
+:root.barless:not([data-flat]) .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } :root.barless:not([data-flat]) body:has(#addBtn:not([hidden])) .wrap { padding-bottom: 80px !important; }
 #botBox.dock form.pill { background: var(--surface); box-shadow: 0 6px 22px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.08); }
 #botBox.dock .bmsgs { background: var(--surface); border-radius: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.16); padding: 10px; max-height: 46vh; overscroll-behavior: contain; }
 #botBox.dock:not(.show) .bmsgs { display: none; }
@@ -1644,7 +1647,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
   --f-display: "Pretendard Variable", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
   --side: 20px; --sec: 28px; --pad: 16px; --rb: 12px; --ri: 12px; --r-card: 12px; --h2: 20px; --ls: -.03em; --ms: 220ms; --ease: cubic-bezier(.2,0,0,1); --shadow: none; --nav: calc(56px + env(safe-area-inset-bottom, 0px));
 }
-:root[data-skin="photo"][data-flat] .wrap { padding-top: 14px; padding-bottom: calc(150px + var(--nav)); gap: 16px; }
+:root[data-skin="photo"][data-flat] .wrap { padding-top: 14px; padding-bottom: calc(100px + var(--nav)); gap: 16px; }
 /* 맨 위: 이름과 설정만 */
 :root[data-skin="photo"][data-flat] .top { min-height: 44px; } :root[data-skin="photo"][data-flat] .logo { font-size: 20px; letter-spacing: -.03em; } :root[data-skin="photo"][data-flat] #dday, :root[data-skin="photo"][data-flat] #findBtn { display: none; } :root[data-skin="photo"][data-flat] #setBtn { margin-right: -11px; } :root[data-skin="photo"][data-flat] #setBtn[aria-pressed="true"] { background: none; color: #DA1249; }
 /* 바닥 아이콘 탭 (화이트 포토·종이 활판) */
@@ -1686,7 +1689,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
   --f-display: "Hahmlet", "Gowun Batang", "Noto Serif KR", "AppleMyungjo", serif; --f-num: "Bodoni Moda", "Pretendard Variable", "Noto Sans KR", serif;
   --side: 22px; --sec: 32px; --pad: 22px; --rb: 10px; --ri: 12px; --r-card: 16px; --h2: 23px; --w2: 400; --ls: -.03em; --ms: 280ms; --ease: cubic-bezier(.25,.1,.25,1); --shadow: 0 2px 8px #1414130A; --nav: calc(56px + env(safe-area-inset-bottom, 0px));
 }
-:root[data-skin="press"][data-flat] body { font-size: 16px; } :root[data-skin="press"][data-flat] .wrap { max-width: 520px; padding-top: 16px; padding-bottom: calc(150px + var(--nav)); gap: 16px; }
+:root[data-skin="press"][data-flat] body { font-size: 16px; } :root[data-skin="press"][data-flat] .wrap { max-width: 520px; padding-top: 16px; padding-bottom: calc(100px + var(--nav)); gap: 16px; }
 :root[data-skin="press"][data-flat] .logo { font-size: 20px; } :root[data-skin="press"][data-flat] :is(#dday, #findBtn) { display: none; }   /* 날수는 홈 사진 카드에 있어요 */
 /* 맨 윗줄: 글꼴마다 글자 자리가 달라서 제목과 아이콘의 가운데를 맞춰요. 설정 아이콘 끝은 아래 줄 끝에 맞춰요 */
 :root[data-skin="press"][data-flat] .logo { position: relative; top: -1.5px; } :root[data-skin="press"][data-flat] #setBtn { margin-right: -11px; }
@@ -9545,14 +9548,18 @@ function setupBot() {
   document.addEventListener("focusin", e => box.classList.toggle("away", !!typing(e.target)));
   document.addEventListener("focusout", () => setTimeout(() => box.classList.toggle("away", !!typing(document.activeElement)), 0));
   // 아래로 12px 넘게 내리면 숨고 위로 12px 넘게 올리면 나와요. 맨 위에서는 늘 보여요. 화면 끝에서 튕기는 움직임은 세지 않아요.
+  const root = document.documentElement, endY = () => Math.max(0, root.scrollHeight - innerHeight), nowY = () => Math.min(Math.max(0, scrollY), endY());
   let lastY = scrollY;
+  const barDown = on => { box.classList.toggle("down", on); root.classList.toggle("barless", on); };
   addEventListener("scroll", () => {
-    const y = Math.min(Math.max(0, scrollY), Math.max(0, document.documentElement.scrollHeight - innerHeight)), d = y - lastY;
-    if (y < 40) box.classList.remove("down"); else if (Math.abs(d) < 12) return; else box.classList.toggle("down", d > 0);
-    lastY = y;
+    const y = nowY(), d = y - lastY, down = box.classList.contains("down");
+    if (y >= 40 && Math.abs(d) < 12) return;
+    const want = y >= 40 && d > 0 && (down || endY() >= 150);   // 숨으면 여백이 86px까지 줄어요. 짧은 화면은 바로 다시 나와서 깜빡이니 그냥 둬요
+    if (want !== down) barDown(want);
+    lastY = nowY();   // 여백이 바뀌면서 밀린 것은 사람이 올린 것으로 세지 않아요
   }, { passive: true });
-  addEventListener("hashchange", () => { box.classList.remove("down"); lastY = scrollY; });   // 다른 탭으로 가면 다시 보여요
-  box.addEventListener("focusin", () => box.classList.remove("down"));
+  addEventListener("hashchange", () => { barDown(false); lastY = scrollY; });   // 다른 탭으로 가면 다시 보여요
+  box.addEventListener("focusin", () => barDown(false));
   // Keep the bar above the phone keyboard (browsers that cover the page instead of shrinking it).
   const vv = window.visualViewport;
   if (vv) { const kb = () => document.documentElement.style.setProperty("--kb", Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + "px");
