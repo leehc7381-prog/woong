@@ -945,12 +945,11 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 /* ---------- 할 일 박스: 한 줄이 박스 하나. 메모지 보드는 종이 한 장, 활판은 줄로 나눠요 ---------- */
 .tdo { display: flex; align-items: center; gap: 8px; } .tdo .tadd { white-space: nowrap; } .todo .duec, .todo .late { margin-right: 6px; } .todo .gcard-h { flex-wrap: nowrap; }
 /* 정렬과 + 추가는 높이·모서리·글씨를 똑같이 */
-.tdo > .lsort, .todo .tdo > .tadd { height: 40px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--surface); color: var(--ink); font: 400 16px/1.2 var(--f-body); }   /* 16px: 아이폰이 고를 때 화면을 키우지 않게 */
-.tdo > .lsort { -webkit-appearance: none; appearance: none; padding-right: 30px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
-:root .todo .tdo > :is(.lsort, .tadd) { font-size: 16px !important; font-weight: 400 !important; }
-:root[data-skin="clay"] .todo .tdo > :is(.lsort, .tadd) { height: 44px; border: 0; border-radius: 20px; padding-left: 14px; background-color: #F3F0FA; }
-:root[data-flat] .todo .tdo > :is(.lsort, .tadd) { height: 44px; border: 0; border-radius: var(--rb); background-color: var(--surface-2); }
-:root[data-skin="board"][data-flat] .todo .tdo > :is(.lsort, .tadd) { background-color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; }
+/* 정렬: 보이는 것은 작은 알약(.lsv)이고, 그 위에 안 보이는 select 가 넓게 덮여 있어요 (누르기 쉽게 44px, 아이폰이 화면을 키우지 않게 16px) */
+.tdo { position: relative; flex: none; }
+.lsv { display: block; height: 26px; line-height: 24px; box-sizing: border-box; padding: 0 22px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 8px center / 10px no-repeat; color: var(--muted); font: 400 12px/24px var(--f-body); white-space: nowrap; }
+.tdo > .lsort { position: absolute; inset: -9px -8px; width: calc(100% + 16px); height: 44px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px !important; cursor: pointer; }
+.tdo:focus-within .lsv { outline: 2px solid var(--accent); outline-offset: 2px; } .tdo:has(.lsort:not(:focus-visible)) .lsv { outline: none; }
 .todos .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; font-size: max(var(--fmin), .78rem); line-height: 1.5; color: var(--muted); }
 .todos .duty b { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--sh); color: var(--sh-ink); font-weight: 700; }   /* 색은 달력의 근무 칩과 같은 변수 */
 :root:not([data-skin="board"], [data-skin="press"], [data-skin="clay"]) .todo .todos { gap: 8px; }
@@ -1745,11 +1744,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="homeView" class="view">
     <section class="today" id="today" aria-label="오늘"></section>
     <section class="gcard todo" aria-label="오늘 할 일">
-      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select></span></div>
+      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select></span></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
     <section class="gcard todo" aria-label="나중에 할 일">
-      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select></span></div>
+      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select></span></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -8400,7 +8399,7 @@ function renderTodos() {
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     if (was && isFlat()) for (const li of $(ul).children) if (li.dataset.id && now.has(li.dataset.id) && !was.has(li.dataset.id)) li.classList.add("stuck");
     const sel = $(k === "T" ? "#todoSortT" : "#todoSort"); if (!sel.options.length) { sel.append(...TODO_SORT.map(([m, nm]) => el("option", { value: m, text: nm }))); sel.onchange = () => { todoSort[k] = sel.value; lsSet("yw.todoSort2", JSON.stringify(todoSort)); renderTodos(); }; }
-    sel.value = todoSort[k];
+    sel.value = todoSort[k]; sel.previousElementSibling.textContent = TODO_SORT.find(([m]) => m === todoSort[k])[1];
   }
 }
 function todoListText() {
