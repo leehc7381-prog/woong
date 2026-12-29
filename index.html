@@ -325,6 +325,9 @@ body { overflow-x: clip; }
 :root .cal-m .cc:not(.sh) { font-size: 9px; font-size: min(12px, calc((100cqi - 3px) / var(--w5, 4.85))); line-height: 1.6; padding: 1px; letter-spacing: -.04em; }
 :root:is([data-flat], [data-skin="clay"]) .cal-m .cc:not(.sh) { --w5: 4.5; letter-spacing: 0; }
 :root .cal-m .cc.sh { font-size: 8px; line-height: 1.5; letter-spacing: 0; }   /* 근무 글씨는 날짜 숫자보다 작게 */
+/* 공휴일: 근무 아래 붉은 글씨. 가장 긴 '부처님오신날' 6글자가 들어가게 일정보다 조금 작아요. */
+:root .cal-m button .cc.hol.hol { --w5: 5.9; background: none; color: var(--danger); font-weight: 700; }
+.holt { color: var(--danger); font-weight: 700; }
 /* 근무 글자를 껐을 때: 날짜 아래 밑줄로 출근(청록)과 쉬는 날(붉은색)만 알려요. */
 .cal-m .dn.ul { position: relative; margin-bottom: 7px; }
 .cal-m .dn.ul::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--sh-line); }
@@ -7228,6 +7231,38 @@ const shiftWork = l => !/휴|비번|연차|병가|쉼|off/i.test(l) && /주간|�
 const shiftCls = l => shiftWork(l) ? "sh-work" : "sh-rest";   // 색: 출근 · 쉬는 날
 function shiftBase(ds) { const n = Math.round((parseYmd(ds) - parseYmd(shift.a)) / 864e5); return SHIFT_CYCLE[((n % 4) + 4) % 4]; }
 // 근무 보이기를 끄면 null. even = true 면 꺼도 알려 줘요 (일정 탭의 날짜 밑줄과 날짜 창).
+// 공휴일. 음력인 설날·부처님오신날·추석만 해마다 적어 두고, 대체공휴일은 「관공서의 공휴일에 관한 규정」대로 계산해요.
+// 표가 끝나는 해 다음부터는 음력 공휴일이 빠지니 그 전에 이어 적어요. 선거일과 임시공휴일은 정해지면 HOL_EXTRA 에 더해요.
+const HOL_LUNAR = { 2026: ["02-17", "05-24", "09-25"], 2027: ["02-07", "05-13", "09-15"], 2028: ["01-27", "05-02", "10-03"], 2029: ["02-13", "05-20", "09-22"], 2030: ["02-03", "05-09", "09-12"],
+  2031: ["01-23", "05-28", "10-01"], 2032: ["02-11", "05-16", "09-19"], 2033: ["01-31", "05-06", "09-08"], 2034: ["02-19", "05-25", "09-27"], 2035: ["02-08", "05-15", "09-16"] };
+const HOL_EXTRA = { "2026-06-03": "지방선거일", "2028-04-12": "국회의원 선거일" };
+const holYears = {};
+// { 날짜: { n: 칸에 쓰는 이름, full: 자세한 이름 } }
+function holYear(y) {
+  if (holYears[y]) return holYears[y];
+  const out = {}, all = [], at = (md, n) => ymd(new Date(y, +md.slice(0, 2) - 1, +md.slice(3) + (n || 0)));
+  // sub: 2 = 토·일과 겹치면 대체, 1 = 일요일과 겹칠 때만, 0 = 대체 없음. 다른 공휴일과 겹치면 1·2 모두 대체
+  const add = (d, n, sub, of) => all.push({ d, n, sub, of: of || n });
+  add(at("01-01"), "신정", 0); add(at("03-01"), "삼일절", 2); add(at("05-05"), "어린이날", 2); add(at("06-06"), "현충일", 0); add(at("08-15"), "광복절", 2);
+  add(at("10-03"), "개천절", 2); add(at("10-09"), "한글날", 2); add(at("12-25"), "성탄절", 2);
+  if (y >= 2026) { add(at("05-01"), "노동절", 2); add(at("07-17"), "제헌절", 2); }
+  const [sl, bd, cs] = HOL_LUNAR[y] || [];
+  if (bd) add(at(bd), "부처님오신날", 2);
+  for (const [d, n] of [[sl, "설날"], [cs, "추석"]]) if (d) for (const k of [-1, 0, 1]) add(at(d, k), k ? n[0] === "설" ? "설 연휴" : "추석 연휴" : n, 1, n);
+  for (const [d, n] of Object.entries(HOL_EXTRA)) if (+d.slice(0, 4) === y) add(d, n, 0);
+  all.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.sub - b.sub));
+  for (const h of all) out[h.d] = out[h.d] ? { n: out[h.d].n, full: `${out[h.d].full}·${h.n}` } : { n: h.n, full: h.n };
+  const seen = {};
+  for (const h of all) {
+    const dow = parseYmd(h.d).getDay(), dup = seen[h.d]; seen[h.d] = 1;
+    if (!h.sub || !(dup || dow === 0 || (h.sub === 2 && dow === 6))) continue;
+    // 연휴는 마지막 날 다음부터, 이미 쉬는 날과 주말은 건너뛰어요
+    const x = parseYmd(h.d); do x.setDate(x.getDate() + 1); while (out[ymd(x)] || x.getDay() % 6 === 0);
+    out[ymd(x)] = { n: "대체공휴일", full: `대체공휴일 (${h.of})` };
+  }
+  return holYears[y] = out;
+}
+function holOn(ds) { return holYear(+ds.slice(0, 4))[ds] || null; }
 function shiftOn(ds, even) {
   if (shift.off && !even) return null;
   const base = shiftBase(ds), o = shift.o[shKey(ds)];
@@ -7423,11 +7458,12 @@ function renderCal() {
     for (let i = 0; i < 42; i++) {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), ds = ymd(d);
       if (i >= 35 && d.getMonth() !== m) break;
-      const es = evsOn(list, ds), sh = shiftOn(ds), us = shiftOn(ds, true), max = sh ? 3 : 4;
+      const es = evsOn(list, ds), sh = shiftOn(ds), us = shiftOn(ds, true), hol = holOn(ds), max = sh ? 3 : 4;
       cells.push(el("button", { type: "button", class: (d.getMonth() !== m ? "out " : "") + (ds === todayS ? "today" : ""), "aria-pressed": String(ds === calSel),
-        ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-label": `${ds === todayS ? "오늘 " : ""}${fmtDay(d)} 아빠 ${us.l} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
-        el("span", { class: "dn" + (d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "") + (sh ? "" : ` ul ${shiftCls(us.l)}`), text: String(d.getDate()) }),
+        ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-label": `${ds === todayS ? "오늘 " : ""}${fmtDay(d)}${hol ? ` ${hol.full}` : ""} 아빠 ${us.l} 일정 ${es.length}개`, onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
+        el("span", { class: "dn" + (hol || d.getDay() === 0 ? " sun" : d.getDay() === 6 ? " sat" : "") + (sh ? "" : ` ul ${shiftCls(us.l)}`), text: String(d.getDate()) }),
         sh ? el("span", { class: `cc sh ${shiftCls(sh.l)}${sh.chg ? " chg" : ""}`, text: sh.l }) : null,
+        hol ? el("span", { class: "cc hol", text: hol.n }) : null,
         ...es.slice(0, es.length > max ? max - 1 : max).map(e => el("span", { class: "cc" + (e.done ? " vdone" : "") + (e.d2 ? " span" + (ds === e.d ? " s" : "") + (ds === e.d2 ? " e" : "") : ""), style: evStyle(e, true),
           text: !e.d2 || ds === e.d || d.getDay() === 0 || d.getDate() === 1 ? e.title.replace(/^(💉|🩺) /, "") : "\u00a0" })),
         es.length > max ? el("span", { class: "cc more", text: `+${es.length - max + 1}` }) : null));
@@ -7438,17 +7474,18 @@ function renderCal() {
     $("#calLabel").textContent = `${ws.getMonth() + 1}.${ws.getDate()} ~ ${we.getMonth() + 1}.${we.getDate()}`;
     const rows = [];
     for (let i = 0; i < 7; i++) {
-      const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds);
+      const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i), ds = ymd(d), es = evsOn(list, ds), sh = shiftOn(ds), hol = holOn(ds);
       rows.push(el("button", { type: "button", class: ds === todayS ? "today" : "", ...(ds === todayS ? { "aria-current": "date" } : {}), "aria-pressed": String(ds === calSel), onclick: () => { calSel = ds; shiftPickOpen = false; evDelAsk = null; evForm(null, false); showCalDay(); } },
         el("span", { class: "dl" + (ds === todayS ? " today" : "") + (sh ? "" : ` ul ${shiftCls(shiftOn(ds, true).l)}`), text: `${d.getMonth() + 1}/${d.getDate()} ${DOW[d.getDay()]}${ds === todayS ? "\n오늘" : ""}` }),
         el("span", { class: "it" }, sh ? el("span", {}, el("span", { class: `shpill ${shiftCls(sh.l)}`, style: "font-size:max(var(--fmin), .72rem);padding:0 8px", text: "아빠 " + sh.l })) : null,
-          ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
+          hol ? el("span", { class: "holt", text: hol.full }) : null,
+          ...(es.length ? es.map(e => el("span", { style: evStyle(e) }, el("i"), `${e.t && ds === e.d ? e.t + " " : ""}${e.title}${e.d2 ? ` (${evRange(e)})` : ""}${e.m ? " 📝" : ""}`)) : sh || hol ? [] : [el("span", { style: "color:var(--muted)", text: "–" })]))));
     }
     grid.replaceChildren(el("div", { class: "cal-w" }, rows));
   }
   $("#calLegend").replaceChildren(...Object.values(WHO_EV).map(([n, c]) => el("span", { style: `--cc: var(${c})` }, el("i"), n)),
     ...(shift.off ? [["출근", "sh-work"], ["쉬는 날", "sh-rest"]].map(([n, c]) => el("span", { class: "ulk " + c }, el("i"), n)) : []));
-  const sd = parseYmd(calSel), es = evsOn(list, calSel), sh = shiftOn(calSel, true);
+  const sd = parseYmd(calSel), es = evsOn(list, calSel), sh = shiftOn(calSel, true), hol = holOn(calSel);
   $("#calShift").replaceChildren(...(sh ? [
     el("div", { class: "shrow" }, el("span", { class: "k", text: "아빠 근무" }), el("span", { class: `shpill ${shiftCls(sh.l)}`, text: sh.l }),
       sh.chg ? el("small", { text: `원래 ${sh.base}` }) : "",
@@ -7457,7 +7494,8 @@ function renderCal() {
       ...SHIFT_PICK.map(l => el("button", { type: "button", class: shiftCls(l), "aria-pressed": String(sh.l === l), text: l, onclick: () => { shiftPickOpen = false; shiftSet(calSel, l); } })),
       sh.chg ? el("button", { type: "button", text: `원래대로 (${sh.base})`, onclick: () => { shiftPickOpen = false; shiftSet(calSel, ""); } }) : null,
       (() => { const fm = el("form", {}, el("input", { id: "shOwn", maxlength: "8", placeholder: "직접 쓰기 (예: 교육)" }), el("button", { type: "submit", text: "저장" }));
-        fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []));
+        fm.onsubmit = e => { e.preventDefault(); const v = str($("#shOwn").value, 8); if (v) { shiftPickOpen = false; shiftSet(calSel, v); } }; return fm; })()) : ""] : []),
+    ...(hol ? [el("div", { class: "shrow" }, el("span", { class: "k", text: "공휴일" }), el("span", { class: "holt", text: hol.full }))] : []));
   $("#calDayTitle").textContent = flatTx(fmtDay(sd) + (calSel === todayS ? " · 오늘" : ""));
   // While the add/edit form is open, the header shows only the date.
   const fo = !$("#evForm").hidden;

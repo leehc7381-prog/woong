@@ -1765,6 +1765,30 @@ await t("일정 탭: 근무 글자를 끄면 날짜 아래 밑줄로 출근과 �
   await p.click(".cal-m button.today"); assert.match(await p.innerText("#calShift"), /아빠 근무\s*(주간|야간|비번|휴무)/);
   await a.close();
 });
+await t("일정 탭: 공휴일은 근무 아래 붉은 글씨로, 대체공휴일까지 보여요", async () => {
+  const a = await open("2027-02-05T09:00"), p = a.page;
+  await p.click("#tabCal"); await p.waitForSelector(".cal-m .cc.hol");
+  assert.deepEqual(await p.$$eval(".cal-m button:not(.out) .cc.hol", x => x.map(e => [e.parentNode.querySelector(".dn").textContent, e.textContent, e.previousElementSibling.classList.contains("sh"), e.parentNode.querySelector(".dn").classList.contains("sun")])),
+    [["6", "설 연휴", true, true], ["7", "설날", true, true], ["8", "설 연휴", true, true], ["9", "대체공휴일", true, true]]);
+  await p.click(".cal-m button:not(.out):has(.dn:text-is('9'))"); assert.match(await p.innerText("#calShift"), /아빠 근무[\s\S]*공휴일\s*대체공휴일 \(설날\)/);
+  // 2026년부터 2028년까지 달을 넘기며 대체공휴일을 모아 봐요
+  await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelector("#calScrim").click());
+  const subs = await p.evaluate(() => {
+    const out = [], go = (id, n) => { while (n--) document.querySelector(id).click(); }; go("#calPrev", 13);
+    for (let i = 0; i < 36; i++, go("#calNext", 1)) for (const e of document.querySelectorAll(".cal-m button:not(.out) .cc.hol")) if (e.textContent === "대체공휴일") out.push(document.querySelector("#calLabel").textContent.replace(/\D+/g, ".") + e.parentNode.querySelector(".dn").textContent);
+    return out.join(" ");
+  });
+  assert.equal(subs, "2026.3.2 2026.5.25 2026.8.17 2026.10.5 2027.2.9 2027.5.3 2027.7.19 2027.8.16 2027.10.4 2027.10.11 2027.12.27 2028.10.5");
+  await a.close();
+  await Promise.all(["", "memo", "clay", "board", "photo", "press"].map(async skin => {
+    const b = await open("2027-05-13T09:00", { ls: { "yw.skin": skin } }); await b.page.click("#tabCal");
+    for (const width of [320, 390]) {
+      await b.page.setViewportSize({ width, height: 844 });
+      assert.ok(await b.page.$$eval(".cal-m .cc.hol", x => x.length > 2 && x.every(e => e.scrollWidth <= e.clientWidth)), `${skin || "기본"} ${width}`);
+    }
+    assert.deepEqual(b.errors, []); await b.close();
+  }));
+});
 await t("일정 탭: 달력 칸에 일정 이름 5글자가 들어가요 (휴대폰 폭·테마마다)", async () => {
   await Promise.all(["", "memo", "clay", "board", "photo", "press"].map(async skin => {
     const a = await open("2026-12-28T09:00", { ls: { "yw.skin": skin, "yw.events": JSON.stringify({ events: { ev1: { d: "2026-12-28", t: "", title: "자동차보험", who: "all" }, ev2: { d: "2026-12-29", t: "", title: "자동차보험", who: "all" } } }) } }), p = a.page;
