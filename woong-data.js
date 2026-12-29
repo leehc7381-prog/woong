@@ -222,6 +222,72 @@ globalThis.WOONG = (() => {
     for (const [id, , , , note] of CHECK_EV) add({ id, bk: "bk_" + id, note: note + " · 무료", doses: [], done: ymdOk(vax[id]) ? vax[id] : undefined });
     return out;
   }
+  // ---------- 적은 말에서 접종·검진 알아보기 ----------
+  const VAX_WORD = { hepb: /[bB비]\s*형\s*간염/, bcg: /bcg|비씨지|결핵/i, dtap: /dtap|디프테리아|파상풍/i, ipv: /폴리오|소아마비/, hib: /hib|뇌수막/i, pcv: /폐렴구균|폐구균/, rv: /로타/, flu: /독감|인플루엔자/, mmr: /mmr|홍역/i, var: /수두/, hepa: /[aA에]이?\s*형\s*간염/, je: /일본\s*뇌염/ };
+  // 아직 안 끝난 접종·검진 예약들 (가까운 때부터)
+  function linkBooks(birth, vax, today, kind) {
+    const gs = vaxGroups(birth, vax);
+    return bookings(birth, vax, today, true).filter(b => b.kind === kind && !(kind === "chk" ? ymdOk(obj(vax)[b.id.slice(3)]) : obj(gs.find(g => g.bk === b.id)).done));
+  }
+  // 적은 말을 보고 어디에 같이 넣을지 골라요. st 1 = "예약하기"라고 적은 일, skip = '해당 없음'으로 되어 있는 접종 id
+  function linkGuess(birth, vax, today, x, d) {
+    vax = obj(vax); const g = { hosp: false, vax: [], chk: [], st: 0, skip: "" };
+    if (/전화|문의|알아보|서류|아빠|엄마|아내|남편|산모|산부인과|산후/.test(x)) return g;
+    const vac = linkBooks(birth, vax, today, "vac"), chk = linkBooks(birth, vax, today, "chk"), gs = vaxGroups(birth, vax), lim = addMD(ymdOk(d) ? d : today, 0, 45), soon = b => b && b.d <= lim, next = l => l.find(b => b.end >= today) || l[0];
+    let hitAny = /RSV|항체/i.test(x);
+    for (const [k, re] of Object.entries(VAX_WORD)) {
+      const hit = re.exec(x); if (!hit) continue; hitAny = true;
+      const no = doseNo(x, hit), ds = VDOSES.filter(y => y[1] === k && y[5] !== "o" && y[0] !== "hepb1" && !ymdOk(vax[y[0]])), dose = no ? ds.find(y => y[2] === no) : ds[0];
+      if (!dose) continue;
+      if (vax[dose[0]] === "skip") { g.skip = dose[0]; continue; }
+      const bk = obj(gs.find(y => y.doses.includes(dose[0]))).bk, b = vac.find(y => y.id === bk); if (b && (no || soon(b))) g.vax.push(b.id);
+    }
+    if (!hitAny && /접종|예방\s*주사/.test(x)) { const mo = /(\d{1,2})\s*개월/.exec(x), b = mo ? vac.find(y => y.title.startsWith(mo[1] + "개월")) : next(vac); if (b && (mo || soon(b))) g.vax.push(b.id); }
+    // 그냥 '검진'은 엄마 검진일 수 있어서 고르지 않아요
+    if (chkSaid(x)) { const no = chkNo(x), l = chk.filter(b => /구강/.test(b.title) === /구강/.test(x)), b = no ? l.find(y => y.title.includes(no + "차")) : next(l); if (b && (no || soon(b))) g.chk.push(b.id); }
+    g.vax = [...new Set(g.vax)]; g.hosp = !g.vax.length && !g.chk.length && !g.skip && /병원|소아과|소아청소년과|의원|진료/.test(x);
+    if ((g.hosp || g.vax.length || g.chk.length) && /예약(?!\s*(?:했|함|완료|됨|됐|확인|취소|변경|한\s))/.test(x)) g.st = 1;
+    return g;
+  }
+  const doseNo = (x, hit) => +(/^[^\d,]{0,6}(\d)\s*차(?![^,]{0,5}검진)/.exec(x.slice(hit.index + hit[0].length)) || [])[1] || 0;
+  const chkSaid = x => /영유아|건강\s*검진|구강|\d\s*차[^,\d]{0,8}검진|(?:지한|아기)[^,]*검진/.test(x) && /검진/.test(x), chkNo = x => (/(\d)\s*차[^,\d]{0,8}검진/.exec(x) || [])[1] || "";
+  // ---------- 같은 접종·검진은 어디서나 한 번만 ----------
+  // 캘린더에 직접 적은 "BCG 접종"이나 메모가 "BCG접종"인 병원 예약은 앱의 자동 줄과 이어져 있지 않아서, 화면마다 따로 걸러야 했어요.
+  // 여기서 한 번에 알아보고 캘린더·병원 칸·할 일·아침 알림·구글이 모두 이 결과를 써요. 저장된 일정은 건드리지 않아요. bkm.<예약>.n = 사용자가 "다른 것"이라고 떼어 둔 일정.
+  // hide = 자동 줄을 안 띄울 접종 묶음(vg…)·검진 id, by = { 일정 id: [예약 id] } (갈 날이 남았거나, 지난 지 30일 안인데 다녀왔다고 안 한 병원 예약)
+  function planned(birth, vax, ev, today, went = () => false) {
+    vax = obj(vax); ev = obj(ev); const bkm = obj(ev.bkm), linked = new Set(Object.values(bkm).map(x => obj(x).e)), hide = new Set(), by = {}; let gs = null;
+    if (!ymdOk(birth)) return { hide, by };
+    for (const [id, e] of Object.entries(userEvents(ev))) {
+      const hv = /^hv/.test(id), x = hv ? `${str(e.title, 60)} ${str(e.m, 500)}` : str(e.title, 60);
+      if (linked.has(id) || e.who === "mom" || e.who === "dad" || !/접종|주사|검진|맞히|맞추/.test(x)) continue;
+      gs ||= vaxGroups(birth, vax);
+      const end = ymdOk(e.d2) && e.d2 > e.d ? e.d2 : e.d, free = b => obj(bkm[b]).n !== id, g = linkGuess(birth, vax, today, x, e.d), was = saidDone(vax, gs, x, e.d);
+      const open = (end < today && !Object.keys(VAX_WORD).some(k => VAX_WORD[k].test(x)) && !/\d\s*(?:개월|차)/.test(x) ? [] : [...g.vax, ...g.chk]).filter(free);   // 지난 "예방접종"은 다음 접종이 아니에요
+      if (g.st === 1) continue;
+      const mark = obj(obj(ev.todo)[markId(id, e.d)]).done === true;
+      if (open.length && !mark && (end >= today || (hv && dayDiff(today, end) <= 30 && !went(id)))) by[id] = open;
+      for (const bk of new Set([...open, ...was.filter(free)])) {
+        const c = CHECK_EV.find(y => "bk_" + y[0] === bk), v = gs.find(y => y.bk === bk);
+        if (c) hide.add(c[0]);
+        else if (v && (v.doses.every(y => VAX_WORD[obj(VDOSES.find(z => z[0] === y))[1]]?.test(x)) || !Object.values(VAX_WORD).some(re => re.test(x)))) hide.add(v.id);   // 여러 가지를 맞는 날에 하나만 적었으면 나머지가 안 보이면 안 돼요
+      }
+    }
+    return { hide, by };
+  }
+  // 이미 맞은 것: 그날 맞았다고 적혀 있거나, 한 번만 맞는 접종이거나, 몇 차인지 적은 것
+  function saidDone(vax, gs, x, d) {
+    const out = []; let named = false;
+    for (const [k, re] of Object.entries(VAX_WORD)) {
+      const hit = re.exec(x); if (!hit) continue; named = true;
+      const no = doseNo(x, hit), y = VDOSES.find(y => y[1] === k && y[5] !== "o" && ymdOk(vax[y[0]]) && (no ? y[2] === no : vax[y[0]] === d || !y[2]));
+      const v = y && gs.find(g => g.doses.includes(y[0])); if (v) out.push(v.bk);
+    }
+    if (!named && /접종|예방\s*주사/.test(x)) { const v = gs.find(g => g.done === d); if (v) out.push(v.bk); }
+    if (chkSaid(x)) { const no = chkNo(x), c = CHECK_EV.find(y => ymdOk(vax[y[0]]) && /구강/.test(y[3]) === /구강/.test(x) && (no ? y[3].includes(no + "차") : vax[y[0]] === d)); if (c) out.push("bk_" + c[0]); }
+    return out;
+  }
+  const markId = (id, d) => ("k" + d.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);   // 홈에서 체크한 일정 (앱의 calMarkId)
   // 할 일 → 캘린더 일정: todo.e = 일정 id (그냥 일정이나 병원 예약), todo.b = 접종·검진 예약 id 들 ("bk_c1,bk_hepb2"). 지금 있는 일정의 id 만 돌려줘요.
   function todoEvs(v, ev) {
     ev = obj(ev); const bkm = obj(ev.bkm);
@@ -256,6 +322,8 @@ globalThis.WOONG = (() => {
     if (cfg.noVax !== true) {
       const birthSet = ymdOk(doc.birthDate), birth = birthSet ? doc.birthDate : DUE, est = birthSet ? "" : " (예정일 기준)";
       const booked = new Set(Object.values(bookedEvents(birth, vax, ev)).map(x => x.id));
+      // 옛 앱스 스크립트가 돌고 있으면(srvV 없음) 그쪽이 도로 넣어서 넣었다 뺐다 하게 되니, 새 스크립트로 바뀐 뒤에만 빼요
+      if (!cfg.srv || cfg.srvV >= 2) for (const id of planned(birth, vax, ev, kstParts(new Date().toISOString()).d).hide) booked.add(id);
       for (const g of vaxGroups(birth, vax)) if (!booked.has(g.id))
         w[gidOf("auto." + g.id)] = day(`${g.done ? "✅ " : ""}💉 지한이 ${g.title}`, g.d, `${g.note}${est}${g.done ? ` · ${dot(g.done)} 맞았어요` : ""}\n지한이 육아노트가 자동으로 넣은 접종 날이에요. 날짜는 권장일이라 병원과 맞춰 주세요.`, { reminders: { useDefault: true } });
       for (const [id, m, d, title, note, to] of CHECK_EV) {
@@ -332,7 +400,7 @@ globalThis.WOONG = (() => {
 
     // 캘린더 일정 (오늘 걸친 것). 홈에서 이미 체크한 건 빼요.
     const mark = id => ("k" + today.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
-    const cal = [], shown0 = new Set(), bkEv = bookedEvents(birth, vax, ev), bkIds = new Set(Object.values(bkEv).flatMap(x => [x.id, ...x.doses]));
+    const cal = [], shown0 = new Set(), bkEv = bookedEvents(birth, vax, ev), plan = planned(birth, vax, ev, today), bkIds = new Set([...Object.values(bkEv).flatMap(x => [x.id, ...x.doses]), ...plan.hide, ...vaxGroups(birth, vax).filter(g => plan.hide.has(g.id)).flatMap(g => g.doses)]);
     for (const [id, e] of Object.entries(ev)) {
       if (!e || typeof e !== "object" || !ymdOk(e.d) || !str(e.title, 60)) continue;
       const end = ymdOk(e.d2) && e.d2 > e.d ? e.d2 : e.d;
@@ -353,6 +421,9 @@ globalThis.WOONG = (() => {
     // 검진·접종 예약하기 (4주 전부터, 예약 체크 전까지) 한 줄로
     // 할 일에 적어 둔 예약(st 1, 오늘까지 온 것)은 그 할 일 줄로 나오니 빼요
     const mine = new Set(Object.values(todo).filter(v => v && v.done !== true && v.st === 1 && ymdOk(v.d) && v.d <= today).flatMap(v => String(v.b || "").split(",")));
+    // 할 일이나 캘린더에 갈 날을 직접 적어 둔 것도 빼요
+    for (const l of Object.values(plan.by)) for (const b of l) mine.add(b);
+    for (const v of Object.values(todo)) if (v && v.done !== true && v.c !== true && v.st !== 1 && v.st !== 9 && ymdOk(v.d)) for (const b of v.b ? String(v.b).split(",") : /접종|주사|검진|맞히|맞추/.test(v.x || "") ? (g => [...g.vax, ...g.chk])(linkGuess(birth, vax, today, v.x, v.d)) : []) mine.add(b);
     const bks = bookings(birth, vax, today).filter(b => !b.booked && !mine.has(b.id));
     if (bks.length) cal.push({ s: `📞 예약하기: ${bks.map(b => b.title).join(", ")}${est}` });
 
@@ -390,5 +461,5 @@ globalThis.WOONG = (() => {
 
   return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, shiftLabel, addMD, dayDiff,
     sayClock, sayKind, sayShort,
-    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, todoEvs, todoDay, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
+    GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, linkGuess, planned, markId, todoEvs, todoDay, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
 })();

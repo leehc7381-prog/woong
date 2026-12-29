@@ -179,6 +179,7 @@ function round_(code) {
   if (err !== (gc.srvErr || "")) { if (err) sets["events.gcal.srvErr"] = err; else dels.push("events.gcal.srvErr"); }
   dels = [...new Set(dels)];
   if (Object.keys(sets).length + dels.length || !(+gc.srv > Date.now() - BEAT_)) sets["events.gcal.srv"] = Date.now();
+  if (gc.srvV !== 2) sets["events.gcal.srvV"] = 2;   // 이 스크립트의 계산 방식 (직접 적은 접종·검진과 겹치는 자동 일정을 빼요)
   if (!write_(code, sets, dels, raw.json.updateTime)) return { conflict: true };
   console.log(`구글로 ${n.up}개, 구글에서 ${n.down}개, 구글에서 지움 ${n.del}개${part ? " (남은 것은 다음 번에)" : ""}`);
   return { err };
