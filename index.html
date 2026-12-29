@@ -162,7 +162,7 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .todos li.drag { background: var(--accent-soft); border-radius: 10px; box-shadow: var(--shadow); position: relative; z-index: 2; }
 .todos .cal { flex: none; font-size: max(var(--fmin), .7rem); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
 .todoform input[type=text] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
-.todoform { display: grid; gap: 12px; }
+.todoform { display: grid; gap: 12px; } .addall { display: grid; gap: 14px; } :is(#addKind, #ledKind) button { padding-left: 2px; padding-right: 2px; white-space: nowrap; } .todoform .due .row button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .todoform .due { display: grid; gap: 6px; font-size: .84rem; color: var(--muted); }
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
 .todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
@@ -213,7 +213,7 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .lnk .warn { color: var(--danger); font-size: .86rem; margin: 0; }
 .lnk .visit { display: flex; gap: 8px; align-items: stretch; } .lnk .visit input { flex: 1; min-width: 0; } .lnk .visit button { flex: none; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--ink); padding: 0 14px; font-size: .88rem; }
 .todoform .chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-:root[data-skin="clay"] .lnk .chips button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+:root[data-skin="clay"] :is(.lnk, .addall) .chips button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .todoform .bkwhen { margin: 0; font-weight: 700; }
 .todoform .bkwhen small { display: block; font-weight: 400; color: var(--muted); }
 .todoform .lbl { font-size: .84rem; color: var(--muted); margin-bottom: -6px; }
@@ -283,6 +283,7 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .bot .pmenu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); padding: 10px 12px; border-radius: 10px; font-size: .92rem; text-align: left; }
 .bot .pmenu button svg { color: var(--accent); flex: none; }
 .bot .pmenu .padd { display: grid; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.bot .pmenu .padd small { display: block; color: var(--muted); font-size: max(var(--fmin), .78rem); }
 .bot .pmenu .padd i { width: 20px; height: 20px; flex: none; background: var(--accent); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 :root[data-flat] .bot .pmenu .padd i { width: 22px; height: 22px; background: currentColor; } :root[data-flat] .bot .pmenu .padd button::before { display: none; }
 .bot .pmenu button:active { background: var(--accent-soft); }
@@ -5001,11 +5002,20 @@ function ledGoal(l) {
   f.onsubmit = e => { e.preventDefault(); const n = numOf(a) || null; closeSheet(); ledSave({ "hset.bud": n }, n ? `목표 생활비를 ${wonBig(n)}으로 정했어요.` : "목표 생활비를 지웠어요."); };
   openSheet("목표 생활비", f); setTimeout(() => a.focus(), 50);
 }
-// 직접 넣기의 처음: 어떤 돈인지 먼저 고르면 맞는 양식이 나와요. '‹ 처음으로'나 뒤로 가기로 돌아와요
+// 가계부 통합 창 (비서 + 의 '가계부'): 위에서 종류를 고르고, 어떤 돈인지 누르면 맞는 양식이 나와요. '‹ 처음으로'나 뒤로 가기로 돌아와요
+// c = 처음에 보일 종류. live·baby 는 쓴 돈, 그 밖은 fix · in · save · file
 function ledAsk(c) {
-  const go = (label, open) => hBtn("btn ghost", label, () => { open(); $("#sheetTitle").textContent = label; $("#mForm").prepend(hBtn("linkbtn lback ladback", "‹ 처음으로", () => ledAsk(c))); });
-  openSheet(c === "fix" ? "고정비 넣기" : "직접 넣기", el("div", { id: "ledAsk" }, go("공동통장을 썼어요", () => c === "baby" ? moneySheet(null) : ledSheet(null, c)), go("공동통장을 개인적으로 썼어요", () => ledSheet(null, "out")),
-    go("개인통장으로 먼저 냈어요", () => ledSheet(null, c, 1, { pc: 1, d: ymd(new Date()) })), go("개인통장에서 바로 보냈어요", () => ledPaySheet())));
+  let k = c === "baby" ? "live" : c; const box = el("div", { id: "ledAsk" }), seg = el("div", { class: "seg", id: "ledKind", role: "group", "aria-label": "무엇을 넣을까요" });
+  const back = () => ledAsk(k === "live" && c === "baby" ? "baby" : k), go = (label, open) => hBtn("btn ghost", label, () => { open(); $("#sheetTitle").textContent = label; $("#mForm").prepend(hBtn("linkbtn lback ladback", "‹ 처음으로", back)); });
+  const spend = to => [go("공동통장을 썼어요", () => to === "baby" ? moneySheet(null) : ledSheet(null, to)), go("공동통장을 개인적으로 썼어요", () => ledSheet(null, "out")),
+    go("개인통장으로 먼저 냈어요", () => ledSheet(null, to, 1, { pc: 1, d: ymd(new Date()) })), go("개인통장에서 바로 보냈어요", () => ledPaySheet())];
+  const page = { live: () => spend(c === "baby" ? "baby" : "live"), fix: () => spend("fix"),
+    in: () => [go("공동통장에 들어왔어요", () => ledSheet(null, "in")), go("개인통장에서 바로 보냈어요", () => ledPaySheet())],
+    save: () => { const L = lsvLive(), mat = hBtn("btn ghost", "만기·해지로 찾았어요", () => mat.replaceWith(el("div", { class: "pick" }, "어느 통장을 찾았나요", el("div", { class: "chips" }, L.map(([id, x]) => el("button", { type: "button", text: lsvName(x), onclick: () => { ledMatSheet(id); $("#mForm").prepend(hBtn("linkbtn lback ladback", "‹ 처음으로", back)); } }))))));
+      return [go("적금·예금에 넣었어요", () => ledSheet(null, "save")), L.length ? mat : null, go("새 통장 등록", () => ledSavSheet())]; },
+    file: () => [hBtn("btn ghost", "은행 파일 불러오기", () => { closeSheet(); ledImportPick(); })] };
+  const draw = () => { box.replaceChildren(...page[k]().filter(Boolean)); seg.replaceChildren(...[["live", "쓴 돈"], ["fix", "고정비"], ["in", "입금"], ["save", "적금"], ["file", "파일"]].map(([v, nm]) => el("button", { type: "button", "aria-pressed": String(v === k), text: nm, onclick: () => { k = v; draw(); } }))); };
+  draw(); openSheet("가계부", el("div", { class: "addall" }, seg, box));
 }
 // 파일에 없는 내역 직접 넣기 (현금으로 쓴 돈, 따로 받은 돈). 이벤트비는 전부터 쓰던 growth.money 에 적어서 한곳에 모여요
 // dir = 공동 창고에 넣었으면 1, 뺐으면 -1
@@ -6082,7 +6092,6 @@ function renderGrow() {
   if (ht !== "day") {
     for (const sec of document.querySelectorAll("#gHealth [data-ht]")) sec.hidden = !sec.dataset.ht.split(" ").includes(ht);
     if (care) {
-      if (hOpen && hOpen !== ht) healthForm(null);
       renderHealth(ageDays, born, ht);
     }
     else if (ht === "vax") renderVax(born);
@@ -6349,14 +6358,14 @@ function recDelete(e) {
   if (e.k === "hosp" && isHv(e.id) && events[e.id]) { bkEvDelete(e.id); doneNote("병원 기록과 그날 캘린더 일정을 지웠어요. 일정은 휴지통에 30일 동안 있어요."); }
 }
 // 병원 예약 창. id 가 있으면 고치기.
-function hospBook(id) {
+function hospBook(id, host) {
   const old = id ? events[id] : null, today = ymd(today0()); if (id && !old) return;
-  let tOn = old?.t || "", sure = false;
-  const nm0 = old ? hospNm(old.title) : "";
+  let tOn = old?.t || host?.t || "", sure = false;
+  const nm0 = old ? hospNm(old.title) : placeIn(host?.x || "");
   const place = el("input", { type: "text", id: "hbNm", maxlength: "30", required: true, placeholder: "예: 우리소아청소년과", "aria-label": "병원 이름", value: nm0 });
   const spots = [...new Set([...careEntries(["hosp"], historyCare()).map(e => e.nm), ...Object.entries(events).filter(([k]) => isHv(k)).map(([, e]) => hospNm(e.title)), ...Object.values(bkm).map(x => x.p)])].filter(Boolean).slice(0, 4);
-  const date = el("input", { type: "date", id: "hbD", required: true, "aria-label": "병원 가는 날", value: old?.d || "", ...(old ? {} : { min: today }) });
-  const memo = el("textarea", { id: "hbM", maxlength: "120", placeholder: "예: 황달 수치 확인, 아기수첩 챙기기", "aria-label": "왜 가나요, 메모" }); memo.value = old?.m || "";
+  const date = el("input", { type: "date", id: "hbD", required: true, "aria-label": "병원 가는 날", value: old?.d || (host?.d >= today ? host.d : ""), ...(old ? {} : { min: today }) });
+  const memo = el("textarea", { id: "hbM", maxlength: "120", placeholder: "예: 황달 수치 확인, 아기수첩 챙기기", "aria-label": "왜 가나요, 메모" }); memo.value = str(old?.m || host?.m, 120);
   const tWheel = timeWheel({ compact: true, value: tOn || "10:00", "aria-label": "예약 시각" }), tBox = el("div", { class: "evtime" });
   const drawT = () => { tBox.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: "시각 (선택)" }),
       el("button", { type: "button", class: "linkbtn", text: tOn ? "시각 빼기" : "+ 시각 넣기", onclick: () => { tOn = tOn ? "" : tWheel.value; drawT(); } })), ...(tOn ? [tWheel] : [])); if (tOn) tWheel.value = tOn; };
@@ -6379,6 +6388,8 @@ function hospBook(id) {
     closeSheet(); evSave(id || "hv" + newCareId(), n); if (curView() === "grow") renderGrow();
     doneNote(`${nm}: ${bkWhen(n)} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.`);
   };
+  if (host) f.append(hBtn("linkbtn", "이미 다녀왔어요 (병원 기록 적기)", () => healthForm("hosp")));
+  if (host) return { f, take: () => ({ d: date.value, t: tOn ? tWheel.value : "", m: memo.value }) };
   openSheet(old ? "병원 예약 바꾸기" : "병원 예약", f);
 }
 function hRecRow(e, main, cls) {
@@ -7878,7 +7889,8 @@ function evLinkSave(id, ids) {
 function evUnlink(b) { const n = bkInfo(b.id).eid; bkmWrite(b.id, "", "", "", n); vaxSet([b.id], ""); renderCal(); }
 // 할 일 창 아래 '같이 넣을 곳' 버튼 네 개. 캘린더는 처음부터 켜져 있고, 병원·접종·검진을 켜면 캘린더에는 그 예약으로 들어가요.
 // v = 고치는 할 일 (새로 적으면 없음), day() = 지금 고른 날, onDraw(visit)
-function linkField(v, inp, day, onDraw) {
+// slim = 통합 창(addSheet) 안: 병원·접종·검진 버튼은 적은 말에서 찾았을 때만 보여요 (위에서 종류를 고르니까)
+function linkField(v, inp, day, onDraw, slim) {
   const box = el("div", { class: "lnk" }), has = !!v?.evs?.length, first = has ? events[v.evs[0]] : null, bk0 = v ? todoBks({ b: v.lb }).filter(b => bookOf(b) && (bkInfo(b).ev || v.st === 1 || v.st === 2)) : [];
   const g = { cal: has || !(v?.nc || v?.le), hosp: has && isHv(v.le) && !!events[v.le] || !bk0.length && (v?.st === 1 || v?.st === 2), st: v?.st === 1 || v?.st === 2 ? v.st : 0, vax: bk0.filter(b => bookOf(b)?.kind === "vac"), chk: bk0.filter(b => bookOf(b)?.kind === "chk") };
   let stepOn = !!v?.step, touched = false; const g0 = { hosp: g.hosp, st: g.st, vax: g.vax, chk: g.chk }, stepX = inp.value;
@@ -7905,7 +7917,7 @@ function linkField(v, inp, day, onDraw) {
     const mv = d ? [...g.vax, ...g.chk].map(b => bkInfo(b).ev).find(e => e && e.d !== d) : null;
     const when = d ? `${md(d)}(${DOW[parseYmd(d).getDay()]})` : "";
     box.replaceChildren(...[el("div", { class: "lnkh" }, el("b", { text: "같이 넣을 곳" }), !mine && kind() ? el("span", { text: "적은 내용을 보고 골라 뒀어요" }) : null),
-      el("div", { class: "lnkc", role: "group", "aria-label": "같이 넣을 곳" }, chip("cal", "캘린더", g.cal), chip("hosp", "병원", g.hosp), chip("vax", "접종", g.vax.length > 0), chip("chk", "건강검진", g.chk.length > 0)),
+      el("div", { class: "lnkc", role: "group", "aria-label": "같이 넣을 곳" }, chip("cal", "캘린더", g.cal), ...(slim && !kind() && !touched ? [] : [chip("hosp", "병원", g.hosp), chip("vax", "접종", g.vax.length > 0), chip("chk", "건강검진", g.chk.length > 0)])),
       kind() && !stepOn ? el("div", { class: "seg", role: "group", "aria-label": "예약했나요" }, [[1, "예약 전이에요"], [0, "예약했어요"]].map(([k, nm]) => el("button", { type: "button", "data-st": String(k), "aria-pressed": String((stNow() === 1) === (k === 1)), text: nm, onclick: () => { stMine = true; if (k || stNow() === 1) g.st = k; warn = false; draw(); } }))) : null,
       warn && vis && !d ? el("p", { class: "warn", role: "alert", text: "병원 가는 날을 위에서 골라 주세요." }) : null,
       el("ul", { class: "lnks" }, kind() && !vis ? el("li", { text: "예약한 뒤 체크하면 가는 날을 물어보고, 방문하기로 바뀌어요" }) : null,
@@ -8556,17 +8568,17 @@ function dueField(val) {
 }
 // One add form for both lists: type it, then pick where it goes. 할 일 can get a 마감일.
 // prev = 방금 끝내는 할 일. 저장하면 그 일은 끝난 일이 되고, 새 할 일이 그 자리에 이어져요.
-function todoAddForm(today, prev) {
+function todoAddForm(today, prev, host) {
   let where = today;
   const inp = el("input", { type: "text", id: "todoNew", maxlength: "80", placeholder: "예: 기저귀 사기", autocomplete: "off", "aria-label": "할 일 적기" });
   const seg = el("div", { class: "seg", role: "group", "aria-label": "어디에 넣을까요" });
   const step = prev?.step, had = step?.bks.map(bkInfo).find(x => x.ev || x.p);
-  const due = dueField(had?.ev?.d || ""), day = () => where ? ymd(today0()) : due.get(); if (step) inp.value = step.x;
+  const due = dueField(had?.ev?.d || host?.d || ""), day = () => where ? ymd(today0()) : due.get(); if (step) inp.value = step.x; else if (host) inp.value = str(host.x, 80);
   const spots = step ? [...new Set([...careEntries(["hosp"], historyCare()).map(e => e.nm), ...Object.entries(events).filter(([k]) => isHv(k)).map(([, e]) => hospNm(e.title)), ...Object.values(bkm).map(x => x.p)])].filter(x => x && x !== "병원" && x !== (had?.p || placeIn(step.x))).slice(0, 4) : [];
-  const link = linkField(step ? { st: 2, lb: step.bks.join(","), step: { p: had?.p || placeIn(step.x), t: had?.ev?.t || "", spots } } : null, inp, day);
+  const link = linkField(step ? { st: 2, lb: step.bks.join(","), step: { p: had?.p || placeIn(step.x), t: had?.ev?.t || "", spots } } : null, inp, day, null, !!host);
   // 메모는 접어 두고, 적어 둔 것이 있으면 펴서 보여요
-  const memo = el("textarea", { maxlength: "500", placeholder: "예: 아기수첩 챙기기, 서류 준비", "aria-label": "메모", hidden: !step?.m }); memo.value = step?.m || "";
-  const memoBtn = el("button", { type: "button", class: "linkbtn memoadd", text: "+ 메모", hidden: !!step?.m, onclick: () => { memo.hidden = false; memoBtn.hidden = true; memo.focus(); } });
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 아기수첩 챙기기, 서류 준비", "aria-label": "메모", hidden: !(step?.m || host?.m) }); memo.value = step?.m || host?.m || "";
+  const memoBtn = el("button", { type: "button", class: "linkbtn memoadd", text: "+ 메모", hidden: !!(step?.m || host?.m), onclick: () => { memo.hidden = false; memoBtn.hidden = true; memo.focus(); } });
   due.date.addEventListener("input", link.draw);
   const draw = () => { seg.replaceChildren(...[[true, "오늘 할 일"], [false, "나중에 할 일"]].map(([v, nm]) =>
     el("button", { type: "button", "aria-pressed": String(where === v), text: nm, onclick: () => { where = v; draw(); inp.focus(); } }))); due.box.hidden = where; link.draw(); };
@@ -8579,6 +8591,7 @@ function todoAddForm(today, prev) {
     if (m) todos[id].m = m;
     if (prev) { const v = todos[id]; v.pv = str(prev.x, 80); if (prev.at) v.at = prev.at; if (Number.isFinite(prev.o)) v.o = prev.o; prev.done(); }
     todoLink(id, L); farNote(id); };
+  if (host) return { f, take: () => ({ x: inp.value, d: where ? ymd(today0()) : due.get(), m: memo.value }) };
   if (prev) inp.placeholder = "예: 서류 챙기기";
   openSheet(prev ? "이어서 할 일" : "할 일 추가", f);
   if (!step) setTimeout(() => inp.focus(), 50);
@@ -9540,28 +9553,69 @@ async function runBot(text) {
 }
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
-// 접종·검진은 이름을 새로 적지 않고 앱의 목록에서 골라요. 같은 접종이 두 줄로 생기지 않게, 이미 예약한 것도 그 예약이 열려요
-function bookPick(all) {
-  const bs = [...linkBooks("vac"), ...linkBooks("chk")].sort((a, b) => a.d.localeCompare(b.d)), top = all ? bs : bs.slice(0, 6);
-  openSheet("무엇을 예약했나요?", el("div", { class: "bkpick" }, ...top.map(b => { const { ev } = bkInfo(b.id);
-    return el("button", { type: "button", class: "lgo", onclick: () => { closeSheet(); bookSheet(b); } }, el("span", {}, b.title, el("small", { class: "lcnt", text: ev ? `${md(ev.d)} 예약됨` : b.booked ? "예약됨" : `${md(b.d)}부터` })), el("i", { "aria-hidden": "true", text: "›" })); }),
-    bs.length ? null : el("p", { class: "note", text: "남은 접종·검진이 없어요." }),
-    bs.length > top.length ? el("button", { type: "button", class: "btn ghost", text: `나머지 ${bs.length - top.length}개 보기`, onclick: () => bookPick(true) }) : null));
+// ---------- 통합 추가 창: 할 일·일정·접종·검진·병원을 창 하나에서 ----------
+// 종류를 바꿔도 적어 둔 이름·날짜·시각·메모는 따라가요. 양식마다 { f, take() } 를 돌려주고 저장은 각자 해요
+function addSheet(kind = "todo", from = {}) {
+  const kinds = [["todo", "할 일"], ["ev", "일정"], ["vax", "접종·검진"], ["hosp", "병원"]], make = { todo: c => todoAddForm(!c.d || c.d === ymd(today0()), null, c), ev: addEvForm, vax: addVaxForm, hosp: c => hospBook(null, c) };
+  let keep = { x: "", d: "", t: "", m: "", ...from }, cur = null; const seg = el("div", { class: "seg", id: "addKind", role: "group", "aria-label": "무엇을 추가할까요" }), body = el("div", {});
+  const go = k => { if (cur) keep = { ...keep, ...cur.take() }; kind = k; cur = make[k](keep); body.replaceChildren(cur.f);
+    seg.replaceChildren(...kinds.map(([v, nm]) => el("button", { type: "button", "aria-pressed": String(v === kind), text: nm, onclick: () => { if (v !== kind) go(v); } }))); };
+  openSheet("일정", el("div", { class: "addall" }, seg, body)); go(kind);
+  if (kind === "todo" || kind === "ev") setTimeout(() => body.querySelector("input[type=text]")?.focus(), 50);
+}
+// 시각 (선택) 한 칸
+function addTime(t, label = "시각 (선택)") {
+  let on = t || ""; const w = timeWheel({ compact: true, value: on || "10:00", "aria-label": "시각" }), box = el("div", { class: "evtime" });
+  const draw = () => { box.replaceChildren(el("div", { class: "evalh" }, el("span", { class: "k", text: label }), el("button", { type: "button", class: "linkbtn", text: on ? "시각 빼기" : "+ 시각 넣기", onclick: () => { on = on ? "" : w.value; draw(); } })), ...(on ? [w] : [])); if (on) w.value = on; };
+  draw(); return { box, get: () => on ? w.value : "" };
+}
+// 일정: 색은 저장한 뒤 캘린더에서 고쳐요
+function addEvForm(c) {
+  let who = "all", link = null;
+  const inp = el("input", { type: "text", id: "aeT", maxlength: "60", placeholder: "예: 장모님 오시는 날", autocomplete: "off", "aria-label": "무슨 일정" }); inp.value = str(c.x, 60);
+  const date = el("input", { type: "date", id: "aeD", required: true, "aria-label": "날짜", value: c.d || ymd(today0()) }), end = el("input", { type: "date", id: "aeE", "aria-label": "끝나는 날", hidden: true });
+  const more = el("button", { type: "button", text: "여러 날", "aria-pressed": "false", onclick: () => { end.hidden = !end.hidden; end.value = ""; end.min = date.value; more.setAttribute("aria-pressed", String(!end.hidden)); more.textContent = end.hidden ? "여러 날" : "하루만"; } });
+  date.addEventListener("change", () => { end.min = date.value; });
+  const tm = addTime(c.t), memo = el("textarea", { maxlength: "500", placeholder: "예: 준비물, 주소, 물어볼 것", "aria-label": "메모" }); memo.value = c.m;
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "누구 일정" }), draw = () => { seg.replaceChildren(...Object.entries(WHO_EV).map(([k, [n]]) => el("button", { type: "button", "aria-pressed": String(who === k), text: n, onclick: () => { who = k; draw(); link.draw(); } }))); };
+  link = evLinkField(inp, date, () => who); draw();
+  const f = el("form", { class: "todoform" }, inp, link.box, el("div", { class: "due" }, el("span", { text: "날짜" }), el("div", { class: "row" }, date, more), end), tm.box, seg, el("span", { class: "lbl", text: "메모 (선택)" }), memo, el("button", { type: "submit", class: "btn", text: "추가" }));
+  f.onsubmit = e => { e.preventDefault(); const title = str(inp.value, 60), d = date.value, d2 = !end.hidden && ymdOk(end.value) && end.value > d ? end.value : "", m = str(memo.value, 500), lk = link.get(), id = "e" + Date.now().toString(36);
+    if (!title) { inp.focus(); return; } if (!ymdOk(d)) { date.focus(); return; }
+    closeSheet(); calSel = d; calCursor = parseYmd(d); evSave(id, { d, ...(d2 ? { d2 } : {}), t: tm.get(), title, who, ...(m ? { m } : {}) }); evLinkSave(id, lk); renderCal();
+    doneNote(`${title}: ${md(d)}${d2 ? "~" + md(d2) : ""} 캘린더에 넣었어요.`); };
+  return { f, take: () => ({ x: inp.value, d: date.value, t: tm.get(), m: memo.value }) };
+}
+// 접종·검진: 이름을 적지 않고 앱의 목록에서 골라요 (여러 개 가능). 이미 예약한 것을 고르면 그 예약이 바뀌어서 두 줄이 되지 않아요
+function addVaxForm(c) {
+  const all = [...linkBooks("vac"), ...linkBooks("chk")].sort((a, b) => a.d.localeCompare(b.d)), g = linkGuess(c.x || "", c.d); let picks = [...g.vax, ...g.chk], full = false;
+  const box = el("div", { class: "chips", role: "group", "aria-label": "무엇을 예약했나요" }), say = el("ul", { class: "lnks" });
+  const date = el("input", { type: "date", id: "avD", "aria-label": "병원 가는 날", value: c.d && c.d > ymd(today0()) ? c.d : "", min: ymd(birth()) }), tm = addTime(c.t);
+  const place = el("input", { type: "text", id: "avP", maxlength: "30", placeholder: "예: 서구보건소", "aria-label": "병원·보건소" }); place.value = placeIn(c.x || "");
+  const memo = el("textarea", { maxlength: "500", placeholder: "예: 아기수첩, 물어볼 것", "aria-label": "메모" }); memo.value = c.m;
+  const draw = () => {
+    box.replaceChildren(...all.filter((b, i) => full || i < 6 || picks.includes(b.id)).map(b => el("button", { type: "button", "aria-pressed": String(picks.includes(b.id)), text: b.title, onclick: () => { picks = picks.includes(b.id) ? picks.filter(x => x !== b.id) : [...picks, b.id]; draw(); } })),
+      ...(full || all.length <= 6 ? [] : [el("button", { type: "button", class: "more", text: "더 보기", onclick: () => { full = true; draw(); } })]));
+    say.replaceChildren(...picks.map(id => { const b = bookOf(id), { ev } = bkInfo(id); return el("li", { text: ev ? `${b.title}: 지금 예약은 ${bkWhen(ev)}이에요. 저장하면 이 날로 바뀌어요` : `${b.title}: ${md(b.d)}~${md(b.end)} 사이에 ${b.kind === "chk" ? "받아요" : "맞아요"}` }); }));
+  };
+  draw();
+  const f = el("form", { class: "todoform" }, all.length ? box : el("p", { class: "note", text: "남은 접종·검진이 없어요." }), say, el("div", { class: "due" }, el("span", { text: "예약한 날 (캘린더와 그날 할 일에 떠요)" }), el("div", { class: "row" }, date)), tm.box, el("span", { class: "lbl", text: "어디서 (선택)" }), place, el("span", { class: "lbl", text: "메모 (선택)" }), memo, el("button", { type: "submit", class: "btn", text: "추가" }));
+  f.onsubmit = e => { e.preventDefault(); if (!picks.length) { say.replaceChildren(el("li", { class: "warn", role: "alert", text: "맞을 접종이나 받을 검진을 골라 주세요" })); return; } if (!ymdOk(date.value)) { date.focus(); return; }
+    const d = date.value, t = tm.get(), p = str(place.value, 30), m = str(memo.value, 500), l = picks.map(bookOf).filter(Boolean); closeSheet();
+    for (const b of l) { const was = bkInfo(b.id); bookSave(b, d, t || (was.ev?.d === d ? was.ev.t || "" : ""), m || was.m, p || was.p); }
+    if (l.length > 1) doneNote(`${l.map(b => b.title).join(", ")}: ${md(d)} 예약을 캘린더에 넣었어요. 그날 할 일에도 떠요.`); };
+  return { f, take: () => ({ d: date.value, t: tm.get(), m: memo.value }) };
 }
 // 비서 + 메뉴의 윗부분: 지금 보는 탭에 넣을 수 있는 것. 화면마다 있던 추가 버튼을 여기로 모았어요 [아이콘, 이름, 여는 창]
 function plusItems() {
-  const todo = ["chk", "할 일 추가", () => todoAddForm(true)], ev = ["cal", "일정 추가", () => { calSel = calDayOpen && calSel || ymd(today0()); calCursor = parseYmd(calSel); if (curView() !== "cal") { calMode = "month"; location.hash = "#cal"; showView(); } showCalDay(); evForm(calSel, true); renderCal(); }];
-  const v = curView(), fix = houseTab === "fix", med = ["med", "투약 기록", () => healthForm("med")], vax = ["vax", "접종·검진 예약", () => bookPick()];
-  if (v === "cal") return [ev, todo, vax];
-  if (v === "money") return [houseTab === "save" ? ["money", "적금 넣기", () => ledSheet(null, "save")] : ["money", fix ? "고정비 넣기" : "쓴 돈 넣기", () => ledAsk(["baby", "fix"].includes(houseTab) ? houseTab : "live")], ["money", "입금 넣기", () => ledSheet(null, "in")], ["clip", "은행 파일 불러오기", ledImportPick]];
-  if (v === "grow") return [med, ["hosp", "병원 예약", () => hospBook()], ["hosp", "병원 기록", () => healthForm("hosp")], vax, ["diary", "일기 쓰기", () => diarySheet(today0())]];
-  if (v === "tips") return [["tip", "꿀팁 영상·글 넣기", openAdd]];
-  return [todo, ev, vax, med];
+  const v = curView(), ht = healthTab(), kind = v === "cal" ? "ev" : v === "grow" && ["vax", "hosp"].includes(ht) ? ht : "todo", won = v === "money" && ["baby", "fix", "in", "save"].includes(houseTab) ? houseTab : "live";
+  return [...(v === "tips" ? [["tip", "꿀팁 영상·글", openAdd]] : []), ["cal", "일정", () => addSheet(kind, { d: v === "cal" && calDayOpen && calSel || "" }), "할 일·일정·접종·검진·병원"],
+    ["med", "투약", () => healthForm("med"), "약봉투 사진도 여기서"], ["diary", "일기", () => diarySheet(today0())], ["money", "가계부", () => ledAsk(won), "쓴 돈·고정비·입금·적금·은행 파일"]];
 }
 function setupBotMic() {
   // "+" opens a small menu: what this tab can add (plusItems) and a file for the assistant. Mic and send stay in the bar.
   const menu = $("#botMenu"), plus = $("#botPlus");
-  const menuShow = on => { if (on) $("#botAdd").replaceChildren(...plusItems().map(([ic, t, go]) => el("button", { type: "button", role: "menuitem", onclick: () => { menuShow(false); go(); } }, el("i", { style: `--ic:var(--i-${ic})`, "aria-hidden": "true" }), t)));
+  const menuShow = on => { if (on) $("#botAdd").replaceChildren(...plusItems().map(([ic, t, go, sub]) => el("button", { type: "button", role: "menuitem", onclick: () => { menuShow(false); go(); } }, el("i", { style: `--ic:var(--i-${ic})`, "aria-hidden": "true" }), el("span", {}, el("span", { text: t }), sub ? el("small", { text: sub }) : null))));
     menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); plus.classList.toggle("on", on); };
   plus.addEventListener("click", () => menuShow(menu.hidden));
   document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".plus-wrap")) menuShow(false); });
