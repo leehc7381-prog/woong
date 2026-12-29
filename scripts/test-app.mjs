@@ -109,7 +109,7 @@ await t("붙여 둔 꿀팁이 꿀팁 탭 맨 위에 보이고, 누르면 주제�
 await t("설정은 탭별로 나뉘고, 보고 있던 탭의 설정부터 열려요", async () => {
   const a = await open("2026-12-26T14:30"), p = a.page, on = () => p.innerText('#setSeg [aria-pressed="true"]'), body = () => p.innerText("#setView .setb");
   await p.setViewportSize({ width: 360, height: 780 });
-  for (const [tab, name, has] of [["#tabHome", "홈", /대표 사진[\s\S]*우리 기념일[\s\S]*알림/], ["#tabCal", "일정", /교대근무 설정[\s\S]*일정 휴지통[\s\S]*지한이 캘린더 ID/], ["#tabMoney", "가계부", /목표 생활비/], ["#tabGrow", "기록", /다음 수유 알림/], ["#tabTips", "꿀팁", /자동 수집 꿀팁[\s\S]*구글 검색/]]) {
+  for (const [tab, name, has] of [["#tabHome", "홈", /대표 사진[\s\S]*우리 기념일[\s\S]*알림/], ["#tabCal", "일정", /교대근무 설정[\s\S]*일정 휴지통[\s\S]*지한이 캘린더 ID/], ["#tabMoney", "가계부", /목표 생활비/], ["#tabGrow", "기록", /접종·검진 날을 구글 캘린더/], ["#tabTips", "꿀팁", /자동 수집 꿀팁[\s\S]*구글 검색/]]) {
     await p.click(tab); await p.click("#setBtn"); await p.waitForSelector("#setSeg"); assert.equal(await on(), name); assert.match(await body(), has); assert.doesNotMatch(await body(), /화면 테마|제미나이 API 키/);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#setSeg button")].every(b => b.scrollWidth <= b.clientWidth)), name);
   }
@@ -1547,7 +1547,14 @@ await t("위쪽 탭: 홈·일정·가계부·기록·꿀팁, 기록은 투약·�
   // 홈의 오늘 기록을 누르면 말로 적은 것과 예전에 적은 것이 다 보이고, 고칠 수 있어요
   await p.click("#tabHome"); await p.click("#today .hrec"); await p.waitForSelector("#gRec:visible"); assert.equal(await cur(), "tabGrow"); assert.equal(await sub(), ""); assert.deepEqual(await panes(), ["gRec"]);
   const list = await p.innerText("#careList"); for (const x of [/분유 80ml/, /유축 90ml/, /잠 1시간/, /대변/, /38\.5/]) assert.match(list, x);
-  assert.match(await p.innerText("#dTempCard"), /38\.5°C · 열/); assert.equal(await p.isVisible("#dPoopCard"), true);
+  assert.match(await p.innerText("#dTempCard"), /38\.5°C · 열/); 
+  // 수유·소변·대변 요약 칸, 수유 알림, 달별 표, 대변 간격은 없어요. 목록과 저장된 기록은 그대로
+  assert.equal(await p.locator("#gRec :is(#careSum, #careMonths, #alarmBar, #dPoopCard, .metric)").count(), 0); assert.doesNotMatch(await p.innerText("#gRec > .gcard:first-child"), /수유|소변|보통|알림|0번/);
+  // 날짜를 눌러 지난 날로 바로 가요. 기록이 없는 날도 빈 화면이 아니고, 앞날은 고를 수 없어요
+  await p.fill("#dayPick", "2026-12-16"); assert.match(await p.innerText("#dayLabel"), /12월 16일/); assert.match(await p.innerText("#careNote"), /이 날에는 기록이 없어요/); await p.click("#dayNext"); assert.match(await p.innerText("#dayLabel"), /12월 17일/);
+  await p.fill("#dayPick", "2026-12-22"); assert.match(await p.innerText("#careList"), /분유 80ml/);
+  // 체온 카드의 '달별로 보기'와 기록 탭의 달별 표에도 대변 칸이 없고, 그 아래 링크로 하루 기록에 돌아와요
+  await go("#health/med"); assert.match(await p.innerText("#hMonths"), /최고 38\.5°/); assert.doesNotMatch(await p.innerText("#hMonths"), /대변|💩|수유|소변/); await p.click("#hMonCard > .more"); await p.waitForSelector("#gRec:visible");
   // 접종·검진 한 칸에 표, 날짜별, 백신별, 검진이 다 있어요
   await go("#health/vax"); assert.match(await p.innerText("#vxList"), /예방접종[\s\S]*검진/); await p.click("#vxByChk"); assert.match(await p.innerText("#vxList"), /영유아검진|1차/); await p.click("#vxByVac"); await p.click("#vxByDate"); assert.match(await p.innerText("#vxList"), /BCG/); await p.click("#vxByTbl");
   // 육아 일기: 지난 일기를 달별로 넘겨 봐요
@@ -1567,7 +1574,16 @@ await t("위쪽 탭: 홈·일정·가계부·기록·꿀팁, 기록은 투약·�
   }
   assert.deepEqual(order, ["tabHome", "tabCal", "tabMoney", "tabGrow", "tabTips", "tabTips"]);
   await p.goto(URL0 + "?go=feed"); await p.waitForSelector("#careForm:visible"); assert.deepEqual(await panes(), ["gRec"]);
-  assert.ok((await p.evaluate(() => localStorage.getItem("yw.care"))).includes('"sleep"')); assert.deepEqual(a.errors || [], []); await a.close();
+  assert.ok((await p.evaluate(() => localStorage.getItem("yw.care"))).includes('"sleep"')); { const d = (await p.evaluate(() => JSON.parse(localStorage.getItem("yw.care")))).d20261222; assert.deepEqual([d.a, d.b, d.c, d.d].map(e => e.k), ["feed", "pump", "sleep", "poop"]); } assert.deepEqual(a.errors || [], []); await a.close();
+});
+await t("예전에 맞춰 둔 수유 알림이 남아 있으면 기록 설정에서 지울 수 있고, 없으면 줄도 없어요", async () => {
+  for (const [h, want] of [[1, 1], [-1, 0]]) {
+    const now = "2026-12-22T14:30", at = new Date(now + ":00+09:00").getTime() + h * 36e5;
+    const a = await open(now, { ls: { "yw.gcal": JSON.stringify({ calId: CAL_ID, noShift: true, noVax: true, feed: { g: "a066656564", at } }) }, cal: newCal() }), p = a.page, row = p.locator("#setRows .lgo", { hasText: "맞춰 둔 수유 알림 지우기" });
+    await goSet(p, "기록"); assert.equal(await row.count(), want); assert.equal(await p.isVisible("#setRows"), !!want);
+    if (want) { await p.clock.runFor(1000); await row.click(); await p.waitForSelector("#aiStatus:has-text('수유 알림을 지웠어요')"); assert.equal(await row.count(), 0); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("yw.gcal")).feed), null); }
+    assert.deepEqual(a.errors || [], []); await a.close();
+  }
 });
 await t("홈: 다가오는 일정은 할 일에 합쳐져서 접지 않고 모두 보이고, 아빠 근무는 오늘 할 일 맨 위에", async () => {
   const ev = n => ({ "yw.events": JSON.stringify({ events: Object.fromEntries(Array.from({ length: n }, (_, i) => ["e" + i, { d: `2026-12-${24 + i}`, t: "", title: "일정" + i, who: "all" }])) }) });
