@@ -2560,6 +2560,7 @@ const ERR = {
   processing: "제미나이가 영상을 읽는 데 너무 오래 걸려요. 조금 짧은 영상으로 다시 시도해 주세요.",
   blocked: "제미나이가 이 자료는 정리할 수 없다고 했어요. 캡션이나 캡처로 다시 시도해 주세요.",
   bad_json: "제미나이 답을 읽지 못했어요. 한 번 더 눌러 주세요.",
+  slow: "제미나이가 너무 오래 답하지 않아서 멈췄어요. 인터넷을 확인하고 잠시 뒤 다시 보내 주세요.",
   offline: "인터넷에 연결되어 있지 않아요.",
   busy: "지금 제미나이 서버가 바빠서 답을 못 했어요(구글 쪽 문제). 1~2분 뒤에 다시 보내 주세요.",
 };
@@ -2894,7 +2895,7 @@ function getKey() { return lsGet(LS.key) || familyKey; }
 async function gfetch(path, opts = {}) {
   let r;
   try { r = await fetch(path.startsWith("http") ? path : GBASE + path, { ...opts, headers: { "x-goog-api-key": getKey(), ...(opts.headers || {}) } }); }
-  catch { throw { code: navigator.onLine === false ? "offline" : "upload" }; }
+  catch { throw { code: opts.signal?.aborted ? "slow" : navigator.onLine === false ? "offline" : "upload" }; }
   if (!r.ok) {
     let m = "", det = []; try { const er = (await r.json()).error || {}; m = er.message || ""; det = er.details || []; } catch {}
     const ids = det.flatMap(d => (d.violations || []).map(v => `${v.quotaId || ""} ${v.quotaMetric || ""}`)).join(" ");
@@ -2915,10 +2916,17 @@ async function gfetch(path, opts = {}) {
 }
 
 // Text models to try, best first. Each Gemini model has its own free allowance, so when one is used up we move to the next.
+// JSON 답 하나를 받아요. sec 초 안에 다 오지 않으면 끊고 code: "slow" (fetch 는 저절로 멈추지 않아서, 안 끊으면 끝없이 기다려요)
+async function gjson(path, opts = {}, sec = 0) {
+  const ac = sec ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), sec * 1000);
+  try { return await (await gfetch(path, ac ? { ...opts, signal: ac.signal } : opts)).json(); }
+  catch (e) { throw ac?.signal.aborted ? { code: "slow" } : e; }
+  finally { clearTimeout(tm); }
+}
 let modelList = null;
-async function listModels() {
+async function listModels(sec) {
   if (modelList) return modelList;
-  const j = await (await gfetch("/v1beta/models?pageSize=200")).json();
+  const j = await gjson("/v1beta/models?pageSize=200", {}, sec);
   modelList = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, ""));
   return modelList;
 }
@@ -2943,28 +2951,32 @@ function usedUp() { try { const o = JSON.parse(lsGet("yw.usedUp") || "{}"); cons
 function markUsedUp(m) { const o = usedUp(); o[m] = ptDate(); lsSet("yw.usedUp", JSON.stringify(o)); }
 
 // Call generateContent, falling back through the model chain when a model's free allowance is gone.
+// opts.sec = 한 모델을 기다리는 시간(초). 넘으면 가벼운(빠른) 모델부터 이어서 물어요. opts.hurry = 1분 한도에 걸려도 기다리지 않고 바로 다음 모델로.
 async function generate(body, opts = {}) {
   const skip = usedUp();
   // Without search, start with Flash-Lite: it has the biggest free daily allowance.
   const liteFirst = opts.lite ?? !body.tools, mk = LS.model + (liteFirst ? ".lite" : "");
-  let chain = modelChain(await listModels(), liteFirst);
+  let chain = modelChain(await listModels(opts.sec && 10), liteFirst);
   // The last model that worked goes first, except that a Flash request never sticks to a Lite fallback
   // (once Flash was used up for a day, Lite stayed first for good and the assistant got much worse).
   const saved = lsGet(mk); if (chain.includes(saved) && (liteFirst || !/-lite/.test(saved))) chain = [saved, ...chain.filter(n => n !== saved)];
   const key = m => m + (body.tools ? "+search" : "");
   const open = chain.filter(n => !skip[key(n)]);
   if (!open.length) throw { code: "quota_day" };
-  const call = async m => { const j = await (await gfetch(`/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); lsSet(mk, m); return j; };
+  const call = async m => { const j = await gjson(`/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, opts.sec); lsSet(mk, m); return j; };
   const tried = [];
   const rank = { rate_limited: 1, quota_day: 2, quota_zero: 3 };
-  for (const m of open) {
+  while (open.length) {
+    if (opts.dead?.()) throw { code: "slow" };   // 그만하기를 눌렀으면 더 묻지 않아요
+    const m = open.shift();
     try { return await call(m); }
     catch (e) {
+      if (e?.code === "slow") { tried.push({ m, ...e }); open.sort((a, b) => /-lite/.test(b) - /-lite/.test(a)); opts.onSlow?.(); continue; }
       if (!rank[e?.code] && e?.code !== "busy" && e?.code !== "upload" && !(e?.code === "api" && /not found|not supported|unavailable|is not available|overloaded/i.test(e.message || ""))) throw e;
       if (e.code === "quota_day" || e.code === "quota_zero") markUsedUp(key(m));
       tried.push({ m, ...e });
       // A per-minute limit on the model we usually use: wait it out once instead of burning other models.
-      if (e.code === "rate_limited") {
+      if (e.code === "rate_limited" && !opts.hurry) {
         const wait = Math.min(Math.max(e.retry || 20, 5), 60);
         opts.onWait?.(wait);
         await new Promise(r => setTimeout(r, wait * 1000));
@@ -2975,7 +2987,7 @@ async function generate(body, opts = {}) {
   const order = ["quota_zero", "quota_day", "rate_limited"];
   const last = tried[tried.length - 1] || { code: "quota_day" };
   // Report the reason that best explains the whole run: all "zero" -> setup issue; any day limit -> wait until reset.
-  const code = tried.every(x => x.code === "busy" || x.code === "upload" || x.code === "api") ? last.code : tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
+  const code = tried.every(x => x.code === "busy" || x.code === "slow" || x.code === "upload" || x.code === "api") ? last.code : tried.every(x => x.code === "quota_zero") ? "quota_zero" : tried.some(x => x.code === "quota_day") && !tried.some(x => x.code === "rate_limited" && !x.again) ? "quota_day" : last.code;
   throw { code, message: tried.map(x => `${x.m}${x.again ? " (다시)" : ""}: ${x.message || x.code}${x.quota ? ` [${x.quota}]` : ""}`).join("\n"), tried };
 }
 
@@ -7567,10 +7579,11 @@ async function todoWriteMany(ids) {
   catch { showBanner("할 일을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 // due = 마감일 (YYYY-MM-DD). It is stored as d, so the item sits in 할 일 until that day and then moves to 오늘 할 일 by itself.
+let todoAt = 0;   // 한꺼번에 여러 개를 넣어도 적은 차례대로 보이게, 넣은 시각이 겹치지 않게 해요
 function todoAdd(x, today, tp, due) {
   x = str(x, 80); if (!x) return null;
   const id = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  todos[id] = { x, done: false, at: Date.now() }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
+  todos[id] = { x, done: false, at: todoAt = Math.max(Date.now(), todoAt + 1) }; if (today) todos[id].d = ymd(today0()); else if (ymdOk(due)) todos[id].d = due;
   if (tp) todos[id].tp = tp;
   if (today && ymdOk(due) && due < todos[id].d) todos[id].d = due;   // a 마감일 already passed: 오늘 할 일, marked 밀린 일 from that day
   renderTodos(); todoWrite(id); return id;
@@ -8636,8 +8649,8 @@ function setupTodos() {
 }
 // Chat: "할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "기저귀 사기 할 일에 넣어줘", "할 일 알려줘", "기저귀 사기 다 했어"
 // "기저귀 사기 할 일에 넣어" says neither 오늘 nor a day: ask where it goes instead of guessing.
-function todoAsk(items) {
-  const name = items.length === 1 ? `'${items[0]}'` : `${items.length}개를`, act = (today, due) => items.map(x => ({ type: "todo", x, today, due }));
+function todoAsk(items, act = (today, due) => items.map(x => ({ type: "todo", x, today, due }))) {
+  const name = items.length === 1 ? `'${items[0]}'` : `${items.length}개를`;
   const t0 = today0(), tmr = ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1));
   return { reply: `${name} 어디에 넣을까요?`, ask: [
     { label: "오늘 할 일", say: /오늘/, actions: act(true, ""), reply: "오늘 할 일에 넣었어요." },
@@ -8645,6 +8658,86 @@ function todoAsk(items) {
     { label: "내일 마감", say: /내일/, actions: act(false, tmr), reply: "나중에 할 일에 넣고 마감일은 내일이에요." },
     { label: "마감일 고르기", date: true, make: d => ({ actions: act(d <= ymd(today0()), d), reply: `마감일 ${fmtDay(parseYmd(d))}로 넣었어요.` }) },
   ] };
+}
+// 제목 한 줄 + 목록 ("ㅇ 해야할일\n화장실 청소\n…", "ㅇ 챙겨올거\n손톱가위\n…")은 제미나이 없이 한 줄을 할 일 하나로 나눠요.
+// 제목은 '할 일'이거나 ㄹ 받침 + 거/것 (챙겨올 거, 살 것, 물어볼 거), 준비물·장보기·체크리스트로 끝나는 줄이에요.
+const TODO_MAX = 30, LIST_MARK = /^\s*(?:[ㅇ○●◎■□◆◇▶▷※☆★](?![가-힣])|[ㅇ○●◎■□◆◇▶▷※☆★](?=[가-힣])|#+|[-•·*▪]\s|[<\[【](?=[^\]>】]+[\]>】]\s*$))\s*/;
+const LIST_BULLET = /^\s*(?:\d{1,2}\s*[.)．](?!\d)|\[[ xX]?\]|[-•·*▪︎○●□☐✓]|ㅇ(?=\s)|\(\d{1,2}\))\s*/;
+const LIST_REQ = /^(?:(?:이거|이것|이걸|위에?|전부|모두|다|오늘|나중에|좀)\s*(?:들|를|을)?\s*)*(?:할\s*일\s*)?(?:목록|리스트)?\s*(?:에|로|으로)?\s*(?:좀\s*)?(?:추가|넣어|등록|적어|정리|저장)\s*(?:해\s*)?(?:줘|주세요|줄래|놔|둬)\S*$/;
+// "각각 뒤에 챙기기 붙여줘", "각 문단에 챙기기를 넣고 싶어": 줄마다 붙일 말
+const LIST_TAIL = /(?:^|[\s,.])(?:하고\s*|그리고\s*)?(?:(?:각각|각\s*(?:문단|줄|항목|할\s*일)|(?:문단|줄|항목|할\s*일)\s*마다|모두|전부)(?:에|의)?\s*(?:(?:맨\s*)?(?:뒤|끝)\s*)?(?:에다가|에다|에)?|(?:맨\s*)?(?:뒤|끝)에)\s*['"‘’“”]?([가-힣][가-힣 ]{0,9}?)['"‘’“”]?\s*(?:이라고|라고|을|를)?\s*(?:도\s*)?(?:(?:붙여|넣어|달아|써)\s*(?:줘|주세요|줄래)|(?:붙이|넣|달|쓰)고\s*싶)\S*\s*$/;
+function listTail(line) {
+  const m = line.match(LIST_TAIL); if (!m || !/기$/.test(m[1])) return { line, tail: "" };
+  return { line: line.slice(0, m.index).replace(/[\s,.]+$/, ""), tail: m[1].trim() };
+}
+// 제목의 지시문 → 줄마다 붙일 말: 챙겨올 거 → "챙기기", 살 것 → "사기", 버릴 것 → "버리기". '할 일'·'할 것'은 줄이 이미 할 일이라 붙이지 않아요.
+// more = 제목에 지시문 말고 다른 말도 있음 ("소아과에 물어볼 거"). 그때는 제목을 메모로 남겨요
+const TAIL_MUST = { 사야: "사기", 챙겨야: "챙기기", 버려야: "버리기", 가져와야: "가져오기", 가져가야: "가져가기", 물어봐야: "물어보기", 빌려야: "빌리기", 보내야: "보내기", 찾아야: "찾기", 넣어야: "넣기" };
+function headTail(h) {
+  const left = x => !!x.replace(/오늘|내일|모레|나중에|이번\s*주|다음\s*주|꼭|더|까지|우리|\d{1,2}\s*월|\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|[\s,]/g, "");
+  const c = h.replace(/\s*(?:목록|리스트|들|이야|이에요|은|는)$/, "");
+  let m = c.match(/^(.*?)(준비물|장보기|체크\s*리스트|투두|to-?\s?do)$/i); if (m) return { tail: m[2] === "준비물" ? "챙기기" : m[2] === "장보기" ? "사기" : "", more: left(m[1]) };
+  m = c.match(/^(.*?)([가-힣]*)\s*(?:거|것|꺼|물건|일)$/); if (!m || !m[2]) return { tail: "", more: false };
+  let [, pre, v] = m;
+  if (v === "할" && /야\s*$/.test(pre)) { const w = pre.trim().split(/\s+/); v = w.pop() + v; pre = w.join(" "); }
+  const must = v.match(/^(.+야)할$/), more = left(pre);
+  if (must) return { tail: TAIL_MUST[must[1]] || (/^.+해야$/.test(must[1]) ? must[1].slice(0, -2) + "하기" : ""), more: more || !/해야$/.test(must[1]) && !TAIL_MUST[must[1]] };
+  if (/^(?:해야)?할$|^볼$/.test(v)) return { tail: "", more };
+  if (/^챙[겨길]/.test(v)) return { tail: "챙기기", more };
+  // 버릴 → 버리기, 넣을 → 넣기, 만들 → 만들기
+  const z = v.slice(-1), stem = /(?:만들|팔|풀|걸|열|빨|널)$/.test(v) ? v : v.length > 1 && z === "을" ? v.slice(0, -1) : v.slice(0, -1) + String.fromCharCode(z.charCodeAt(0) - 8);
+  return { tail: stem + "기", more };
+}
+// 괄호가 있으면 그 앞에 붙여요. 이미 할 일로 적힌 줄("기저귀 사기")과 묻는 말은 그대로 둬요
+function addTail(x, tail) {
+  if (!tail) return x;
+  const m = x.match(/^(.+?)\s*([(（[].*[)）\]])$/), b = m ? m[1] : x, noun = tail.replace(/하기$/, "");
+  if (b.endsWith(tail) || (noun !== tail && noun && b.endsWith(noun)) || /[?？]$|(?:챙기|오|가|사|하|넣|빼|담|빌리|받|찾|버리|보|보내|맡기|바꾸|만들|씻|털|닦)기$/.test(b)) return x;
+  return `${b} ${tail}${m ? m[2] : ""}`;
+}
+function listHead(line) {
+  let h = line.replace(LIST_MARK, "").replace(/[\]>】]\s*$/, "").replace(/\s*[:：.!~]+\s*$/, "").trim();
+  h = h.replace(/\s*(?:에|로|으로)?\s*(?:좀\s*)?(?:추가|넣어|등록|적어|정리|저장)\s*(?:해\s*)?(?:줘|주세요|줄래)?\S{0,2}$/, "").trim();
+  if (!h || h.length > 30 || /일정|캘린더|달력|가계부|기록|꿀팁/.test(h) || WOONG.sayKind(h).ask) return "";
+  const m = h.replace(/\s*(?:목록|리스트|들|이야|이에요|은|는)$/, "").match(/(?:[할볼]\s*일|투두|to-?\s?do|준비물|장보기|체크\s*리스트|([가-힣])\s*(?:거|것|꺼|물건))$/i);
+  return m && (!m[1] || (m[1].charCodeAt(0) - 44032) % 28 === 8) ? h : "";   // 8 = ㄹ 받침 ("먹은 거"는 아니에요)
+}
+// → [{ h: 제목, items: [줄, …] }, …] 또는 null. 한 번에 여러 묶음을 붙여 넣어도 돼요.
+function todoListSaid(s) {
+  let tail = "";
+  const raw = s.split("\n").map(x => { const l = listTail(x.trim()); tail ||= l.tail; return l.line; }), at = raw.findIndex(Boolean), out = [];
+  if (at < 0 || !listHead(raw[at])) return null;
+  let req = "";
+  raw.forEach((x, i) => {
+    if (!x) return;
+    // 중간 제목은 앞이 빈 줄이거나, 첫 제목과 같은 표시가 있거나, "챙겨올거"처럼 지시문뿐일 때만 ("분유 살 거"라는 할 일과 헷갈리지 않게)
+    const mk = raw[at].match(LIST_MARK)?.[0].trim(), nx = raw[i + 1] || "";
+    if (i === at || (nx && listHead(x) && (!raw[i - 1] || !headTail(listHead(x)).more || (mk && x.startsWith(mk) && !nx.startsWith(mk))))) { out.push({ h: listHead(x), items: [] }); if (/추가|넣어|등록|적어/.test(x)) req = x; return; }
+    if (LIST_REQ.test(x)) { req = x; return; }
+    const t = x.replace(LIST_BULLET, "").trim(); if (t) out[out.length - 1].items.push(t);
+  });
+  const all = out.flatMap(g => g.items);
+  if (!all.length || (all.length === 1 && !req && WOONG.sayKind(all[0]).ask)) return null;   // "할 일\n알려줘"
+  return Object.assign(out.filter(g => g.items.length), { req, tail });
+}
+function todoListCommand(s) {
+  const gs = todoListSaid(s); if (!gs) return null;
+  const t = ymd(today0()), acts = [], open = [];
+  for (const g of gs) {
+    const due = todoDueFrom(g.h).due, today = /오늘/.test(g.h + gs.req) || (!!due && due <= t), later = /나중/.test(g.h + gs.req);
+    const ht = headTail(g.h), tail = gs.tail || ht.tail, m = ht.more && !/[할볼]\s*일(?:\s*(?:목록|리스트|들))?$/.test(g.h) ? g.h : "";   // "소아과에 물어볼 거"는 메모로 남겨서 무슨 목록인지 알 수 있게
+    for (const x of g.items) {
+      // 줄마다 적은 날은 "1/5까지 서류 내기"처럼 분명할 때만. 괄호 속 "(오늘 택배 도착 예정)"은 그냥 글이에요
+      const d = /까지|마감/.test(x) && !/[([（]/.test(x) ? todoDueFrom(x) : null, own = d?.due && d.rest;
+      const a = { type: "todo", x: addTail(own ? d.rest : x, tail), m, today: own ? d.due <= t : today, due: own ? d.due : today ? (due && due < t ? due : "") : due };
+      acts.push(a); if (!own && !today && !due && !later) open.push(a);
+    }
+  }
+  const over = acts.length - TODO_MAX, use = acts.slice(0, TODO_MAX), more = over > 0 ? ` 한 번에 ${TODO_MAX}개까지라 ${over}개는 못 넣었어요. 나머지는 나눠서 보내 주세요: ${str(acts.slice(TODO_MAX).map(a => a.x).join(", "), 200)}` : "";
+  if (!open.length) return { reply: `할 일 ${use.length}개를 넣었어요.${more}`, actions: use };
+  const q = todoAsk(use.map(a => a.x), (today, due) => use.map(a => open.includes(a) ? { ...a, today, due } : a));
+  for (const o of q.ask) if (more) { if (o.make) { const mk = o.make; o.make = (...z) => { const r = mk(...z); return { ...r, reply: r.reply + more }; }; } else o.reply += more; }
+  return q;
 }
 // Finds a 마감일 in a to-do request and returns it with the phrase cut out. due = "" when there is none.
 function todoDueFrom(s) {
@@ -8673,6 +8766,7 @@ function joinBrackets(out, part) {
   return out;
 }
 function todoCommand(s) {
+  const li = todoListCommand(s); if (li) return li;
   let m;
   // Baby-care words ("수유 했어", "대변 기록 완료") are records, not to-dos, unless it was clearly a purchase.
   // A sentence that starts with an open to-do's name ("기저귀 사기 다 했어") is about that to-do.
@@ -8702,7 +8796,7 @@ function todoCommand(s) {
   const later = /나중에|언젠가|천천히|여유\s*있을\s*때/.test(head);
   const say = n => `${today ? "오늘 할 일" : "나중에 할 일"}에 ${n > 1 ? n + "개 " : ""}넣었어요.${due && due !== ymd(today0()) ? ` 마감일은 ${fmtDay(parseYmd(due))}이에요.${due < ymd(today0()) ? " 지난 날짜라 밀린 일로 표시돼요." : ""}` : ""}`;
   if (listed.length && !headItems && /할\s*일|투두/.test(head) && /추가|넣어|등록|적어/.test(head)) {
-    const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, 10);
+    const items = listed.map(x => str(x, 80)).filter(Boolean).slice(0, TODO_MAX);
     if (!today && !due && !later) return todoAsk(items);
     return { reply: say(items.length), actions: items.map(x => ({ type: "todo", x, today, due })) };
   }
@@ -8910,7 +9004,7 @@ function clayPop(btn) {
   }
 }
 
-let botLog = [], botBusy = false, botRun = 0, botLast = { t: "", at: 0 };
+let botLog = [], botBusy = false, botWait = "", botRun = 0, botLast = { t: "", at: 0 };
 const BOT_CHIPS = ["할 일 추가 기저귀 사기", "오늘 할 일 추가 분유 사기", "분유 80ml 기록해", "체온 37.8 기록", "해열제 먹였어", "소변 기록", "12월 일정 알려줘", "12월 5일 연차", "이번 주 근무 알려줘", "내일 오후 3시 소아과 일정 추가해", "다음 예방접종 언제야?", "오늘 기록 요약해줘"];
 // The chat lives only in memory, so reloading the page starts a fresh conversation.
 // Answer a question card: run that option's actions and turn the card into the usual "done + 되돌리기" message.
@@ -8935,8 +9029,8 @@ function drawBot() {
         m.ask ? askButtons(m) : null,
         (m.done || []).length ? el("span", { class: "done", text: "✓ " + m.done.join("\n✓ ") }) : null,
         m.undo ? el("button", { type: "button", class: "toggle", text: "되돌리기", onclick: () => { m.undo(); m.undo = null; m.done = (m.done || []).map(x => x + " (되돌림)"); drawBot(); } }) : null));
-  if (botBusy) kids.push(el("div", { class: "am" }, el("div", { class: "working" }, el("span", { class: "spin" }), el("span", { text: "생각하는 중이에요…" })),
-    el("button", { type: "button", class: "toggle", text: "그만하기", onclick: () => botCancel("멈췄어요. 다시 말해 주세요.") })));
+  if (botBusy) kids.push(el("div", { class: "am" }, el("div", { class: "working" }, el("span", { class: "spin" }), el("span", { text: botWait || "생각하는 중이에요…" })),
+    el("button", { type: "button", class: "toggle", text: "그만하기", onclick: () => { botCancel("멈췄어요. 쓰신 글은 입력창에 다시 넣어 뒀어요."); } })));
   if (botLog.length) kids.push(el("button", { type: "button", class: "clr", text: "대화 지우기", onclick: () => { botCancel(); botLog = []; drawBot(); } }));
   box.replaceChildren(...kids); box.scrollTop = box.scrollHeight;
   if (kids.length) $("#botBox").classList.add("show");   // a new answer unfolds the messages above the bar
@@ -9332,6 +9426,7 @@ function execActions(acts, said) {
       let today = a.today === true && (said == null || /오늘/.test(said)), due = ymdOk(a.due) ? a.due : "";
       if (due && due <= ymd(today0())) today = true; else if (today) due = "";
       const id = todoAdd(a.x, today, null, due); if (!id) continue;
+      if (str(a.m, 500)) { todos[id].m = str(a.m, 500); todoWrite(id); }
       { const g = linkGuess(todos[id].x, todos[id].d), pre = g.st === 1; if (todos[id].d || pre) todoLink(id, { cal: true, hosp: pre && g.hosp, bks: pre ? [...g.vax, ...g.chk] : [], p: "", t: "", st: pre ? 1 : 0 }); }   // 날짜가 있으면 캘린더에도, 병원 예약할 일은 예약 전 단계로
       undos.push(() => todoDel(id)); done.push(`${today ? "오늘 할 일" : "나중에 할 일"}: ${todos[id].x}${due && due !== ymd(today0()) ? ` (${md(due)} 마감${farDay(due) ? `, ${md(farDay(due))}부터 목록에 보여요` : ""})` : ""}`);
     } else if (a?.type === "todo_done" && todos[a.id] && !todos[a.id].done) {
@@ -9375,13 +9470,16 @@ function careNotAhead(a) {
   const b = new Date(d - 12 * 36e5); return b <= Date.now() ? { ...a, date: ymd(b), t: hm(b) } : a;
 }
 // Stop waiting for Gemini: the answer, if it still comes, is ignored.
+let botSaid = "";   // 답을 기다리는 말. 답을 못 받으면 다시 쓰지 않게 입력창에 돌려놔요
+function botGiveBack() { const i = $("#botIn"); if (botSaid && !i.value.trim()) { i.value = botSaid; fitBotIn(); $("#botBtn").classList.add("lit"); } botSaid = ""; botLast.at = 0; }
 function botCancel(say) {
   if (!botBusy) return;
+  if (say) botGiveBack();
   botRun++; botBusy = false; $("#botBtn").disabled = false;
   if (say) botLog.push({ r: "a", x: say });
   drawBot();
 }
-const BOT_TIMEOUT = 90;   // seconds; covers one wait-out of a per-minute limit
+const BOT_TIMEOUT = 60, BOT_EACH = 25;   // 초. 한 모델을 25초 기다리고, 모두 합쳐 1분이면 멈춰요 (파일을 올렸으면 두 배)
 // A file for the assistant to read (photo, PDF, text). It goes to Gemini with the next message only and is never saved.
 let botAtt = null;
 const AI_NOTE = "비서에게 말하면 관련 기록이 구글로 가요. 무료 키는 구글이 내용을 볼 수 있어요. 결제를 연결한 키는 제품 개선에 쓰지 않아요.";
@@ -9406,7 +9504,7 @@ function drawBotAtt() {
 }
 async function runBot(text) {
   const att = botAtt;
-  text = str(text, 600) || (att ? "이 파일을 읽고 정리해 줘. 일정이나 할 일, 기록할 게 있으면 알려 줘." : ""); if (!text || botBusy) return;
+  text = str(text, 2000) || (att ? "이 파일을 읽고 정리해 줘. 일정이나 할 일, 기록할 게 있으면 알려 줘." : ""); if (!text || botBusy) return;
   // The same words twice within a few seconds (a double tap, or voice + 보내기) are sent once.
   if (text === botLast.t && Date.now() - botLast.at < 4000) return;
   botLast = { t: text, at: Date.now() };
@@ -9423,13 +9521,14 @@ async function runBot(text) {
   }
   const nLog = botLog.length, onTips = curView() === "tips" && !att;
   let tipQ = "";
-  if (onTips && getKey() && tipSay(text)) { if (!askBusy) botLog.pop(); tipFind(text); return; }
+  if (onTips && getKey() && tipSay(text) && !todoListSaid(text)) { if (!askBusy) botLog.pop(); tipFind(text); return; }
   const local = att ? null : localCommand(text);
   if (local?.ask) { botLog.push({ r: "a", x: local.reply, ask: local.ask, tp: asked.tp }); drawBot(); return; }
   if (local) { const r = execActions(local.actions); botLog.push({ r: "a", x: [local.reply, local.after?.(), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo, tp: asked.tp }); drawBot(); return; }
   if (!getKey()) { botLog.push({ r: "a", x: "이 말은 제미나이가 필요해요. 오른쪽 위 설정에서 제미나이 API 키를 넣어 주세요." }); drawBot(); return; }
-  botBusy = true; $("#botBtn").disabled = true; drawBot();
-  const run = ++botRun, timer = setTimeout(() => { if (run === botRun) botCancel(`${BOT_TIMEOUT}초가 지나도 답이 없어서 멈췄어요. 인터넷을 확인하고 다시 말해 주세요.`); }, BOT_TIMEOUT * 1000);
+  botBusy = true; botWait = ""; botSaid = att ? "" : text; $("#botBtn").disabled = true; drawBot();
+  const slow = att ? 2 : 1, most = BOT_TIMEOUT * slow, wait = t => { if (run === botRun && botBusy) { botWait = t; drawBot(); } };
+  const run = ++botRun, timer = setTimeout(() => { if (run === botRun) botCancel(`제미나이가 ${most}초가 지나도 답이 없어서 멈췄어요. ${att ? "파일을 다시 올려 주세요." : "쓰신 글은 입력창에 다시 넣어 뒀어요. 잠시 뒤 다시 보내 주세요."}`); }, most * 1000);
   try {
     // The assistant starts with Flash (it thinks before answering by default) and only falls back to Flash-Lite when Flash's free allowance is gone.
     const parts = [];
@@ -9439,7 +9538,7 @@ async function runBot(text) {
         { text: `[첨부 파일] 부모가 파일을 같이 보냈어. 내용을 읽고 부모의 말에 답해. 병원 서류·처방전·안내문이면 날짜, 다음 진료, 주의할 점을 짧게 정리하고, 일정·할 일·투약 기록으로 넣을 게 있으면 actions로 넣어 (확실한 것만). 약봉투라서 약을 등록하고 싶어 하면 입력창 왼쪽 + 버튼의 '약봉투 사진 찍기'를 쓰라고 알려 줘. 이름·주민번호 같은 개인정보는 답에 쓰지 마.` });
     }
     const bp = botPrompt(text, att, onTips); asked.tp = bp.tp; parts.push({ text: bp.text });
-    const j = await generate({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false });
+    const j = await generate({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2 } }, { lite: false, hurry: true, sec: BOT_EACH * slow, dead: () => run !== botRun, onSlow: () => wait("답이 늦어서 더 빠른 모델로 다시 묻고 있어요…") });
     if (run !== botRun) return;   // cancelled or timed out meanwhile
     const txt = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
     // 이름을 "아기"로 바꿔 보냈으니, 부모가 이름을 말했으면 답에서는 이름으로 되돌려요
@@ -9462,6 +9561,7 @@ async function runBot(text) {
     botLog.push({ r: "a", x: [str(out?.reply, 800) || (r.done.length ? "했어요." : "잘 모르겠어요. 다르게 말해 주세요."), r.note].filter(Boolean).join(" "), done: r.done, undo: r.undo });
   } catch (e) {
     if (run !== botRun) return;
+    botGiveBack();
     // Say why: the known reasons have their own sentence; otherwise show what Google (or the app) said, shortened.
     const why = ERR[e?.code] || /^quota_/.test(e?.code || "") ? "" : String(e?.message || e?.code || e || "").split("\n").pop().slice(0, 160);
     console.warn("bot error", e);
