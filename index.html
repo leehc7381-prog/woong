@@ -7374,7 +7374,9 @@ const evRange = e => e.d2 ? `${md(e.d)}~${md(e.d2)}` : md(e.d);
 // Home schedule: date with a short weekday, e.g. 12/15(화).
 const mdDow = d => `${md(d)}(${DOW[parseYmd(d).getDay()]})`;
 const evRangeDow = e => e.d2 ? `${mdDow(e.d)}~${mdDow(e.d2)}` : mdDow(e.d);
-const evsOn = (list, ds) => list.filter(e => evOverlaps(e, ds, ds)).sort((a, b) => (+!a.d2 - +!b.d2) || (a.d2 && b.d2 ? a.d.localeCompare(b.d) || String(a.id).localeCompare(String(b.id)) : 0) || (a.t || "99").localeCompare(b.t || "99"));
+// 할 일 창에서 같이 넣은 줄(td…)은 캘린더에 직접 넣은 일정·예약보다 아래. 접종으로 예약한 것(vk)은 일정으로 봐요
+const evTodo = e => +(/^td/.test(e.id) && !e.vk);
+const evsOn = (list, ds) => list.filter(e => evOverlaps(e, ds, ds)).sort((a, b) => evTodo(a) - evTodo(b) || (+!a.d2 - +!b.d2) || (a.d2 && b.d2 ? a.d.localeCompare(b.d) || String(a.id).localeCompare(String(b.id)) : 0) || (a.t || "99").localeCompare(b.t || "99"));
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const fmtDay = d => `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
 

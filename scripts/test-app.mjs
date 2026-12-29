@@ -520,6 +520,16 @@ await t("이어지지 않은 BCG 예약도 모든 화면에서 한 번만 나오
   await x.p.click("#hBook button[aria-label$='완료']"); assert.match(await x.p.innerText("#sheetTitle"), /정말 맞았나요/); await x.p.click("#sheet button[type=submit]"); assert.ok((await evLs(x.p)).vax.bcg1);
   await x.p.clock.runFor(300); assert.doesNotMatch(await x.p.innerText("#hBook"), /BCG|보건소/); await x.go("#home"); assert.equal(await x.p.locator(".todos li:not(.done):not(.donetog)", { hasText: /BCG|보건소/ }).count(), 0); await x.a.close();
 });
+await t("캘린더: 직접 넣은 일정이 위, 할 일에서 온 것은 아래 (날짜 창·달·주)", async () => {
+  const ev = (title, t = "", o = {}) => ({ d: "2026-12-29", t, title, who: "all", ...o }), td = Object.fromEntries(["택배 정리", "손톱가위", "바닥 청소", "주방 청소"].map((x, i) => ["t" + i, { x, d: "2026-12-29", e: "tdt" + i, done: false, at: i + 1 }]));
+  const events = { ...Object.fromEntries(Object.entries(td).map(([id, v]) => ["td" + id, ev(v.x, id === "t0" ? "09:00" : "")])), ggab12: ev("구글 약속"), hvtest1: ev("소아과 진료", "15:00", { who: "baby" }), etest1: ev("집들이", "18:00"), etest2: ev("외할머니 오심", "", { d2: "2026-12-30" }), todo: td };
+  const a = await open("2026-12-29T10:00", { ls: { "yw.birth": "2026-12-15", "yw.events": JSON.stringify({ events }) } }), p = a.page, want = ["외할머니 오심", "소아과 진료", "집들이", "구글 약속", "🩺 1차 영유아검진", "택배 정리", "손톱가위", "바닥 청소", "주방 청소"];
+  await p.evaluate(() => { location.hash = "#cal"; }); const cell = p.locator("#calGrid button.today");
+  const cc = await cell.locator(".cc:not(.sh)").allInnerTexts(); assert.deepEqual(cc.slice(0, 2), want.slice(0, 2)); assert.match(cc.at(-1), /^\+/);
+  await cell.click(); assert.deepEqual((await p.locator("#calDay .ev .ti").allInnerTexts()).map(x => x.trim()), want);
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await p.keyboard.press("Escape"); await p.click("#calView .seg.mini button[data-m=week]"); const w = await p.locator("#calGrid button.today .it").innerText(); assert.ok(w.indexOf("구글 약속") > 0 && w.indexOf("구글 약속") < w.indexOf("택배 정리")); await a.close();
+});
 await t("병원 칸 다가오는 예약: 같은 접종은 가는 날이 적힌 한 줄만 나와요", async () => {
   const go = async (events, extra = {}) => { const a = await open("2026-12-29T14:30", { ls: { "yw.birth": "2026-12-15", "yw.events": JSON.stringify({ events, ...extra }) } }); await a.page.evaluate(() => { location.hash = "#health/hosp"; }); await a.page.clock.runFor(300); const l = await a.page.$$eval("#hBook .rec", l => l.map(x => x.innerText.replace(/\s+/g, " "))); await a.close(); return l; };
   const bcg = l => l.filter(x => /BCG|보건소/.test(x)), hv = { d: "2027-01-05", t: "", title: "보건소 진료", who: "baby", m: "BCG접종" };
@@ -1569,7 +1579,8 @@ await t("화이트 포토·종이 활판: 맨 위에는 이름과 설정만 있�
   assert.equal(((await p.innerText("#homeView")) + (await p.innerText(".top"))).match(/지한이 \d+일/g).length, 1);
   await p.evaluate(() => document.activeElement?.blur()); await p.mouse.click(5, 300);
   for (const v of ["Home", "Cal", "Money", "Grow", "Tips"]) {   // 끝까지 내려도 마지막 내용이 비서 줄과 탭에 안 가려요
-    await p.click(`#tab${v}`); const [end, dock, tabs, inner] = await p.evaluate(() => { scrollTo(0, 1e6); const w = document.querySelector(".wrap"), r = q => document.querySelector(q).getBoundingClientRect(); return [w.getBoundingClientRect().bottom - parseFloat(getComputedStyle(w).paddingBottom), r("#botBox"), r(".tabs"), innerHeight]; });
+    await p.click(`#tab${v}`); await p.waitForFunction(() => { const b = document.querySelector("#botBox"); return !b.classList.contains("down") && !b.getAnimations().length; });   // 앞 탭에서 숨은 비서 줄이 다 올라온 뒤에 재요
+    const [end, dock, tabs, inner] = await p.evaluate(() => { scrollTo(0, 1e6); const w = document.querySelector(".wrap"), r = q => document.querySelector(q).getBoundingClientRect(); return [w.getBoundingClientRect().bottom - parseFloat(getComputedStyle(w).paddingBottom), r("#botBox"), r(".tabs"), innerHeight]; });
     assert.ok(end <= dock.top, `${skin} ${v} 가려짐`); assert.ok(Math.abs(tabs.top - dock.bottom - 10) < 1 && Math.abs(tabs.bottom - inner) < 1, `${skin} ${v} 자리`);
   }
   await p.evaluate(() => document.documentElement.style.setProperty("--kb", "300px")); assert.ok(await p.evaluate(() => Math.abs(innerHeight - document.querySelector("#botBox").getBoundingClientRect().bottom - 310) < 1), "키보드 위로"); await p.evaluate(() => document.documentElement.style.removeProperty("--kb"));
