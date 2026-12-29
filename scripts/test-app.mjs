@@ -1649,6 +1649,21 @@ await t("홈 맨 위 카드: 대표 사진을 넣고 바꾸고 지우고, 기념
   await p.click("#homePhoto"); await p.click("#sheet button:text-is('사진 지우기')"); assert.equal(await p.locator("#homePhoto img").count(), 1); await p.click("#sheet button:text-is('정말 지울게요')"); await p.waitForSelector("#homePhoto.nopic"); assert.match(await hero(), /결혼 366일/);
   await a.say("분유 80ml 기록해"); await p.click("#tabHome"); await p.waitForSelector(".hrec"); assert.match(await p.innerText(".hrec"), /수유 1번 80ml/); await p.click(".hrec"); await p.waitForSelector("#gRec:visible"); assert.deepEqual(a.errors || [], []); await a.close();
 });
+await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘기고, 돌아가기·뒤로 가기는 전시관만 닫아요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page, frame = p.locator("#cloudGalleryFrame"), got = []; let stub = true;
+  // 전시관 흉내: 3D 는 CI 에서 그리지 않고, 앱과 주고받는 말만 봐요
+  await p.route("**/gallery.html", r => { got.push(1); return stub ? r.fulfill({ contentType: "text/html", body: `<button id="out">돌아가기</button><script>addEventListener("message", e => { window.got = e.data; }); document.querySelector("#out").onclick = () => { for (let i = 0; i < 2; i++) parent.postMessage({ type: "gallery:close" }, location.origin); }; parent.postMessage({ type: "gallery:ready" }, location.origin);</script>` }) : r.continue(); });
+  await pickPic(p, "#homePhoto", "#336699"); await p.click("#homePhoto"); assert.equal(got.length, 0);
+  const inG = p.frameLocator("#cloudGalleryFrame"), openG = () => p.click("#homeGallery"), sheetOn = async () => { await frame.waitFor({ state: "detached" }); await p.clock.runFor(1000); assert.equal(await p.innerText("#sheetTitle"), "대표 사진"); assert.equal(await p.isVisible("#sheet"), true); };
+  await openG(); await p.locator("#cloudGalleryOut").waitFor({ state: "detached" });
+  const d = await p.frames().find(f => f.url().endsWith("gallery.html")).waitForFunction(() => window.got).then(h => h.jsonValue());
+  assert.equal(d.type, "gallery:set"); assert.equal(d.saves, false); assert.equal(d.hero, await p.getAttribute("#homePhoto img", "src"));
+  await inG.locator("#out").click(); await sheetOn();
+  await openG(); await frame.waitFor(); await p.goBack(); await sheetOn();
+  // 진짜 전시관 파일: 3D 를 못 받아도 (시험은 바깥 주소를 막아요) 돌아올 수 있어요
+  stub = false; await openG(); await inG.locator("#msg:has-text('열지 못했어요')").waitFor(); await p.click("#cloudGalleryOut"); await sheetOn();
+  await p.goBack(); await p.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await p.isVisible("#homeView"), true); await a.close();
+});
 await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바뀌고, 골라 둔 색은 안 지워져요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
   await a.say("분유 80"); await goSet(p, "공통");

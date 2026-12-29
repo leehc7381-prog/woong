@@ -77,6 +77,7 @@
 
 ## 아침 알림
 - `.github/workflows/morning-push.yml` 이 `scripts/morning-push.mjs` 를 돌려서 (한 시간마다 예약해요. GitHub 가 늦게 돌려도 3시간 안에 보낼 알림은 그 시각까지 기다렸다가 보내요), 휴대폰마다 고른 시간(오른쪽 위 톱니 설정, 기본 07:00)에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요. 보낸 날은 `sent` 에 적어서 하루 한 번만 가요.
+- 지한이 사진 도서관: `gallery.html` 은 따로 만든 3D 전시관 파일이에요. 홈 대표 사진 창의 버튼(`openCloudGallery`)을 누를 때만 iframe 으로 불러와요. 새 버전이 오면 파일만 통째로 바꿔요. 진짜 사진은 파일에 넣지 않고 열 때 앱이 대표 사진을 넘겨요. 책에서 고른 사진은 아직 저장하지 않아요 (저장을 만들 때만 `onChange` 를 넘겨요).
 - 뒤로 가기는 맨 위 팝업부터 닫아요. 새 팝업을 만들면 `index.html` 의 `POPUPS` 목록에 넣어요 (`openSheet` 로 여는 시트는 이미 들어 있어요).
 - 알림 내용 계산, 예정일·근무 기준일·접종표는 `woong-data.js` 한 곳에 있고 앱과 알림 작업이 같이 써요. `node scripts/test-digest.mjs` 로 시험해요 (PR 마다 자동).
 - 저장소 Secret `WOONG_FAMILY` 에 가족 코드를 넣어야 해요. 앱에서 가족 코드를 바꾸면 이것도 바꿔야 해요. 알림 열쇠는 앱이 `events.pushKey` 에, 휴대폰별 구독은 `events.push.<id>` 에 둬요 (규칙 변경 없음).

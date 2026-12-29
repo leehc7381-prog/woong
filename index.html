@@ -8900,9 +8900,39 @@ async function homeCrop(file) {
 function homePhotoSheet() {
   let ask = false; const box = el("div", { style: "display:grid;gap:10px" });
   const draw = () => box.replaceChildren(el("img", { src: homeData.img || "", alt: "지한이 대표 사진", style: "width:min(100%,300px);aspect-ratio:1;border-radius:50%;display:block;margin:0 auto" }),
-    el("button", { type: "button", class: "btn", text: "다른 사진으로 바꾸기", onclick: homePickPhoto }),
+    el("button", { type: "button", class: "btn", id: "homeGallery", text: "지한이 사진 도서관 가기", onclick: () => openCloudGallery({ hero: homeData.img || null }) }),
+    el("button", { type: "button", class: "btn ghost", text: "다른 사진으로 바꾸기", onclick: homePickPhoto }),
     el("button", { type: "button", class: "btn ghost", style: ask ? "color:var(--danger)" : "", text: ask ? "정말 지울게요" : "사진 지우기", onclick: () => { if (!ask) { ask = true; draw(); return; } closeSheet(); homeSave({ img: "" }); } }));
   draw(); openSheet("대표 사진", box);
+}
+// 지한이 사진 도서관 (3D). gallery.html 은 이 함수를 부를 때만 iframe 으로 불러오고, 닫으면 지워서 메모리도 비워요.
+// 대표 사진 창 위를 덮어요. 뒤로 가기 한 칸을 따로 쓰고 pop 값은 그대로 두어서, 닫으면 아래 창은 열린 채로 남아요 (POPUPS 에 넣지 않아요).
+// onChange 는 사진을 정말 저장하는 코드가 생겼을 때만 넘겨요. 안 넘기면 전시관이 "저장되지 않아요"라고 알려요.
+function openCloudGallery({ hero = null, photos = [], onChange = null } = {}) {
+  if ($("#cloudGalleryFrame")) return;
+  const f = el("iframe", { id: "cloudGalleryFrame", title: "지한이 사진 도서관", src: "gallery.html", style: "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b111d" });
+  const token = "gallery" + Date.now(), prev = document.documentElement.style.overflow; let closing = false;
+  const close = () => { if (!closing) { closing = true; history.back(); } };   // 두 번 눌러도 한 칸만 돌아가게
+  // 전시관의 돌아가기 버튼은 3D 가 켜져야 나와요. 켜지는 동안이나 못 켰을 때 갇히지 않게 앱이 하나 띄워 둬요.
+  const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;right:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
+  const onMsg = e => {
+    if (e.source !== f.contentWindow || e.origin !== location.origin) return;
+    const d = e.data || {};
+    if (d.type === "gallery:ready") { out.remove(); f.contentWindow.postMessage({ type: "gallery:set", hero, photos, saves: !!onChange }, location.origin); }
+    if (d.type === "gallery:close") close();
+    if (d.type === "gallery:change" && onChange) onChange({ order: d.order, added: d.added, removed: d.removed });
+    if (d.type === "gallery:failed") console.warn("전시관에서 열지 못한 사진", d.ids);
+  };
+  const onPop = () => {
+    if (history.state?.cloudGallery === token) return;
+    window.removeEventListener("popstate", onPop); window.removeEventListener("message", onMsg);
+    document.documentElement.style.overflow = prev; out.remove(); f.remove();
+  };
+  window.addEventListener("message", onMsg);
+  history.pushState({ ...history.state, cloudGallery: token }, "");
+  window.addEventListener("popstate", onPop);
+  document.documentElement.style.overflow = "hidden";
+  document.body.append(f, out); f.focus();
 }
 function homeAnnSheet() {
   const day = (id, v) => el("input", { type: "date", id, value: v || "", min: "1950-01-01", max: ymd(new Date()) }), met = day("annMet", homeData.met), wed = day("annWed", homeData.wed);
