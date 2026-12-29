@@ -580,7 +580,7 @@ await t("날짜 창: 메모가 누르지 않아도 줄 아래에 보여요 (일�
   for (const [x, m] of [["집들이", "케이크 찾기\n주차는 뒤쪽"], ["소아과 진료", "배꼽 육아종"], ["BCG", "수요일 오전만"], ["1차 영유아검진", "수첩 챙기기"]]) { assert.equal(await row(x).locator(".evmemo").innerText(), m); assert.ok(await row(x).locator(".evmemo").isVisible()); }
   assert.equal(await row("메모 없는").locator(".evmemo").count(), 0); if (process.env.SHOT) { await p.waitForTimeout(600); await p.clock.runFor(600); await p.waitForTimeout(400); await p.screenshot({ path: process.env.SHOT }); } await a.close();
 });
-await t("끝낸 일은 날짜별로 묶여 접었다 펴지고, 정렬 옆 '+ 추가'로 바로 적어요", async () => {
+await t("끝낸 일은 날짜별로 묶여 접었다 펴지고, 정렬 옆 '+ 추가'로 할 일·일정·병원까지 적어요", async () => {
   const D = "2026-12-29", T = (x, d, dt, o = {}) => ({ x, ...(d ? { d } : {}), at: 1, done: !!dt, ...(dt ? { dt } : {}), ...o });
   const a = await open(`${D}T10:00`, { ls: { "yw.birth": "2026-12-15", "yw.events": JSON.stringify({ events: { e1: { d: D, t: "", title: "집들이", who: "all" } }, todo: { a1: T("창문 청소", D, D), a2: T("택배 정리", D, D), b1: T("분유 사기", "2026-12-28", "2026-12-28"), c1: T("서류 내기", "2026-12-27", "2026-12-27"), d1: T("손톱가위", "", "2026-12-20"), l1: T("바닥 청소", D) } }) } }), p = a.page;
   const heads = () => p.locator("#todoListT .doneday").allInnerTexts(), rows = () => p.locator("#todoListT li.done .tx").allInnerTexts();
@@ -593,6 +593,9 @@ await t("끝낸 일은 날짜별로 묶여 접었다 펴지고, 정렬 옆 '+ �
   if (process.env.SHOT) { await p.click("#todoListT .doneday:has-text('오늘') button"); await p.screenshot({ path: process.env.SHOT }); }
   // 추가: 오늘 칸은 오늘 할 일, 나중에 칸은 나중에 할 일
   for (const [b, x, d] of [["#todoNewT", "젖병 삶기", D], ["#todoNewL", "카시트 보기", undefined]]) { await p.click(b); await p.fill("#todoNew", x); await p.click("#sheet button[type=submit]"); assert.equal(Object.values((await evLs(p)).todo).find(v => v.x === x).d, d); }
+  // 비서 +의 '일정'과 같은 창이라 일정·접종·병원으로 바꿀 수 있고, 돌아와도 고른 칸과 적은 말이 남아요
+  const kind = k => p.click(`#addKind button:text-is('${k}')`), at = () => p.innerText("#sheet .todoform .seg [aria-pressed=true]"); await p.click("#todoNewL"); assert.deepEqual(await p.locator("#addKind button").allInnerTexts(), ["할 일", "일정", "접종·검진", "병원"]); assert.equal(await p.innerText("#addKind [aria-pressed=true]"), "할 일"); assert.equal(await at(), "나중에 할 일");
+  await p.fill("#todoNew", "돌잔치 알아보기"); await kind("일정"); await kind("할 일"); assert.equal(await at(), "나중에 할 일"); assert.equal(await p.inputValue("#todoNew"), "돌잔치 알아보기"); await kind("병원"); assert.ok(await p.isVisible("#hbNm")); await p.click("#sheet .x"); await p.click("#todoNewT"); assert.equal(await at(), "오늘 할 일"); await p.click("#sheet .x");
   const box = await p.evaluate(() => ["#todoSortT", "#todoNewT"].map(q => { const r = document.querySelector(q).getBoundingClientRect(), at = (x, y) => document.elementFromPoint(x, y)?.id; return [at(r.x + r.width / 2, r.y + 2), at(r.x + r.width / 2, r.y - 8)]; })); assert.equal(box[0][0], "todoSortT"); assert.deepEqual(box[1], ["todoNewT", "todoNewT"]);
   assert.deepEqual(a.errors || [], []); await a.close();
 });

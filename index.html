@@ -8349,7 +8349,7 @@ function renderTodos() {
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     if (was && isFlat()) for (const li of $(ul).children) if (li.dataset.id && now.has(li.dataset.id) && !was.has(li.dataset.id)) li.classList.add("stuck");
     const sel = $(k === "T" ? "#todoSortT" : "#todoSort"); if (!sel.options.length) { sel.append(...TODO_SORT.map(([m, nm]) => el("option", { value: m, text: nm }))); sel.onchange = () => { todoSort[k] = sel.value; lsSet("yw.todoSort2", JSON.stringify(todoSort)); renderTodos(); }; }
-    $(k === "T" ? "#todoNewT" : "#todoNewL").onclick = () => { todoAddForm(k === "T"); setTimeout(() => $("#todoNew")?.focus(), 50); };
+    $(k === "T" ? "#todoNewT" : "#todoNewL").onclick = () => addSheet("todo", { later: k === "L" });   // 비서 + 메뉴의 '일정'과 같은 창
     sel.value = todoSort[k]; sel.previousElementSibling.textContent = TODO_SORT.find(([m]) => m === todoSort[k])[1];
   }
 }
@@ -8592,7 +8592,7 @@ function todoAddForm(today, prev, host) {
     if (m) todos[id].m = m;
     if (prev) { const v = todos[id]; v.pv = str(prev.x, 80); if (prev.at) v.at = prev.at; if (Number.isFinite(prev.o)) v.o = prev.o; prev.done(); }
     todoLink(id, L); farNote(id); };
-  if (host) return { f, take: () => ({ x: inp.value, d: where ? ymd(today0()) : due.get(), m: memo.value }) };
+  if (host) return { f, take: () => ({ x: inp.value, d: where ? ymd(today0()) : due.get(), m: memo.value, later: !where }) };
   if (prev) inp.placeholder = "예: 서류 챙기기";
   openSheet(prev ? "이어서 할 일" : "할 일 추가", f);
   if (!step) setTimeout(() => inp.focus(), 50);
@@ -9496,9 +9496,10 @@ async function runBot(text) {
 // ---------- 통합 추가 창: 할 일·일정·접종·검진·병원을 창 하나에서 ----------
 // 종류를 바꿔도 적어 둔 이름·날짜·시각·메모는 따라가요. 양식마다 { f, take() } 를 돌려주고 저장은 각자 해요
 function addSheet(kind = "todo", from = {}) {
-  const kinds = [["todo", "할 일"], ["ev", "일정"], ["vax", "접종·검진"], ["hosp", "병원"]], make = { todo: c => todoAddForm(!c.d || c.d === ymd(today0()), null, c), ev: addEvForm, vax: addVaxForm, hosp: c => hospBook(null, c) };
+  const kinds = [["todo", "할 일"], ["ev", "일정"], ["vax", "접종·검진"], ["hosp", "병원"]], make = { todo: c => todoAddForm(c.d ? c.d === ymd(today0()) : !c.later, null, c), ev: addEvForm, vax: addVaxForm, hosp: c => hospBook(null, c) };
   let keep = { x: "", d: "", t: "", m: "", ...from }, cur = null; const seg = el("div", { class: "seg", id: "addKind", role: "group", "aria-label": "무엇을 추가할까요" }), body = el("div", {});
-  const go = k => { if (cur) keep = { ...keep, ...cur.take() }; kind = k; cur = make[k](keep); body.replaceChildren(cur.f);
+  const go = k => { if (cur) { const got = cur.take(); if (kind !== "todo" && !keep.d && got.d === ymd(today0())) got.d = "";   // 고른 날이 아니라 처음부터 적혀 있던 오늘
+      keep = { ...keep, ...got }; } kind = k; cur = make[k](keep); body.replaceChildren(cur.f);
     seg.replaceChildren(...kinds.map(([v, nm]) => el("button", { type: "button", "aria-pressed": String(v === kind), text: nm, onclick: () => { if (v !== kind) go(v); } }))); };
   openSheet("일정", el("div", { class: "addall" }, seg, body)); go(kind);
   if (kind === "todo" || kind === "ev") setTimeout(() => body.querySelector("input[type=text]")?.focus(), 50);
