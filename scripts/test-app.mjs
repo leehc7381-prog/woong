@@ -1802,6 +1802,26 @@ await t("일정 탭: 달력 칸에 일정 이름 5글자가 들어가요 (휴대
     await a.close();
   }));
 });
+await t("종이 활판: 어느 탭에서나 글씨체가 하나예요", async () => {
+  const a = await open("2026-12-28T09:00", { ls: { "yw.skin": "press" } }), p = a.page;
+  assert.equal(await p.locator('link[href*="fonts.googleapis.com"][href*="Hahmlet"]').count(), 0);
+  for (const tab of ["", "#cal", "#money", "#health/day", "#tips", "#set"]) {
+    await p.evaluate(h => { location.hash = h; }, tab); await p.waitForTimeout(150);
+    const f = await p.evaluate(() => { const o = {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const e = w.currentNode.parentElement; if (w.currentNode.data.trim() && e.checkVisibility()) o[getComputedStyle(e).fontFamily] ||= e.className + ": " + w.currentNode.data.trim().slice(0, 20); } return o; });
+    assert.equal(Object.keys(f).length, 1, `${tab || "홈"}: ${JSON.stringify(f)}`); assert.match(Object.keys(f)[0], /^"Pretendard/);
+  }
+  await a.close();
+});
+await t("종이 활판: 사진 옆 날짜들은 이름은 왼쪽, 값은 오른쪽 끝에 맞고 줄 간격이 같아요", async () => {
+  for (const width of [320, 390]) {
+    const a = await open("2026-12-30T09:00", { ls: { "yw.skin": "press" } }), p = a.page; await p.setViewportSize({ width, height: 844 });
+    await p.click("#homeAnn"); await p.fill("#annMet", "2023-12-13"); await p.fill("#annWed", "2025-12-22"); await p.click("#sheet button[type=submit]"); await p.waitForSelector(".hann .nv");
+    const rows = await p.$$eval(".hann > span, .hev", x => x.map(e => { const l = e.firstElementChild.getBoundingClientRect(), v = e.querySelector(".nv").getBoundingClientRect(); return [l.left, v.right, v.top + v.height / 2, v.left - l.right].map(Math.round); }));
+    assert.equal(rows.length, 3); assert.equal(new Set(rows.map(r => r[0])).size, 1); assert.equal(new Set(rows.map(r => r[1])).size, 1, JSON.stringify(rows));
+    assert.ok(Math.abs((rows[2][2] - rows[1][2]) - (rows[1][2] - rows[0][2])) <= 1, JSON.stringify(rows)); assert.ok(rows.every(r => r[3] >= 4), JSON.stringify(rows));
+    await a.close();
+  }
+});
 if (EMU) {
   const base = { createdAt: 1796000000000, birthDate: "2026-12-15", logsV: 2, growth: { done: {} }, events: { gcal: { calId: CAL_ID, noShift: true, noVax: true } }, vax: {} };
   const two = async (fam, o = {}) => { const a = await open("2026-12-22T14:30", { fam, ...o }), b = await open("2026-12-22T14:30", { fam, ...o }); return [a, b]; };
