@@ -3133,6 +3133,7 @@ function settingsBody() {
       fam && logsOn ? el("p", { class: "note", text: legacyLeft()
         ? `기록 저장소: 새 방식. 예전 사본은 ${(() => { const d = new Date((+famData.logsMovedAt || Date.now()) + MOVE_KEEP); return `${d.getMonth() + 1}월 ${d.getDate()}일`; })()}쯤 앱이 정리해요. 정리된 뒤에 2단계 보안 규칙을 게시해요.`
         : "기록 저장소: 새 방식, 예전 사본 정리 끝 (2단계 보안 규칙을 게시해도 돼요)." }) : null,
+      fam ? el("p", { class: "note", id: "bookNote", text: booksOn ? "가계부·일기: 2027년 1월 것부터 달마다 따로 담아요. 새 방식이 켜져 있어요." : "가계부·일기: 아직 가족 문서 하나에 담아요. 새 보안 규칙을 게시하고 앱을 다시 열면 2027년 1월 것부터 달마다 따로 담아요." }) : null,
       el("p", { class: "note", text: `마지막 백업: ${backupAt ? fmtDay(new Date(backupAt)) : "아직 없어요"}${fam && famBytes ? ` · 가족 저장 공간 ${kb(famBytes)} / ${kb(DOC_MAX)}` : ""}` }),
       el("div", { class: "actions" },
         el("button", { class: "btn ghost", text: "백업 파일 저장", onclick: exportBackup }),
@@ -3172,12 +3173,12 @@ function themeBlock() {
 }
 
 async function exportBackup() {
-  let allCare;
-  try { allCare = await careForBackup(); }
+  let allCare, allGrowth = growth;
+  try { allCare = await careForBackup(); if (fam) allGrowth = readGrowth(bookMerge(famGrowth, await bookFetch())); }
   catch { const m = "백업하려면 모든 달의 기록을 받아 와야 해서 인터넷 연결이 필요해요. 연결을 확인하고 다시 해 주세요."; setStatus(m, true); alertBanner(m); return false; }
   const data = { app: "yeongwoong-notes", version: 3, exportedAt: new Date().toISOString(),
     tips: await dumpCol("tips"), categories: await dumpCol("categories"),
-    care: allCare, growth, events: { ...events, shift, todo: todos, bkm }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" };
+    care: allCare, growth: allGrowth, events: { ...events, shift, todo: todos, bkm }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" };
   const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   const d = new Date(); a.download = `지한이노트-백업-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
@@ -3193,7 +3194,7 @@ async function exportBackup() {
 const IMP_G = { care: "육아 기록", events: "일정", todo: "할 일", shift: "아빠 근무", vax: "접종·검진", money: "가계부", diary: "일기", meds: "등록한 약", fix: "고정지출·할부", spend: "달별 생활비", jp: "공동 결제수단", pays: "은행·카드 목록", sent: "공동통장으로 보낸 돈", hset: "우리 집 설정", hlog: "가계부 변경 이력", led: "은행·카드 내역", lad: "직접 넣은 내역", lmv: "옮긴 내역", lru: "이름으로 옮긴 규칙", lkp: "따로 세는 내역", lnx: "그만둔 고정비", lnm: "내역 이름·메모", lvc: "국민행복카드 바우처", lvu: "바우처로 쓴 내역", lsv: "적금 통장", lsp: "나눠 옮긴 것", lbk: "가계부 비우기 전 백업", sup: "지원사업", done: "발달 체크", tips: "꿀팁", birth: "생일" };
 async function importPlan(j) {
   let d;   // 지금 값: 가족이면 서버에서 새로 받아요 (이 휴대폰이 늦게 알고 있을 수 있어서)
-  if (fam) { const f = (await fam.get({ source: "server" })).data() || {}; d = { growth: readGrowth(f.growth), events: readEvents(f.events), trash: readTrash(f.events?.trash), todo: readTodos(f.events?.todo), bkm: readBkm(f.events?.bkm), shift: f.events?.shift ? readShift(f.events.shift) : null, vax: readVax(f.vax), birth: str(f.birthDate, 10) }; }
+  if (fam) { const f = (await fam.get({ source: "server" })).data() || {}; d = { growth: readGrowth(bookMerge(f.growth, await bookFetch())), events: readEvents(f.events), trash: readTrash(f.events?.trash), todo: readTodos(f.events?.todo), bkm: readBkm(f.events?.bkm), shift: f.events?.shift ? readShift(f.events.shift) : null, vax: readVax(f.vax), birth: str(f.birthDate, 10) }; }
   else d = { growth, events, trash, todo: todos, bkm, shift: shift.a === SHIFT_ANCHOR && !shift.off && !Object.keys(shift.o).length ? null : shift, vax: vaxDone, birth: lsGet("yw.birth") };
   const rawCare = fam && logsOn ? await allLogs("server") : null, curCare = readCare(fam ? await careForBackup() : care);
   const rows = [], add = (g, path, val, cur) => rows.push({ g, path, val, cur, st: cur === undefined ? "new" : stable(cur) === stable(val) ? "same" : "diff" });
@@ -3229,7 +3230,8 @@ async function importApply(rows) {
   const value = x => { if (x.g !== "events") return x.val; const e = { ...x.val }, g = events[x.path[1]]?.g; if (g) e.g = g; if (gcalOn()) e.gs = 1; return e; };
   if (fam) {
     if (logsOn) { const c = {}; for (const x of careRows) (c[x.path[1]] ||= {})[x.path[2]] = x.val; await Promise.all(Object.entries(byMonth(c)).map(([m, cc]) => logRef(m).set({ care: cc }, { merge: true }))); }
-    const all = logsOn ? rest : [...rest, ...careRows], F = firebase.firestore.FieldPath;
+    const inBook = x => x.path[0] === "growth" && BOOK_F.includes(x.path[1]), bk = rest.filter(inBook); if (bk.length) await bookWrite(Object.fromEntries(bk.map(x => [`${x.path[1]}.${x.path[2]}`, x.val])));
+    const all = [...rest.filter(x => !inBook(x)), ...(logsOn ? [] : careRows)], F = firebase.firestore.FieldPath;
     if (all.length) await fam.update(...all.flatMap(x => [new F(...x.path), value(x)]));
   } else {
     const root = { care, events, vax: vaxDone, growth };
@@ -3677,7 +3679,7 @@ async function syncFeed() {
 }
 
 function startLocal() {
-  closeMonths(); logsOn = false; olderCare = null;
+  closeMonths(); bookClose(); logsOn = false; olderCare = null;
   fam = null; familyKey = "";
   db = LocalDB;
   const seed = !lsGet(LS.seeded); lsSet(LS.seeded, "1");
@@ -3689,13 +3691,14 @@ function startLocal() {
 
 function startFamily(code, isNew) {
   const fs = firebase.firestore();
-  closeMonths(); logsOn = false; famData = {}; legacyRaw = {}; olderCare = null; moveDone = false; straggleSeen.clear();
+  closeMonths(); bookClose(); logsOn = false; famData = {}; legacyRaw = {}; olderCare = null; moveDone = false; straggleSeen.clear();
   fam = fs.doc(`families/${code}`);
   db = { collection: n => fs.collection(`families/${code}/${n}`) };
   attach(isNew);
   try { homeData = readHome(JSON.parse(lsGet("yw.home") || "{}")); } catch { homeData = {}; }
   unsubs.push(db.collection("tips").doc(HOME_DOC).onSnapshot(s => { if (s.exists || !s.metadata.fromCache) homeSet(s.data()); }, () => {}));
   setTimeout(maybeHandleShare, 600);
+  bookOpen();
   unsubs.push(fam.onSnapshot(s => {
     familyKey = str(s.data()?.geminiKey, 200); famBytes = docBytes(s.data() || {}); backupAt = +s.data()?.events?.bk || 0;
     onFamilyGrowth(s.data()?.growth); onFamilyCare(s.data()); onFamilyEvents(s.data()?.events, s.data()?.vax);
@@ -3950,18 +3953,95 @@ function readGrowth(x) {
   const supAmt = {}; for (const [id, v] of Object.entries(g.supAmt && typeof g.supAmt === "object" ? g.supAmt : {})) if (/^[a-z][0-9]{2}$/.test(id) && Number.isFinite(+v) && +v > 0) supAmt[id] = +v;
   const supQ = {}; for (const [k, v] of Object.entries(g.supQ && typeof g.supQ === "object" ? g.supQ : {})) if (/^[a-z]{1,8}$/.test(k) && typeof v === "string") supQ[k] = v.slice(0, 4);
   const money = {}; for (const [id, v] of Object.entries(g.money && typeof g.money === "object" ? g.money : {})) { const r = readMoney(v); if (/^x[a-z0-9]{4,24}$/.test(id) && r) money[id] = r; }
-  const diary = {}; for (const [k, v] of Object.entries(g.diary && typeof g.diary === "object" ? g.diary : {})) { const t = str(v?.t, DIARY_KEEP); if (/^d\d{8}$/.test(k) && t) diary[k] = { t, at: +v.at || 0 }; }
+  const diary = {}; for (const [k, v] of Object.entries(g.diary && typeof g.diary === "object" ? g.diary : {})) { const t = str(v?.t, DIARY_READ); if (/^d\d{8}$/.test(k) && t) diary[k] = { t, at: +v.at || 0 }; }
   return { done, meds, sup, supDone, supAmt, supQ, money, diary, ...readHouse(g), ...readLed(g) };
 }
 async function saveGrowth() {
   try { if (fam) await fam.update({ "growth.done": growth.done }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("기록을 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
-function onFamilyGrowth(x) { growth = readGrowth(x); if (curView() === "grow") renderGrow(); if (curView() === "money") renderMoney(); keepBarDraw(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
+function onFamilyGrowth(x) { famGrowth = x && typeof x === "object" ? x : {}; famGrowthSeen = true; growthDraw(); }
+function growthDraw() { growth = readGrowth(bookMerge(famGrowth, books)); if (curView() === "grow") renderGrow(); if (curView() === "money") renderMoney(); keepBarDraw(); if (supOpen) drawSupport(); if (curView() === "tips") renderList(); }
+
+// ---------- 가계부·일기를 달마다 나눠 담기 (families/{code}/books/{YYYY-MM} = growth 와 같은 모양에서 BOOK_F 칸만) ----------
+// 2027년 1월 것부터 달 문서에 새로 담고, 전에 있던 것은 옮기지 않아요. 화면은 늘 가족 문서와 달 문서를 합친 growth 를 봐요.
+// 이미 있는 것을 고치거나 지울 때는 그것이 있는 자리에 써요. 그래서 한 건은 한 곳에만 있어요.
+// 옛 앱은 달 문서를 모르고 가족 문서에 써요. 같은 것이 두 곳에 생기면 읽을 때 합치고(bookVal), 다음에 고칠 때 한 곳으로 모아요.
+// 보안 규칙이 아직 books 를 모르면(읽기 거부) 지금까지처럼 가족 문서에 담아요.
+const BOOK_FROM = "2027-01", BOOK_F = ["diary", "money", "led", "lad", "lmv", "lnm", "lkp", "lsp", "lbk"];
+let famGrowth = {}, famGrowthSeen = false, books = {}, booksOn = false, booksReady = false, booksUn = null, booksNoAt = 0;
+const bookRef = m => fam.collection("books").doc(m), isObj = v => !!v && typeof v === "object" && !Array.isArray(v), noBooks = e => e?.code === "permission-denied";
+const bookDocs = s => Object.fromEntries(s.docs.filter(d => /^\d{4}-\d{2}$/.test(d.id)).map(d => [d.id, d.data()]));
+function bookOpen() {
+  const me = fam; try { booksUn?.(); } catch {}
+  let first = true; booksOn = lsGet("yw.books") === me.id;
+  booksUn = me.collection("books").onSnapshot({ includeMetadataChanges: true }, s => {
+    if (fam !== me) return;
+    if (!s.metadata.fromCache) { booksOn = true; if (lsGet("yw.books") !== me.id) lsSet("yw.books", me.id); }   // 서버가 보여 줬으면 규칙이 books 를 허용하는 것
+    if (!s.metadata.fromCache || s.size) booksReady = true;
+    if (!first && !s.docChanges().length) return;
+    first = false; books = bookDocs(s); if (famGrowthSeen) growthDraw();
+  }, e => { if (fam !== me) return; booksUn = null; booksNoAt = Date.now(); if (noBooks(e)) { booksReady = true; booksOff(); } });
+}
+function booksOff() { booksOn = false; lsSet("yw.books", ""); }
+function bookClose() { try { booksUn?.(); } catch {} booksUn = null; famGrowth = {}; famGrowthSeen = false; books = {}; booksOn = booksReady = false; }
+// 규칙을 새로 게시했으면 앱을 다시 볼 때 알아차려요
+document.addEventListener("visibilitychange", () => { if (!document.hidden && fam && !booksUn && Date.now() - booksNoAt > 6e4) bookOpen(); });
+// 같은 것이 두 곳에 있을 때 하나로. b 가 달 문서(또는 더 뒤의 달) 쪽이에요
+function bookVal(f, a, b) {
+  if (a === undefined || b === undefined) return a ?? b;
+  if (f === "diary") { const x = str(a?.t, DIARY_READ), y = str(b?.t, DIARY_READ); return !x || y.includes(x) ? b : !y || x.includes(y) ? a : { t: `${x}\n\n${y}`, at: Math.max(+a.at || 0, +b.at || 0) }; }
+  if (f === "led") { if (a === b) return b; const l = [a, b].map(s => { try { const j = JSON.parse(s); return Array.isArray(j) ? j.filter(Array.isArray) : []; } catch { return []; } }); return ledStr(new Map(l.flat().map(r => [r[0], r]))); }
+  if (f === "lmv") return +a?.at > +b?.at ? a : b;
+  return (f === "lsp" || f === "lnm") && isObj(a) && isObj(b) ? { ...a, ...b } : b;
+}
+function bookMerge(fg, bk) {
+  const g = { ...(isObj(fg) ? fg : {}) }, ms = Object.keys(bk).sort(); if (!ms.length) return g;
+  for (const f of BOOK_F) { const o = { ...(isObj(g[f]) ? g[f] : {}) }; for (const m of ms) if (isObj(bk[m][f])) for (const [id, v] of Object.entries(bk[m][f])) o[id] = bookVal(f, o[id], v); g[f] = o; }
+  return g;
+}
+// 바꿀 것 { "led.m202701": 값, "lad.a1": null } 을 문서마다 나눠요: { "": 가족 문서 것, "2027-01": 그달 문서 것 }, 한 줄 = [자리, 값]
+function bookPlan(ch, fg = famGrowth, bk = books, on = booksOn) {
+  const out = {}, put = (m, p, v) => (out[m] ||= []).push([p, v]), sets = new Map(), ms = Object.keys(bk).sort(); let days = null;
+  // 옮긴 표시·메모처럼 날짜가 없는 것은 그 내역의 날짜로 달을 정해요
+  const dayOf = id => {
+    if (!days) { days = new Map(); const led = { ...growth.led }; for (const [p, v] of Object.entries(ch)) if (p.startsWith("led.") && v) led[p.slice(4)] = v;
+      for (const [k, s] of Object.entries(led)) if (mYm(k) >= BOOK_FROM) try { for (const r of JSON.parse(s)) days.set(r[0], r[1]); } catch {} }
+    return (ch[`lad.${id}`] || ch[`money.${id}`] || growth.lad?.[id] || growth.money?.[id])?.d || days.get(id) || ""; };
+  const monthFor = (f, id, v) => { const m = f === "led" ? mYm(id) : f === "diary" ? monthOfDay(id) : f === "lbk" ? ymOf(new Date()) : f === "money" || f === "lad" ? String(v?.d || "").slice(0, 7) : dayOf(id).slice(0, 7); return ymOk(m) && m >= BOOK_FROM ? m : ""; };
+  for (const [p, v] of Object.entries(ch)) { const ks = p.split("."), k = `${ks[0]}.${ks[1]}`; if (!on || ks.length < 2 || !BOOK_F.includes(ks[0])) put("", ks, v); else if (sets.has(k)) sets.get(k).push([ks.slice(2), v]); else sets.set(k, [[ks.slice(2), v]]); }
+  for (const [k, l] of sets) {
+    const [f, id] = k.split("."), at = [["", fg?.[f]?.[id]], ...ms.map(m => [m, bk[m][f]?.[id]])].filter(x => x[1] !== undefined);
+    if (at.length < 2) { const m = at.length ? at[0][0] : l.every(x => x[1] == null) ? "" : monthFor(f, id, l[0][1]); for (const [r, v] of l) put(m, [f, id, ...r], v); continue; }
+    let val = at.reduce((a, x) => bookVal(f, a, x[1]), undefined);
+    for (const [r, v] of l) { if (!r.length) { val = v; continue; } val = JSON.parse(JSON.stringify(isObj(val) ? val : {})); let o = val; for (const q of r.slice(0, -1)) o = (o[q] ||= {}); if (v == null) delete o[r.at(-1)]; else o[r.at(-1)] = v; }
+    at.forEach(([m], i) => put(m, [f, id], i === at.length - 1 ? val : null));
+  }
+  return out;
+}
+// w = batch 나 transaction. 문서 여러 개를 한꺼번에 바꿔서, 한쪽만 저장되는 일은 없어요
+function bookPut(w, plan) {
+  const F = firebase.firestore.FieldPath, val = v => v ?? FV().delete();
+  for (const [m, l] of Object.entries(plan)) {
+    if (!m) { w.update(fam, ...l.flatMap(([p, v]) => [new F("growth", ...p), val(v)])); continue; }
+    const o = {}; for (const [p, v] of l) { let x = o; for (const k of p.slice(0, -1)) x = (x[k] ||= {}); x[p.at(-1)] = val(v); }
+    w.set(bookRef(m), o, { mergeFields: l.map(([p]) => new F(...p)) });
+  }
+}
+async function bookWrite(ch) {
+  const run = () => { const p = bookPlan(ch); if (!Object.keys(p).length) return; const b = firebase.firestore().batch(); bookPut(b, p); return b.commit(); };
+  try { await run(); } catch (e) {
+    // 규칙이 달 문서를 막으면 새로 넣는 것은 가족 문서에 담아요. 달 문서에 있는 것을 고치던 중이면 저장 못 했다고 알려요
+    if (!noBooks(e) || !booksOn || Object.keys(ch).some(p => { const [f, id] = p.split("."); return Object.values(books).some(x => x[f]?.[id] !== undefined); })) throw e;
+    booksOff(); await run();
+  }
+}
+// 백업·불러오기용: 달 문서를 모두 서버에서. 규칙이 아직 없으면 달 문서도 없어요
+async function bookFetch() { try { return bookDocs(await fam.collection("books").get({ source: "server" })); } catch (e) { if (noBooks(e) && !Object.keys(books).length) return {}; throw e; } }
 function bandFor(months) { let b = MILESTONES[0]; for (const x of MILESTONES) if (months >= x.m - 0.5) b = x; return b; }
 
 // ---------- 가계부 (family doc growth.money.{id} = { d: "YYYY-MM-DD", a: 원 (돌려받은 돈은 마이너스), c: 분류, t: "무엇", m: "메모" }) ----------
-// growth 아래에 두어서 Firestore 규칙을 바꾸지 않아도 돼요. 한 건이 100바이트 남짓이라 몇 천 건도 괜찮아요.
+// 2027년 1월 것부터는 달 문서(books)에 같은 모양으로 담아요 (bookPlan).
 const MONEY_C = {
   diaper: ["기저귀·물티슈", "🧷", "--c-bath", /기저귀|물티슈|하기스|팸퍼스|보솜이|나비잠|밤부|팬티형|밴드형/],
   feed: ["분유·수유", "🍼", "--c-feed", /분유|젖병|젖꼭지|수유|유축|모유|소독기|포트|트루맘|압타밀|앱솔루트|노발락|일동|남양|매일|이유식|쪽쪽이|노리개/],
@@ -3997,12 +4077,13 @@ function parseWon(s) {
 async function moneySave(id, e) {
   if (e) growth.money[id] = e; else delete growth.money[id];
   if (curView() === "money") renderMoney();
-  try { if (fam) await fam.update({ [`growth.money.${id}`]: e || firebase.firestore.FieldValue.delete() }); else lsSet("yw.growth", JSON.stringify(growth)); }
+  try { if (fam) await bookWrite({ [`money.${id}`]: e || null }); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("가계부를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 // ---------- 육아 일기 (family doc growth.diary.{dYYYYMMDD} = { t: "글", at: 저장 시각 }) ----------
-// 하루에 한 편 (두 사람이 같은 날 쓰면 저장할 때 합칠지 물어봐요). 가계부처럼 growth 아래라 Firestore 규칙을 바꾸지 않아도 돼요. 짧게(300자) 두어 가족 문서가 커지지 않게 해요.
+// 하루에 한 편 (두 사람이 같은 날 쓰면 저장할 때 합칠지 물어봐요). 짧게 300자. 2027년 1월 것부터는 달 문서(books)에 담아요.
 const DIARY_MAX = 300;
+const DIARY_READ = 2600;   // 옛 앱과 새 앱이 같은 날 따로 써서 이어 보여 줄 때까지 넉넉히
 const DIARY_KEEP = 1200;   // 두 사람 글을 합치면 300자가 넘을 수 있어서 읽을 때는 넉넉히
 // 쓰던 글은 이 휴대폰에 임시로 둬요: yw.diaryDraft = { dYYYYMMDD: { t: 쓰던 글, base: 창을 열 때의 글, at } }. 저장되면 지워요.
 const drafts = () => { try { const x = JSON.parse(lsGet("yw.diaryDraft") || "{}"); return x && typeof x === "object" ? x : {}; } catch { return {}; } };
@@ -4013,12 +4094,16 @@ async function diaryPut(dk, t, base) {
   const e = t ? { t, at: Date.now() } : null;
   if (fam) {
     let late = false;
-    const tx = firebase.firestore().runTransaction(async x => {
+    // 2027년 1월부터는 달 문서에. 옛 앱이 가족 문서에 쓴 같은 날 글이 있으면 같이 견주고, 저장하면서 달 문서로 모아요
+    const m = monthOfDay(dk), run = book => firebase.firestore().runTransaction(async x => {
       if (late) throw new Error("timeout");
-      const now = str((await x.get(fam)).data()?.growth?.diary?.[dk]?.t, DIARY_KEEP);
+      const a = (await x.get(fam)).data()?.growth?.diary?.[dk], b = book ? (await x.get(bookRef(m))).data()?.diary?.[dk] : undefined;
+      const now = str(bookVal("diary", a, b)?.t, DIARY_READ);
       if (now !== base && now !== t) return { now };
-      x.update(fam, { [`growth.diary.${dk}`]: e || FV().delete() }); return null;
+      const l = [["diary", dk], e];
+      bookPut(x, !book ? { "": [l] } : { ...(a ? { "": [[l[0], null]] } : {}), ...(e || b ? { [m]: [l] } : {}) }); return null;
     });
+    const tx = m >= BOOK_FROM && (booksOn || !booksReady) ? run(true).catch(err => { if (!noBooks(err) || books[m]?.diary?.[dk]) throw err; return run(false); }) : run(false);
     const r = await Promise.race([tx, new Promise((_, no) => setTimeout(() => { late = true; no(new Error("timeout")); }, 12000))]);
     if (r) return r;
   }
@@ -4031,7 +4116,7 @@ async function diaryPut(dk, t, base) {
 function diarySheet(day) {
   const dk = dayKey(day), saved = growth.diary[dk]?.t || "", dr = draftOf(dk);
   let base = dr ? String(dr.base || "") : saved, busy = false, ask = false;
-  const max = Math.max(DIARY_MAX, saved.length > DIARY_MAX ? DIARY_KEEP : 0);
+  const max = Math.max(DIARY_MAX, saved.length > DIARY_MAX ? DIARY_KEEP : 0, saved.length);
   const ta = el("textarea", { id: "diaryT", maxlength: String(max), placeholder: "오늘 지한이는 어땠나요? 처음 웃은 날, 힘들었던 밤, 고마웠던 일… 한두 줄이면 충분해요.", "aria-label": "일기" });
   ta.value = dr ? dr.t : saved;
   const st = el("p", { class: "note", role: "status", id: "diaryMsg", hidden: true }), say = (m, bad) => { st.textContent = m; st.hidden = !m; st.style.color = bad ? "var(--danger)" : ""; };
@@ -4315,7 +4400,7 @@ function readHouse(g) {
 async function houseSave(ch) {
   for (const [p, v] of Object.entries(ch)) { const ks = p.split("."), last = ks.pop(); let o = growth; for (const k of ks) o = (o[k] ||= {}); if (v == null) delete o[last]; else o[last] = v; }
   if (curView() === "money") renderMoney(); keepBarDraw();
-  try { if (fam) await fam.update(Object.fromEntries(Object.entries(ch).map(([p, v]) => [`growth.${p}`, v ?? FV().delete()]))); else lsSet("yw.growth", JSON.stringify(growth)); }
+  try { if (fam) await bookWrite(ch); else lsSet("yw.growth", JSON.stringify(growth)); }
   catch { showBanner("가계부를 저장하지 못했어요. 인터넷 연결을 확인해 주세요."); }
 }
 // 변경 이력 한 줄 (houseSave 에 같이 넣어요). 오래된 것은 30개까지만 남겨요
@@ -4554,6 +4639,7 @@ function readLed(g) {
   for (const [k, v] of ent(g.lsp)) { const l = ent(v).map(([p, x]) => [p, readLsp(x)]).filter(([p, x]) => /^p[a-z0-9]{4,24}$/.test(p) && x); if (LED_ID.test(k) && l.length) lsp[k] = Object.fromEntries(l); }
   return { led, lad, lmv, lru, lkp, lnx, lnm, lbk, lvc, lvu, lsv, lsp };
 }
+const ledStr = m => JSON.stringify([...m.values()].sort((a, b) => String(b[1]).localeCompare(String(a[1])) || String(a[0]).localeCompare(String(b[0]))));   // 한 달치 내역(id → 줄)을 글 하나로
 const ledSeen = {};   // 달마다 읽어 둔 내역. 글이 그대로면 다시 읽지 않아요
 function ledMonth(k) {
   const s = growth.led?.[k]; if (!s) return [];
@@ -4709,7 +4795,12 @@ const lbkCount = (d, k) => { const n = lbkN(lbkRows(d, k)); return n ? `${k[1]} 
 async function ledTx(make) {
   const put = (o, ch) => { for (const [p, v] of Object.entries(ch)) { const ks = p.split("."), last = ks.pop(); let x = o; for (const k of ks) x = (x[k] ||= {}); if (v == null) delete x[last]; else x[last] = v; } };
   if (!fam) { const ch = make(growth); put(growth, ch); lsSet("yw.growth", JSON.stringify(growth)); renderMoney(); return; }
-  await firebase.firestore().runTransaction(async t => { const ch = make((await t.get(fam)).data()?.growth || {}); t.update(fam, Object.fromEntries(Object.entries(ch).map(([p, v]) => [`growth.${p}`, v ?? FV().delete()]))); });
+  if (!booksReady) throw new Error("books");   // 달 문서를 아직 못 봤으면 빠지는 달이 생길 수 있어요
+  const ms = booksOn ? [...new Set([...Object.keys(books), ymOf(new Date())])].filter(m => m >= BOOK_FROM) : [];
+  await firebase.firestore().runTransaction(async t => {
+    const fg = (await t.get(fam)).data()?.growth || {}, bk = {}; for (const m of ms) bk[m] = (await t.get(bookRef(m))).data() || {};
+    bookPut(t, bookPlan(make(bookMerge(fg, bk)), fg, bk));
+  });
 }
 // 넣은 때: 손으로 넣은 것의 id 에 만든 시각이 들어 있어요 (newHouseId, newMoneyId). 옛 id 라 모르면 0
 const idAt = id => { const n = parseInt(id.slice(1, 9), 36); return id.length >= 12 && n > Date.UTC(2025, 0) && n < Date.now() + 864e5 ? n : 0; };
@@ -4730,7 +4821,7 @@ function ledClearSheet(again) {
   go.onclick = async () => {
     go.disabled = true; go.textContent = "백업하는 중이에요…"; let n = 0;
     // 은행 내역 백업까지 두고 새 파일을 채우면 가족 저장소가 넘칠 때는, 앱 전체 백업 파일로 받아 두고 은행 내역은 앱 안 백업에서 빼요
-    const big = docBytes(Object.fromEntries(Object.entries(growth.led || {}).filter(([m]) => on.has("led." + m)))), out = big > 0 && !!fam && famBytes + big * 2.5 > DOC_MAX - 100 * 1024;
+    const big = docBytes(Object.fromEntries(Object.entries(growth.led || {}).filter(([m]) => on.has("led." + m)))), nowM = ymOf(new Date()), out = big > 0 && !!fam && (booksOn && nowM >= BOOK_FROM && !famGrowth.lbk?.[again] ? docBytes(books[nowM] || {}) : famBytes) + big * 2.5 > DOC_MAX - 100 * 1024;
     if (out && !await exportBackup().catch(() => false)) { draw(); err.hidden = false; err.textContent = "백업 파일을 받지 못해서 아무것도 비우지 않았어요. 인터넷 연결을 확인하고 다시 해 주세요."; return; }
     try {
       await ledTx(g => { const was = again ? readLbk(g.lbk?.[again]) : null, d = was ? was.d : {}, ch = {}; n = 0; for (const k of LBK_K) for (const x of lbkRows(g, k)) if (on.has(key(x))) { if (!(out && x[0] === "led")) (d[x[0]] ||= {})[x[1]] = x[3]; ch[key(x)] = null; n += lbkN([x]); }
@@ -5192,7 +5283,7 @@ function ledImport(j) {
   const had = new Set(); for (const k of Object.keys(growth.led || {})) { M[k] = new Map(ledMonth(k).map(r => [r[0], r])); for (const id of M[k].keys()) had.add(id); }
   const ids = new Set([...drop, ...rows.map(r => r[0])]); for (const m of Object.values(M)) for (const id of ids) m.delete(id);
   for (const r of rows) if (!drop.has(r[0])) (M[mKey(r[1].slice(0, 7))] ||= new Map()).set(r[0], r);
-  const ch = {}; for (const [k, m] of Object.entries(M)) { const s = m.size ? JSON.stringify([...m.values()].sort((a, b) => b[1].localeCompare(a[1]) || a[0].localeCompare(b[0]))) : null; if (s !== (growth.led?.[k] ?? null)) ch[`led.${k}`] = s; }
+  const ch = {}; for (const [k, m] of Object.entries(M)) { const s = m.size ? ledStr(m) : null; if (s !== (growth.led?.[k] ?? null)) ch[`led.${k}`] = s; }
   const x = readLed({ lmv: j.moves, lru: j.rules }); for (const [f, o] of [["lmv", x.lmv], ["lru", x.lru]]) for (const [id, v] of Object.entries(o)) if (!(growth[f]?.[id]?.at >= v.at)) ch[`${f}.${id}`] = v;
   for (const [ym, v] of Object.entries(j.bal && typeof j.bal === "object" ? j.bal : {})) if (ymOk(ym)) for (const c of Object.keys(LED_ACC)) { const x = readBal(v?.[c], mKey(ym)); if (x && !(growth.hset?.bal?.[mKey(ym)]?.[c]?.d > x.d)) ch[`hset.bal.${mKey(ym)}.${c}`] = x; }
   for (const v of Array.isArray(j.save) ? j.save.slice(0, 40) : []) { const x = readLsv(v), nm = x && ledSame(lsvName(x)); if (!x || !/^s[a-z0-9]{4,24}$/.test(v.id || "")) continue; const [id, old] = lsvAll().find(([id, y]) => id === v.id || [lsvName(y), y.t, ...(y.al || [])].some(t => ledSame(t) === nm || (x.al || []).some(z => ledSame(z) === ledSame(t)))) || [v.id], y = readLsv({ ...x, ...old, al: [...new Set([...(old?.al || []), ...(x.al || [])])] }); if (JSON.stringify(y) !== JSON.stringify(old)) ch[`lsv.${id}`] = y; }
@@ -5208,7 +5299,8 @@ function ledParse(text) {
   try { return ledImport(j); } catch { throw new Error("정리한 내역이 들어 있지 않아요"); }
 }
 function ledPut(r) {
-  if (fam && famBytes + docBytes(r.ch) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
+  if (fam && !booksReady) { alertBanner("가계부를 아직 다 불러오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요."); return; }
+  if (fam && famBytes + sumBy(bookPlan(r.ch)[""] || [], ([, v]) => docBytes(v)) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
   alertBanner(""); monSel.house = null; const today = ymd(new Date()), news = Object.keys(r.ch).length, ch = r.up && growth.hset?.led !== today ? { ...r.ch, "hset.led": today } : r.ch;
   if (news) ledSave(ch, r.n ? `새 내역 ${r.n.toLocaleString("ko-KR")}건을 넣었어요.` : r.sv ? `적금 통장 ${r.sv}개를 넣었어요.` : "고친 내역을 넣었어요."); else if (ch !== r.ch) ledSave(ch, "새로 넣을 내역이 없어요. 이미 다 들어 있어요."); else ledSay("새로 넣을 내역이 없어요. 이미 다 들어 있어요.");
   if (curView() === "money") renderMoney(); window.scrollTo(0, 0);
@@ -5658,7 +5750,7 @@ function keepBarDraw() {
   let kids = null, full = null;
   if (fam && famBytes > DOC_WARN) {
     const top = DOC_PARTS.map(([n, f]) => [n, docBytes(f(famData) || {})]).sort((a, b) => b[1] - a[1])[0];
-    full = [el("span", { text: `⚠️ 가족 저장 공간이 ${kb(famBytes)} 찼어요 (한도 ${kb(DOC_MAX)}). 다 차면 저장이 안 돼요. 제일 큰 것은 ${top[0]} ${kb(top[1])}예요. 백업을 받아 두고 Claude에게 "일기를 월별 문서로 옮겨 줘"라고 말해 주세요.` }), el("button", { type: "button", class: "btn sm", text: "백업 받기", onclick: () => exportBackup() })];
+    full = [el("span", { text: `⚠️ 가족 저장 공간이 ${kb(famBytes)} 찼어요 (한도 ${kb(DOC_MAX)}). 다 차면 저장이 안 돼요. 제일 큰 것은 ${top[0]} ${kb(top[1])}예요. 백업을 받아 두고 이 안내를 Claude에게 보여 주세요.` }), el("button", { type: "button", class: "btn sm", text: "백업 받기", onclick: () => exportBackup() })];
   } else if (+lsGet("yw.bkSnooze") < Date.now()) {
     const from = backupAt || (fam ? +famData.createdAt || 0 : 0), n = from ? Math.floor((Date.now() - from) / 864e5) : 0;
     if (n > BACKUP_DAYS) kids = [el("span", { text: backupAt ? `💾 마지막 백업이 ${n}일 전이에요` : "💾 아직 백업을 받은 적이 없어요" }), el("button", { type: "button", class: "btn sm", text: "지금 백업", onclick: () => exportBackup() }),
@@ -7210,7 +7302,7 @@ function trashSweep(raw) {
   if (ids.length) fam.update(Object.fromEntries(ids.map(id => [`events.trash.${id}`, FV().delete()]))).catch(() => {});
 }
 function readVax(x) { const o = {}; for (const [k, v] of Object.entries(x && typeof x === "object" ? x : {})) if (typeof v === "string") o[k] = v.slice(0, 10); return o; }
-function onFamilyEvents(ev, vx) { events = readEvents(ev); trash = readTrash(ev?.trash); if (ev?.trash) trashSweep(ev.trash); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); bkm = readBkm(ev?.bkm); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); gcalCfg = readGcal(ev?.gcal); gcalGdel = readGdel(ev?.gdel); gcalOldAlarms = Object.keys(ev?.alarm && typeof ev.alarm === "object" ? ev.alarm : {}).length; if (gcalOn()) gcalLoad(); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); renderAlarmBar(); gcalBarDraw(); }
+function onFamilyEvents(ev, vx) { events = readEvents(ev); trash = readTrash(ev?.trash); if (ev?.trash) trashSweep(ev.trash); shift = readShift(ev?.shift); todos = readTodos(ev?.todo); bkm = readBkm(ev?.bkm); pushKey = readPushKey(ev?.pushKey); pushSubs = readPushSubs(ev?.push); gcalCfg = readGcal(ev?.gcal); gcalGdel = readGdel(ev?.gdel); gcalOldAlarms = Object.keys(ev?.alarm && typeof ev.alarm === "object" ? ev.alarm : {}).length; if (gcalOn()) gcalLoad(); if (fam) { pushReady = true; pushCheck(); if (!setDrawnWithFam && curView() === "set") renderSettings(); } vaxDone = readVax(vx); migrateVax(); if (fam) todoPrune(); if (curView() === "cal") renderCal(); if (curView() === "grow") renderGrow(); renderToday(); gcalBarDraw(); }
 function saveLocalEvents() { lsSet("yw.events", JSON.stringify({ events, vax: vaxDone, shift, todo: todos, bkm, trash })); gcalBarDraw(); }
 
 // ---------- 아빠 교대근무: 4조 2교대 (주간 → 야간 → 비번 → 휴무) ----------
