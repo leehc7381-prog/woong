@@ -45,7 +45,7 @@ function newCal() {
       return [200, put(id, body)];
     } };
 }
-async function open(now, { birth = "2026-12-15", ls = {}, gemini, fam = "", cal = null } = {}) {
+async function open(now, { birth = "2026-12-15", ls = {}, gemini, lite = false, fam = "", cal = null } = {}) {
   const ctx = await browser.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR", serviceWorkers: "block", viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage(), sent = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -61,9 +61,10 @@ async function open(now, { birth = "2026-12-15", ls = {}, gemini, fam = "", cal 
       return status === 204 ? route.fulfill({ status, headers: { "access-control-allow-origin": "*" } }) : route.fulfill({ status, json, headers: { "access-control-allow-origin": "*" } });
     }
     if (!/generativelanguage/.test(u) || !gemini) return route.abort();
-    if (route.request().method() === "GET") return route.fulfill({ json: { models: [{ name: "models/gemini-9-flash", supportedGenerationMethods: ["generateContent"] }] } });
+    if (route.request().method() === "GET") return route.fulfill({ json: { models: ["gemini-9-flash", ...(lite ? ["gemini-9-flash-lite"] : [])].map(m => ({ name: "models/" + m, supportedGenerationMethods: ["generateContent"] })) } });
     const body = route.request().postData() || ""; sent.push(body);
-    return route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(gemini(body)) }] } }] } });
+    const g = gemini(body, u); if (g === "멈춤") return;   // 답이 오지 않는 제미나이
+    return route.fulfill({ json: { candidates: [{ content: { parts: [{ text: JSON.stringify(g) }] } }] } });
   });
   if (fam) await page.route("**/firebase-config.js", route => route.fulfill({ contentType: "text/javascript", body: `window.FIREBASE_CONFIG = { apiKey: "x", projectId: "${fam}" };
     { const f = firebase.initializeApp; firebase.initializeApp = c => { const a = f.call(firebase, c); firebase.firestore().useEmulator("${EMU.split(":")[0]}", ${EMU.split(":")[1]}); return a; }; }` }));
@@ -120,12 +121,12 @@ await t("설정은 탭별로 나뉘고, 보고 있던 탭의 설정부터 열려
 });
 await t("비서 +에 보는 탭의 추가가 모여 있고, 접종은 목록에서 골라 한 건으로 들어가요", async () => {
   const a = await open("2026-12-29T14:30"), p = a.page, items = async () => { await p.click("#botPlus"); const l = await p.locator("#botMenu button:visible").allInnerTexts(); await p.click("#botPlus"); return l.map(x => x.trim()); };
-  const bag = ["약봉투 사진 찍기", "앨범에서 약봉투 고르기"], file = "파일 올리기";
-  assert.deepEqual(await items(), ["할 일 추가", "일정 추가", "접종·검진 예약", ...bag, file]);
+  const file = "사진·파일 올리기";
+  assert.deepEqual(await items(), ["할 일 추가", "일정 추가", "접종·검진 예약", "투약 기록", file]);
   await p.click("#tabCal"); assert.deepEqual(await items(), ["일정 추가", "할 일 추가", "접종·검진 예약", file]);
   await p.click("#tabMoney"); assert.deepEqual(await items(), ["쓴 돈 넣기", "입금 넣기", "은행 파일 불러오기", file]);
-  await p.click("#tabGrow"); assert.deepEqual(await items(), ["투약 기록", "병원 예약", "병원 기록", "접종·검진 예약", "일기 쓰기", ...bag, file]);
-  await plus(p, "투약 기록"); await p.waitForSelector("#hForm"); await p.click("#sheet .x"); await plus(p, "일기 쓰기"); await p.waitForSelector("#diaryT"); await p.click("#sheet .x");
+  await p.click("#tabGrow"); assert.deepEqual(await items(), ["투약 기록", "병원 예약", "병원 기록", "접종·검진 예약", "일기 쓰기", file]);
+  await plus(p, "투약 기록"); await p.waitForSelector("#hForm"); assert.deepEqual(await p.locator("#hForm .medadd button").allInnerTexts(), ["📷 약봉투 찍기", "앨범에서 고르기", "직접 등록"]); assert.equal(await p.locator("#hForm input[type=file][capture]").count(), 1); await p.click("#sheet .x"); await plus(p, "일기 쓰기"); await p.waitForSelector("#diaryT"); await p.click("#sheet .x");
   await p.click("#tabTips"); assert.deepEqual(await items(), ["꿀팁 영상·글 넣기", file]); await plus(p, "꿀팁 영상·글 넣기"); await p.waitForSelector("#vidBtn"); await p.click("#sheet .x");
   // 다른 탭에서 '일정 추가' = 오늘 날짜 창과 적는 칸
   await p.click("#tabHome"); await plus(p, "일정 추가"); await p.waitForSelector("#calSheet:not([hidden]) #evTitle"); await p.click("#evForm button:has-text('취소')"); await p.click("#calClose"); await p.click("#tabHome");
@@ -134,6 +135,43 @@ await t("비서 +에 보는 탭의 추가가 모여 있고, 접종은 목록에�
   const bcg = () => p.locator("#homeView .todos li:has-text('BCG')").count(); assert.equal(await bcg(), 1);
   // 다시 골라도 그 예약이 열려서 하나 그대로
   await plus(p, "접종·검진 예약"); assert.match(await p.innerText(".bkpick button:has-text('BCG')"), /1\/5.* 예약됨/); await p.click(".bkpick button:has-text('BCG')"); assert.equal(await p.inputValue("#sheet input[type=date]"), "2027-01-05"); await p.click("#sheet button[type=submit]"); assert.equal(await bcg(), 1); await a.close();
+});
+await t("비서: 제목 한 줄과 목록은 제미나이 없이 한 줄이 할 일 하나로 들어가요", async () => {
+  const TD = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem("yw.events") || "{}").todo || {}).filter(v => !v.c).sort((a, b) => a.at - b.at));
+  const run = async (text, pick) => { const a = await open("2026-12-29T13:00", { gemini: () => ({ reply: "제미나이", actions: [] }) }), r = await a.say(text); if (pick) await a.tap(pick); const l = (await TD(a.page)).map(v => [v.x, v.d || "", v.m || ""]), n = a.sent.length; await a.close(); return { r, l, n, x: l.map(v => v[0]) }; };
+  const DO = ["화장실(욕조, 세면대, 바닥) 청소", "냉장고 음쓰처리", "창문 틀 청소", "러그 먼지털기", "싱크대, 주방 청소", "바닥 스팀 청소", "트립트랩 먼지 털기", "아기침대 먼지 털기", "기갈대 먼지 청소", "택배 정리"];
+  const GO = ["손톱가위", "네일트리머(오늘 택배 도착 예정)", "내 팬티(임산부용 말고 일반)"], GOT = ["손톱가위 챙기기", "네일트리머 챙기기(오늘 택배 도착 예정)", "내 팬티 챙기기(임산부용 말고 일반)"];
+  let o = await run("ㅇ 해야할일\n" + DO.join("\n"), "오늘 할 일"); assert.match(o.r, /10개를 어디에/); assert.deepEqual(o.l, DO.map(x => [x, "2026-12-29", ""])); assert.equal(o.n, 0);
+  o = await run("ㅇ 챙겨올거\n" + GO.join("\n"), "나중에 할 일"); assert.deepEqual(o.l, GOT.map(x => [x, "", ""])); assert.equal(o.n, 0);
+  for (const s of [`할일에 추가해줘 \n${GO.join("\n")}\n\n하고 각문단에 챙기기를 넣고싶어`, `할 일에 추가해줘, 각각 뒤에 챙기기 붙여줘\n${GO.join("\n")}`, `할 일에 추가해줘\n${GO.join("\n")}\n각 항목 뒤에 '챙기기' 붙여줘`, `챙길 것\n${GO.join("\n")}\n할 일에 넣어줘`]) { o = await run(s, "나중에 할 일"); assert.deepEqual(o.x, GOT, s); assert.equal(o.n, 0); }
+  o = await run(`할 일에 추가해줘\n${GO.join("\n")}`, "나중에 할 일"); assert.deepEqual(o.x, GO);
+  // 두 묶음을 한 번에, 오늘이라고 쓰면 묻지 않아요
+  o = await run("ㅇ 오늘 해야할일\n택배 정리\n분유 살 거\n\nㅇ 내일 챙겨갈거\n1. 유축기\n2. 기저귀 가방 챙기기"); assert.deepEqual(o.l, [["택배 정리", "2026-12-29", ""], ["분유 살 거", "2026-12-29", ""], ["유축기 챙기기", "2026-12-30", ""], ["기저귀 가방 챙기기", "2026-12-30", ""]]);
+  o = await run("살 거:\n- 기저귀\n- 젖병(큰 것)", "나중에 할 일"); assert.deepEqual(o.x, ["기저귀 사기", "젖병 사기(큰 것)"]);
+  o = await run("해야할일\n1/5까지 서류 내기\n청소", "오늘 할 일"); assert.deepEqual(o.l, [["서류 내기", "2027-01-05", ""], ["청소", "2026-12-29", ""]]);
+  o = await run("소아과에 물어볼 거\n황달 수치\n분유 언제 바꿔요?", "나중에 할 일"); assert.deepEqual(o.l, [["황달 수치 물어보기", "", "소아과에 물어볼 거"], ["분유 언제 바꿔요?", "", "소아과에 물어볼 거"]]);
+  // 지시문마다 맞는 말이 붙고, 제목마다 따로. 이미 적힌 말은 두 번 붙지 않아요
+  o = await run("해야할일\n창문 틀 청소\n택배 정리\n챙길것\n손톱가위\n유축기 챙기기\n살것\n기저귀\n분유 사기\n버릴 거\n헌 이불(큰 것)\n주문할 것\n물티슈\n젖병 주문\n넣을 것\n양말\n사야할거\n로션", "나중에 할 일");
+  assert.deepEqual(o.l, ["창문 틀 청소", "택배 정리", "손톱가위 챙기기", "유축기 챙기기", "기저귀 사기", "분유 사기", "헌 이불 버리기(큰 것)", "물티슈 주문하기", "젖병 주문", "양말 넣기", "로션 사기"].map(x => [x, "", ""]));
+  o = await run("집에서 가져갈 거\n담요", "나중에 할 일"); assert.deepEqual(o.l, [["담요 가져가기", "", "집에서 가져갈 거"]]);
+  o = await run("할것\n창문 틀 청소\n분유 살 거\n빨래", "나중에 할 일"); assert.deepEqual(o.l, ["창문 틀 청소", "분유 살 거", "빨래"].map(x => [x, "", ""]));
+  o = await run("ㅇ 해야할일\n" + DO.join("\n") + "\nㅇ 챙겨올거\n" + GO.join("\n"), "오늘 할 일"); assert.deepEqual(o.x, [...DO, ...GOT]);
+  // 30개가 넘으면 못 넣은 것을 말해 줘요
+  o = await run("오늘 할 일\n" + Array.from({ length: 32 }, (_, i) => `일감${i + 1}`).join("\n")); assert.equal(o.l.length, 30); assert.match(o.r, /2개는 못 넣었어요.*일감31, 일감32/);
+  // 목록이 아닌 말은 그대로
+  o = await run("오늘 할 일\n알려줘"); assert.equal(o.l.length, 0);
+  for (const s of ["오늘 먹은 거\n분유 80\n모유", "오늘 일\n힘들었어", "챙겨올거"]) { o = await run(s); assert.equal(o.l.length, 0, s); assert.equal(o.n, 1, s); }
+});
+await t("비서: 제미나이가 답하지 않으면 빠른 모델로 다시 묻고, 그래도 없으면 1분 안에 멈추고 글을 돌려줘요", async () => {
+  const Q = "지한이 황달은 언제쯤 없어질까 궁금해", go = async a => { await a.page.fill("#botIn", Q); await a.page.click("#botBtn"); await a.page.waitForSelector("#botMsgs .working"); while (!a.sent.length) await new Promise(r => setTimeout(r, 20)); };
+  let a = await open("2026-12-29T13:00", { lite: true, gemini: (b, u) => /lite/.test(u) ? { reply: "보통 2주쯤이에요.", actions: [] } : "멈춤" }), p = a.page;
+  await go(a); await p.clock.runFor(26000); await p.waitForSelector("#botMsgs .am:has-text('보통 2주쯤')"); assert.equal(await p.isVisible("#botMsgs .working"), false); assert.equal(a.sent.length, 2); await a.close();
+  a = await open("2026-12-29T13:00", { lite: true, gemini: () => "멈춤" }); p = a.page;
+  await go(a); await p.clock.runFor(26000); await p.waitForSelector("#botMsgs .working:has-text('더 빠른 모델')"); while (a.sent.length < 2) await new Promise(r => setTimeout(r, 20));
+  await p.clock.runFor(35000); await p.waitForFunction(() => !document.querySelector("#botMsgs .working")); assert.match(await a.last(), /멈췄어요/); assert.equal(await p.inputValue("#botIn"), Q); assert.equal(await p.isEnabled("#botBtn"), true); await a.close();
+  // 그만하기를 눌러도 글이 돌아오고, 뒤에서 더 묻지 않아요
+  a = await open("2026-12-29T13:00", { lite: true, gemini: () => "멈춤" }); p = a.page;
+  await go(a); await p.click("#botMsgs button:has-text('그만하기')"); assert.equal(await p.inputValue("#botIn"), Q); await p.clock.runFor(70000); assert.equal(a.sent.length, 1); await a.close();
 });
 await t("뒤로 가기는 열린 팝업만 닫고, 화면은 그대로 둬요", async () => {
   const a = await open("2026-12-26T14:30"), p = a.page, back = () => p.evaluate(() => history.back()), hid = s => p.waitForSelector(s, { state: "hidden" }), step = () => p.evaluate(() => [history.state?.pop || 0, location.hash]);
