@@ -1681,6 +1681,7 @@ await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘�
   stub = false; await p.click("#homeGallery"); const real = p.frameLocator("#cloudGalleryFrame"); await real.locator("#msg:has-text('열지 못했어요')").waitFor();
   for (const q of ["#pick", "#add span", "dialog#book", "#snd[aria-pressed]"]) assert.equal(await real.locator(q).count(), 1, q);
   await p.click("#cloudGalleryOut"); await sheetOn();
+  assert.match(readFileSync(join(ROOT, "gallery.html"), "utf8"), /겨울 눈 \(scripts\/gallery-snow\.mjs\)/, "새 gallery.html 로 바꿨으면 node scripts/gallery-snow.mjs 를 돌려 주세요");
   await p.goBack(); await p.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await p.isVisible("#homeView"), true); await a.close();
 });
 await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 8장까지예요", async () => {
