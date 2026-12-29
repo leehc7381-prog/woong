@@ -83,6 +83,17 @@ t("많으면 7줄까지", () => {
   assert.equal(b.length, 8); assert.equal(b[7], "…그리고 3개 더");
 });
 
+t("직접 적은 접종은 자동 접종과 겹치지 않아요 (아침 알림·구글)", () => {
+  const birthDate = "2026-12-15", gid = W.gidOf("auto.vg20261222"), ev = (m, o = {}) => ({ hvq: { d: "2027-01-05", title: "보건소 진료", who: "baby", m, ...o } }), g = (events, vax = {}) => W.gcalAuto({ birthDate, events, vax });
+  assert.ok(g({})[gid]); assert.ok(g(ev("황달 확인"))[gid]); assert.equal(g(ev("BCG접종"))[gid], undefined); assert.equal(g(ev("BCG접종"), { bcg1: "2027-01-05" })[gid], undefined);   // 맞은 뒤에도 하나만
+  assert.ok(g({ ...ev("BCG접종"), gcal: { srv: 1 } })[gid]); assert.equal(g({ ...ev("BCG접종"), gcal: { srv: 1, srvV: 2 } })[gid], undefined);   // 옛 스크립트와 넣었다 뺐다 하지 않게
+  assert.ok(g(ev("BCG접종", { who: "mom" }))[gid]); assert.ok(g({ ...ev("BCG접종"), bkm: { bk_bcg1: { n: "hvq" } } })[gid]);   // 엄마 일정, 떼어 둔 일정
+  const two = W.vaxGroups(birthDate, {}).find(x => x.d === "2027-02-15"); assert.ok(two.doses.length > 1);
+  assert.ok(g({ zz: { d: "2027-02-15", title: "로타 접종" } })[W.gidOf("auto." + two.id)]); assert.equal(g({ zz: { d: "2027-02-16", title: "2개월 접종" } })[W.gidOf("auto." + two.id)], undefined);   // 하나만 적었으면 나머지가 보여야 해요
+  const body = (events, d) => W.digest({ birthDate, events: { shift: { off: true }, ...events } }, d).body;
+  assert.match(body({}, "2026-12-29"), /예약하기: .*BCG/); assert.doesNotMatch(body(ev("BCG접종"), "2026-12-29"), /BCG/); assert.doesNotMatch(body({ todo: { t1: { x: "BCG접종", d: "2027-01-05", at: 1 } } }, "2026-12-29"), /BCG/);
+  assert.doesNotMatch(body(ev("BCG접종"), "2026-12-22"), /BCG/); assert.match(body({}, "2026-12-22"), /💉 BCG/);
+});
 t("검진·접종 예약하기: 4주 전부터, 태어난 뒤에만", () => {
   const ids = (vax, day, birth = "2026-12-15") => W.bookings(birth, vax, day).filter(b => !b.booked).map(b => b.id).join(",");
   assert.equal(ids({}, "2026-12-14"), "");                              // 태어나기 전엔 없어요
