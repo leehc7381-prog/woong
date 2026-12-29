@@ -3285,6 +3285,8 @@ async function importBackup(file) {
 const EXAMPLES = [{"id": "example-birth-report", "data": {"category": "docs", "cautions": ["지원 금액과 대상은 해마다 바뀔 수 있어요. 신청 전 정부24·복지로에서 최신 기준을 확인해요."], "checklist": [{"done": false, "text": "출생증명서 받기"}, {"done": false, "text": "이름과 한자 정하기"}, {"done": false, "text": "출생신고 하기"}, {"done": false, "text": "행복출산 원스톱 서비스 신청"}], "createdAt": 1795780000000, "example": true, "original": "", "points": ["신고 기한은 출생일로부터 1개월, 늦으면 과태료가 있어요", "병원에서 받는 출생증명서가 꼭 필요해요", "행복출산 원스톱 서비스로 부모급여·아동수당·첫만남이용권 등을 한 번에 신청할 수 있어요", "온라인은 정부24, 출산한 병원에 따라 병원에서 바로 하는 곳도 있어요"], "source": "예시", "starred": true, "steps": ["퇴원 전 병원에서 출생증명서 받기", "아기 이름(한자 포함) 정하기", "정부24 또는 주민센터에서 출생신고", "같이 행복출산 원스톱 서비스 신청"], "subcategory": "출생신고", "summary": "출생신고는 태어난 날부터 1개월 안에 해야 해요. 주민센터나 정부24에서 하면서 '행복출산 원스톱 서비스'로 각종 수당을 같이 신청하면 편해요.", "tags": ["출생신고", "정부24", "원스톱", "부모급여", "아동수당"], "title": "출생신고 + 지원금 한 번에 신청하기", "url": "", "when": "출생 후 1개월 이내"}}, {"id": "example-burp", "data": {"category": "feed", "cautions": ["토가 잦거나 분수처럼 뿜으면 소아과에 물어봐요."], "checklist": [], "createdAt": 1795778000000, "example": true, "original": "", "points": ["어깨 자세: 아기 턱이 어깨에 걸치게 세워 안기", "앉힌 자세: 무릎에 앉히고 한 손으로 턱과 가슴 받치기", "등은 아래에서 위로 쓸어 올리거나 톡톡", "수유 중간에 한 번, 끝나고 한 번"], "source": "예시", "starred": false, "steps": ["가제 손수건을 어깨에 걸치기", "아기를 세워 안기", "등을 쓸어 올리거나 두드리기", "몇 분 해도 안 나오면 잠시 세워 안고 있다가 눕히기"], "subcategory": "젖병·트림", "summary": "어깨에 기대게 안거나 무릎에 앉혀 턱을 받치고, 등을 아래에서 위로 쓸어 올리거나 가볍게 두드려요.", "tags": ["트림", "수유", "분유", "역류"], "title": "트림 잘 시키는 자세 2가지", "url": "", "when": "매 수유 후"}}, {"id": "example-safe-sleep", "data": {"category": "sleep", "cautions": ["엎드려 재우거나 소파·푹신한 침구에서 같이 자는 건 위험해요."], "checklist": [{"done": false, "text": "아기 침대 매트리스 단단한지 확인"}, {"done": false, "text": "침대 안 베개·인형 치우기"}, {"done": false, "text": "속싸개·수면조끼 준비"}], "createdAt": 1795779000000, "example": true, "original": "", "points": ["항상 등을 대고 바로 눕히기", "단단하고 평평한 매트리스 사용", "베개, 두꺼운 이불, 범퍼, 인형은 치우기", "같은 방, 다른 잠자리가 권장돼요", "너무 덥지 않게, 실내 20~22도 정도"], "source": "예시", "starred": false, "steps": [], "subcategory": "안전한 수면환경", "summary": "아기는 단단하고 평평한 매트리스 위에, 등을 대고 혼자 재워요. 베개·이불·인형은 침대에 두지 않아요.", "tags": ["수면", "등대고", "영아돌연사", "아기침대"], "title": "신생아 안전하게 재우는 법", "url": "", "when": "생후 0~12개월"}}];
 
 async function dumpCol(name) {
+  // 사진 도서관 사진처럼 평소에 안 받아 두는 문서도 백업에 들어가게 서버에서 받아요. 안 되면 휴대폰에 있는 것으로
+  if (fam) try { return (await libWait(db.collection(name).get({ source: "server" }))).docs.map(d => ({ id: d.id, data: d.data() })); } catch {}
   const snap = await new Promise(res => { const un = db.collection(name).onSnapshot(s => { res(s); try { un && un(); } catch {} }); });
   return snap.docs.map(d => ({ id: d.id, data: d.data() }));
 }
@@ -3355,7 +3357,7 @@ function attach(seedIfEmpty) {
   unsubs.push(tipsCol.orderBy("createdAt", "desc").onSnapshot(snap => {
     loaded = true;
     if (!fam) homeSet(snap.docs.find(d => d.id === HOME_DOC)?.data());
-    allTips = snap.docs.filter(d => d.id !== HOME_DOC).map(d => ({ id: d.id, ...d.data() }));
+    allTips = snap.docs.filter(d => d.id !== HOME_DOC && !d.id.startsWith(LIB_ID)).map(d => ({ id: d.id, ...d.data() }));
     applyVisible();
     if (first && seedIfEmpty && !allTips.length) EXAMPLES.forEach(ex => tipsCol.doc(ex.id).set(ex.data).catch(() => {}));
     if (first) setTimeout(syncFeed, 800);
@@ -8992,9 +8994,128 @@ async function homeCrop(file) {
 function homePhotoSheet() {
   let ask = false; const box = el("div", { style: "display:grid;gap:10px" });
   const draw = () => box.replaceChildren(el("img", { src: homeData.img || "", alt: "지한이 대표 사진", style: "width:min(100%,300px);aspect-ratio:1;border-radius:50%;display:block;margin:0 auto" }),
-    el("button", { type: "button", class: "btn", text: "다른 사진으로 바꾸기", onclick: homePickPhoto }),
+    el("button", { type: "button", class: "btn", id: "homeGallery", text: "지한이 사진 도서관 가기", onclick: () => libOpen() }),
+    el("button", { type: "button", class: "btn ghost", text: "다른 사진으로 바꾸기", onclick: homePickPhoto }),
     el("button", { type: "button", class: "btn ghost", style: ask ? "color:var(--danger)" : "", text: ask ? "정말 지울게요" : "사진 지우기", onclick: () => { if (!ask) { ask = true; draw(); return; } closeSheet(); homeSave({ img: "" }); } }));
   draw(); openSheet("대표 사진", box);
+}
+// ---------- 지한이 사진 도서관 (3D) ----------
+// 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때 }.
+// 가족 문서(1MB)와 섞이지 않고 규칙도 그대로예요. createdAt 이 없어서 꿀팁 목록에는 안 나오고, 도서관을 열 때만 lib 이 있는 문서를 받아요.
+// 목록 문서가 따로 없어서, 장수(LIB_MAX)를 늘리거나 img 를 다른 저장소 주소로 바꿔도 이미 넣은 사진은 그대로 써요.
+const LIB_ID = "lib-", LIB_MAX = 8, LIB_IMG_MAX = 400000, LIB_WAIT = 12000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
+const libWait = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), LIB_WAIT))]);
+// server = 저장하기 전에는 꼭 지금 것과 견줘요 (인터넷이 없으면 실패)
+async function libList(server) {
+  let docs;
+  if (fam) {
+    const s = await libWait(db.collection("tips").orderBy("lib").get(server ? { source: "server" } : {}));
+    if (s.empty && s.metadata.fromCache) throw new Error("offline");   // 없는 게 아니라 못 받아 온 것
+    docs = s.docs.map(d => ({ id: d.id, ...d.data() }));
+  } else docs = (await dumpCol("tips")).map(d => ({ id: d.id, ...d.data }));
+  return docs.filter(d => d.id.startsWith(LIB_ID) && typeof d.lib === "number" && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(d.img || ""))
+    .map(({ id, lib, img, at }) => ({ id: id.slice(LIB_ID.length), lib, img, at: at || 0 })).sort((a, b) => a.lib - b.lib || a.at - b.at);
+}
+async function libShrink(blob) {
+  const u = URL.createObjectURL(blob), im = new Image();
+  try {
+    im.src = u; await im.decode(); const w = im.naturalWidth, h = im.naturalHeight;
+    for (const side of [1280, 1024, 800, 600]) {
+      const k = Math.min(1, side / Math.max(w, h)), c = el("canvas", { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }), x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      for (const q of [.86, .76, .64]) { const out = c.toDataURL("image/jpeg", q); if (out.length <= LIB_IMG_MAX) return out; }
+    }
+    throw new Error("too big");
+  } finally { URL.revokeObjectURL(u); }
+}
+async function libWrite(sets, dels) {   // sets = [[id, 바꿀 것, 새 문서인지]]
+  const col = db.collection("tips"), ref = id => col.doc(LIB_ID + id);
+  if (!fam) { for (const [id, v, isNew] of sets) await (isNew ? ref(id).set(v) : ref(id).update(v)); for (const id of dels) await ref(id).delete(); return; }
+  const b = firebase.firestore().batch(); for (const [id, v, isNew] of sets) isNew ? b.set(ref(id), v) : b.update(ref(id), v); for (const id of dels) b.delete(ref(id));
+  await libWait(b.commit());
+}
+// 책을 닫았을 때 바뀐 것만 저장해요. 다른 휴대폰이 그새 넣은 사진은 뒤에 이어 두고, 지우는 것은 사용자가 뺀 것(rem)뿐이에요.
+async function libSave({ order, add, rem }) {
+  const now = await libList(true), have = new Map(now.map(p => [p.id, p])), gone = now.filter(p => rem.has(p.id));
+  const kept = now.filter(p => !rem.has(p.id)).length, fresh = order.filter(id => add.has(id) && !have.has(id)), fit = new Set(fresh.slice(0, Math.max(0, LIB_MAX - kept)));
+  const list = order.filter(id => (have.has(id) && !rem.has(id)) || fit.has(id)); for (const p of now) if (!rem.has(p.id) && !list.includes(p.id)) list.push(p.id);
+  const sets = []; for (const [i, id] of list.entries()) { if (fit.has(id)) sets.push([id, { lib: i, img: await libShrink(add.get(id)), at: Date.now() }, true]); else if (have.get(id).lib !== i) sets.push([id, { lib: i }, false]); }
+  if (sets.length || gone.length) await libWrite(sets, gone.map(p => p.id));
+  return { added: fit.size, over: fresh.length - fit.size, gone };
+}
+function libOpen() {
+  const wait = { order: [], add: new Map(), rem: new Set() }; let line = Promise.resolve(), g = null;
+  const tell = (msg, bad, btn, fn) => { if (!g.say(msg, btn, fn)) bad ? alertBanner(msg) : doneNote(msg); };
+  const load = async () => (await libList()).map(p => ({ id: p.id, src: p.img }));
+  const save = async () => {
+    try {
+      const r = await libSave(wait); wait.add.clear(); wait.rem.clear();
+      const msg = r.over ? `사진은 ${LIB_MAX}장까지 저장돼서 ${r.over}장은 넣지 못했어요.` : r.gone.length ? `사진 ${r.gone.length}장을 뺐어요.` : r.added ? `사진 ${r.added}장을 저장했어요.` : "바뀐 차례를 저장했어요.";
+      if (r.over) g.photos(await load());
+      if (r.gone.length) tell(msg, r.over, "되돌리기", async () => {
+        try { await libWrite(r.gone.map(p => [p.id, { lib: p.lib - .5, img: p.img, at: p.at }, true]), []); g.photos(await load()); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+      }); else tell(msg, r.over);
+    } catch (e) {
+      console.warn("사진 도서관 저장 실패", e);
+      tell("사진을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true, "다시 저장", () => { line = line.then(save); });
+    }
+  };
+  g = openCloudGallery({ hero: homeData.img || null, load, onChange: d => {
+    line = line.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), a.blob); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(); });
+  } });
+}
+// gallery.html 은 이 함수를 부를 때만 iframe 으로 불러오고, 닫으면 지워서 메모리도 비워요.
+// 대표 사진 창 위를 덮어요. 뒤로 가기 한 칸을 따로 쓰고 pop 값은 그대로 두어서, 닫으면 아래 창은 열린 채로 남아요 (POPUPS 에 넣지 않아요).
+// load = 걸어 둘 사진 [{ id, src }] 을 받아 오는 함수, onChange({ order, added: [{ id, blob }], removed }) = 책을 닫았을 때 바뀐 것
+function openCloudGallery({ hero = null, load, onChange }) {
+  if ($("#cloudGalleryFrame")) return null;
+  const f = el("iframe", { id: "cloudGalleryFrame", title: "지한이 사진 도서관", src: "gallery.html", style: "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b111d" });
+  const token = "gallery" + Date.now(), prev = document.documentElement.style.overflow, list = load(); list.catch(() => {});
+  let closing = false, shut = false, saves = false, bookAt = 0;
+  const inside = q => { try { return f.contentDocument?.querySelector(q) || null; } catch { return null; } };
+  const post = d => f.contentWindow?.postMessage({ type: "gallery:set", ...d }, location.origin);
+  // 받아 온 사진을 거는 동안 새로 넣으면 덮이니까, 다 걸릴 때까지 '사진 고르기'를 잠가 둬요
+  const pick = on => { const i = inside("#pick"), t = inside("#add span"); if (i) i.disabled = !on; if (t) t.textContent = on ? "사진 고르기" : "저장된 사진을 불러오는 중이에요"; };
+  // 전시관 화면 안에 띄워서, 가로로 돌린 화면에서도 똑바로 보여요
+  const say = (msg, btn, fn) => {
+    const b = !shut && inside("body"); if (!b) return false;
+    inside("#appSay")?.remove();
+    const x = el("div", { id: "appSay", role: "status", style: "position:absolute;z-index:9;top:72px;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;padding:8px 14px;border-radius:10px;background:#f8f3e8;color:#22334a;font-size:15px;box-shadow:0 2px 12px #22334a66" }, el("span", { text: msg }),
+      btn ? el("button", { type: "button", text: btn, style: "flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#22334a;color:#f8f3e8;font:inherit", onclick: () => { x.remove(); fn(); } }) : null);
+    b.append(x); setTimeout(() => x.remove(), btn ? 15000 : 5000); return true;
+  };
+  const close = () => { if (!closing) { closing = true; history.back(); } };   // 두 번 눌러도 한 칸만 돌아가게
+  // 전시관의 돌아가기 버튼은 3D 가 켜져야 나와요. 켜지는 동안이나 못 켰을 때 갇히지 않게 앱이 하나 띄워 둬요.
+  const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;right:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
+  const ready = async () => {
+    out.remove(); pick(false); inside("#book")?.addEventListener("close", () => { bookAt = Date.now(); }); post({ hero, saves: false });
+    try { const photos = await list; saves = true; post({ photos, saves: true }); setTimeout(() => pick(true), photos.length ? 1500 : 0); }
+    catch { pick(true); say("저장된 사진을 불러오지 못했어요. 지금 넣는 사진은 저장되지 않아요."); }
+  };
+  const drop = () => { window.removeEventListener("message", onMsg); f.remove(); };
+  const onMsg = e => {
+    if (e.source !== f.contentWindow || e.origin !== location.origin) return;
+    const d = e.data || {};
+    if (d.type === "gallery:ready") ready();
+    if (d.type === "gallery:close") close();
+    if (d.type === "gallery:change" && saves) { onChange({ order: d.order || [], added: d.added || [], removed: d.removed || [] }); if (shut) drop(); }
+    if (d.type === "gallery:failed") console.warn("전시관에서 열지 못한 사진", d.ids);
+  };
+  const onPop = () => {
+    if (history.state?.cloudGallery === token) return;
+    window.removeEventListener("popstate", onPop); document.documentElement.style.overflow = prev; out.remove(); shut = true;
+    // 책을 펴 둔 채 뒤로 가거나 책을 닫자마자 나가면 아직 넣은 사진을 못 받았어요. 안 보이게 해 두고 잠깐 기다렸다가 지워요
+    const book = inside("#book"), open = !!book?.open;
+    if (!saves || !(open || Date.now() - bookAt < 4000)) return drop();
+    f.id = ""; f.style.visibility = "hidden"; f.style.pointerEvents = "none"; const snd = inside("#snd"); if (snd?.getAttribute("aria-pressed") === "true") snd.click();
+    if (open) book.close(); setTimeout(drop, 5000);
+  };
+  window.addEventListener("message", onMsg);
+  history.pushState({ ...history.state, cloudGallery: token }, "");
+  window.addEventListener("popstate", onPop);
+  document.documentElement.style.overflow = "hidden";
+  document.body.append(f, out); f.focus();
+  return { say, photos: photos => { if (!shut) post({ photos }); } };
 }
 function homeAnnSheet() {
   const day = (id, v) => el("input", { type: "date", id, value: v || "", min: "1950-01-01", max: ymd(new Date()) }), met = day("annMet", homeData.met), wed = day("annWed", homeData.wed);
