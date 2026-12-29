@@ -167,22 +167,12 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .todoform .due .row { display: flex; gap: 8px; align-items: center; }
 .todoform input[type=date], .todoform input[type=time] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); font: inherit; color: var(--ink); }
 .todoform .due .row button { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: none; color: var(--ink); font-size: .8rem; }
-.albar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; }
-.albtn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 700; box-shadow: var(--shadow); }
-.alnext { font-size: .78rem; color: var(--muted); min-width: 0; display: grid; gap: 1px; }
-.alwho1 b { color: var(--ink); } .alwho1.on { color: var(--ink); }
-.alrow.off { color: var(--muted); border-style: dashed; }
 .alwho { align-items: center; margin: 0; } .alwho .k { font-size: .8rem; color: var(--muted); font-weight: 700; margin-right: 4px; }
-.alsheet .tsort { flex-wrap: wrap; } .alsheet .tsort button { white-space: nowrap; padding: 5px 12px; font-size: .8rem; }
 .almsg { margin: 0; font-size: .86rem; font-weight: 700; color: var(--accent); } .almsg:empty { display: none; }
 .alpick { display: grid; gap: 10px; } .alpick .tsort { margin: 0; flex-wrap: wrap; }
 .altime { display: flex; gap: 8px; align-items: stretch; }
 .altime .ampm { flex: 1.3; grid-column: auto; } .altime .ampm button { font-size: .95rem; padding: 10px 0; }
 .altime select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; background: var(--surface-2); font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); text-align: center; }
-.albump button { flex: 1; }
-.alinfo { margin: 0; font-weight: 700; font-size: .95rem; } .alinfo.bad { color: var(--danger); }
-.alsheet .lbl, .alset .lbl { font-size: .8rem; color: var(--muted); font-weight: 700; }
-.alset { display: grid; gap: 6px; } .alset:empty { display: none; }
 .alrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .alrow button { flex: none; border: 1px solid var(--line); background: none; color: var(--danger); border-radius: 999px; padding: 3px 10px; font-size: .78rem; }
 .linkbtn { border: 0; background: none; color: var(--accent); text-decoration: underline; font-size: .82rem; padding: 4px 0; justify-self: start; }
@@ -190,7 +180,6 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .alguide a { color: var(--accent); }
 .alguide h3 { margin: 4px 0 0; font-size: .95rem; } .alguide ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: .86rem; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .alring .big { animation: none; } }
-.saved-note .albtn { margin-left: 4px; }
 .booktips { margin: 0; padding-left: 18px; font-size: .86rem; line-height: 1.55; color: var(--ink); }
 .booktips li + li { margin-top: 4px; }
 .calmemo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
@@ -363,7 +352,7 @@ body { overflow-x: clip; }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: max(var(--fmin), .72rem); color: var(--muted); }
 /* 설정: 위에서 탭을 고르면 그 탭의 설정만 보여요 */
 #setView .seg { margin: 0 0 14px; } #setView .seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px; white-space: nowrap; }
-.setb { display: grid; gap: 16px; } .setrows .lgo + .lgo, .setrows > div + div > .lgo { border-top: 1px solid var(--line); } .setrows .lgo { min-height: 52px; } .setrows .lgo small { display: block; margin-top: 1px; color: var(--muted); font-size: max(var(--fmin), .78rem); line-height: 1.4; } .setrows .lgo:disabled { opacity: .6; }
+.setb { display: grid; gap: 16px; } .setrows:empty { display: none; } .setrows .lgo + .lgo, .setrows > div + div > .lgo { border-top: 1px solid var(--line); } .setrows .lgo { min-height: 52px; } .setrows .lgo small { display: block; margin-top: 1px; color: var(--muted); font-size: max(var(--fmin), .78rem); line-height: 1.4; } .setrows .lgo:disabled { opacity: .6; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cc); margin-right: 4px; }
 .evs { display: grid; gap: 4px; }
 .ev { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--line); font-size: .88rem; }
@@ -486,11 +475,6 @@ body { overflow-x: clip; }
 .tchart .dot { fill: var(--c-health); }
 .tchart .lim { stroke: var(--danger); stroke-dasharray: 4 4; opacity: .6; }
 .tchart text { fill: var(--muted); font-size: max(var(--fmin), 10px); }
-.pgap { display: grid; gap: 6px; }
-.pgap .row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 72px; gap: 8px; align-items: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
-.pgap .bar { height: 10px; border-radius: 5px; background: var(--c-gear); min-width: 4px; }
-.pgap .row .d { color: var(--muted); } .pgap .row b { text-align: right; }
-.pgap .avg { font-size: .82rem; color: var(--muted); margin: 4px 0 0; }
 .hguide { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; font-size: .86rem; line-height: 1.5; }
 .vxlist { display: grid; gap: 12px; }
 .vxmon { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
@@ -572,7 +556,7 @@ body { overflow-x: clip; }
 .mpick button small { color: var(--muted); font-size: .75rem; }
 .mpick button[aria-selected="true"] { background: var(--surface-2); font-weight: 700; }
 .mpick button.none { color: var(--muted); }
-.mrow.hrow { grid-template-columns: 1.5fr 1.2fr repeat(4, minmax(0, 1fr)); }
+.mrow.hrow { grid-template-columns: 1.5fr 1.2fr repeat(3, minmax(0, 1fr)); }
 .mrow .hot { color: var(--danger, #C0392B); font-weight: 700; }
 .hday { display: grid; gap: 4px; padding: 6px 8px 10px; background: var(--surface-2); border-radius: 8px; font-size: .84rem; }
 .hday > div { display: flex; gap: 8px; }
@@ -586,7 +570,7 @@ body { overflow-x: clip; }
 .hmon > summary b { font-size: .9rem; }
 .hmon > summary span { color: var(--muted); font-size: .78rem; }
 .hmon > .recs { padding: 4px 12px 8px; }
-#careMonths > .more, #hMonCard > .more { text-decoration: none; justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 10px; }
+#hMonCard > .more { text-decoration: none; justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 10px; }
 .mstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; padding: 10px 12px 4px; }
 .mst { display: grid; gap: 1px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); min-width: 0; }
 .mst .k { font-size: max(var(--fmin), .74rem); color: var(--muted); }
@@ -597,7 +581,6 @@ body { overflow-x: clip; }
 .mrow.mh { border-top: 0; color: var(--muted); font-size: .8rem; padding-top: 2px; }
 .mrow .dd { text-align: left; color: var(--muted); white-space: nowrap; }
 .mrow small { display: block; font-size: max(var(--fmin), .68rem); color: var(--muted); }
-.mrow.drow { grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr)); }
 button.mrow { cursor: pointer; }
 button.mrow:active { background: var(--surface-2); }
 /* 약봉투로 등록한 약: 한 번 눌러 투약 기록 */
@@ -630,7 +613,7 @@ button.mrow:active { background: var(--surface-2); }
 .rec .d { color: var(--muted); }
 .rec button { border: 0; background: none; color: var(--muted); font-size: .8rem; }
 .rec .rtx { text-align: left; color: var(--ink); font-size: inherit; padding: 2px 0; min-width: 0; font-variant-numeric: tabular-nums; }
-.recs .more, #hPoop > .more { justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 6px; }
+.recs .more { justify-self: start; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); padding: 6px 14px; font-size: .82rem; margin-top: 6px; }
 .ms { display: grid; gap: 10px; }
 .ms h4 { margin: 0; font-size: .76rem; color: var(--muted); letter-spacing: .04em; }
 .ms .grp { display: grid; gap: 4px; }
@@ -1353,7 +1336,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .drop-btn { border-radius: 24px; border-color: var(--violet); }
 :root[data-skin="clay"] .mpick, :root[data-skin="clay"] .bot .pmenu { border-radius: 18px; box-shadow: var(--shadow); }
 :root[data-skin="clay"] .mbar .mbt { height: 12px; border-radius: 999px; background: #EDE9F7; } :root[data-skin="clay"] .mbar .mbt i { background: var(--violet) !important; border-radius: 999px; }
-:root[data-skin="clay"] .pgap .bar { background: var(--violet); }
+
 :root[data-skin="clay"] .mnrow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; font-size: 16px; } :root[data-skin="clay"] .mnrow .mt { font-weight: 700; } :root[data-skin="clay"] .mnrow .mt small { font-size: 12px; font-weight: 400; }
 :root[data-skin="clay"] .mnrow .mi { width: 44px; height: 44px; border-radius: 18px; font-size: 1.25rem; background: #EFEAFF !important; box-shadow: inset 0 3px 4px rgba(255,255,255,.85), inset 0 -4px 6px rgba(139,124,255,.18); }
 :root[data-skin="clay"] .mnav > button { border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); min-height: 44px; }
@@ -1466,7 +1449,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-flat] .tab[aria-current="page"] { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
 
 /* 고르는 것들: 고른 것만 색 */
-:root[data-flat] :is(.stage, .chip, .sexpick button, .tsort button, .chips button, .shpick button, .sp-q button, .evpal button.auto, .tadd, .albtn, .sp-tabs button) { min-height: 44px; border: 0; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); box-shadow: none; padding: 0 14px; font-size: 14px; font-weight: 400; }
+:root[data-flat] :is(.stage, .chip, .sexpick button, .tsort button, .chips button, .shpick button, .sp-q button, .evpal button.auto, .tadd, .sp-tabs button) { min-height: 44px; border: 0; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); box-shadow: none; padding: 0 14px; font-size: 14px; font-weight: 400; }
 :root[data-flat] .evpal button.auto { height: 44px; } :root[data-flat] .evpal .sw { width: 36px; height: 36px; }
 :root[data-flat] :is(.stage[aria-selected="true"], .chip[aria-pressed="true"], .sexpick button[aria-pressed="true"], .tsort button[aria-pressed="true"], .chips button[aria-pressed="true"], .shpick button[aria-pressed="true"], .sp-q button[aria-pressed="true"], .evpal button.auto[aria-pressed="true"], .sp-tabs button[aria-pressed="true"], .sp-tabs button[aria-selected="true"]) { background: var(--sel); color: var(--sel-ink); font-weight: 700; box-shadow: none; }
 :root[data-flat] .stage .now { background: none; color: inherit; padding: 0; font-size: 12px; }
@@ -1811,11 +1794,9 @@ body { background-image: var(--tex); background-attachment: fixed; }
     <div class="gpane" id="gRec" hidden>
     <section class="gcard">
       <div class="gcard-h"><h3>하루 기록</h3>
-        <div class="daynav"><button type="button" id="dayPrev" aria-label="전날">‹</button><b id="dayLabel"></b><button type="button" id="dayNext" aria-label="다음날">›</button></div></div>
-        <div class="albar" id="alarmBar"></div>
+        <div class="daynav"><button type="button" id="dayPrev" aria-label="전날">‹</button><label class="hdate"><b id="dayLabel"></b><input type="date" id="dayPick" aria-label="날짜 고르기"></label><button type="button" id="dayNext" aria-label="다음날">›</button></div></div>
         <p class="saved-note" id="careFlash" role="status" hidden></p>
         <form id="careForm" class="recform" hidden></form>
-      <div class="metrics" id="careSum"></div>
       <div class="recs" id="careList"></div>
       <p class="note" id="careNote"></p>
     </section>
@@ -1824,16 +1805,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <div class="gcard-h"><h3><span class="em">🌡️ </span>체온</h3><small>최근 72시간</small></div>
       <div class="tchart" id="hTempChart"></div>
       <div class="recs" id="hTemp"></div>
-    </section>
-
-    <section class="gcard" id="dPoopCard">
-      <div class="gcard-h"><h3><span class="em">💩 </span>대변 간격</h3><small>최근 7번</small></div>
-      <div id="hPoop"></div>
-    </section>
-
-    <section class="gcard">
-      <div class="gcard-h"><h3><span class="em">📅 </span>달별로 보기</h3><small>날짜를 누르면 그날 기록</small></div>
-      <div id="careMonths"></div>
     </section>
 
     <section class="gcard">
@@ -3049,7 +3020,8 @@ const SET_ROWS = {
   home: () => { const n = (t, d) => d ? `${t} ${dotYmd(d)}` : ""; return [setRow("대표 사진", homeData.img ? "" : "아직 없어요", () => homeData.img ? homePhotoSheet() : homePickPhoto()), setRow("우리 기념일", [n("처음 만난 날", homeData.met), n("결혼한 날", homeData.wed)].filter(Boolean).join(" · ") || "아직 없어요", homeAnnSheet)]; },
   cal: () => { const n = trashList().length; return [setRow("교대근무 설정", shift.off ? "날짜 아래 밑줄로 보여요" : "주간·야간을 글자로 보여요", shiftSettings), el("div", { id: "gcalPull" }), setRow("일정 휴지통", n ? `${n}개` : "비어 있어요", trashSheet)]; },
   money: () => [setRow("목표 생활비", growth.hset?.bud ? wonFmt(growth.hset.bud) : "아직 없어요", () => houseFull() ? houseSetSheet() : ledGoal(liveMonths())), ...ledBackRows()],
-  grow: () => { const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() ? gcalCfg.feed : null; return [setRow("다음 수유 알림", f ? alWhen(f.at) : "꺼짐", () => alarmSheet())]; }
+  // 수유 알림은 더 만들지 않아요. 예전에 맞춰 둔 것이 남아 있을 때만 지우는 줄이 보여요.
+  grow: () => { const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() ? gcalCfg.feed : null; return [f && setRow("맞춰 둔 수유 알림 지우기", alWhen(f.at), () => { gcalLoad(); feedOff(setStatus); })]; }
 };
 function setRowsDraw() {
   const box = $("#setRows"); if (!box || curView() !== "set") return;
@@ -3067,7 +3039,7 @@ function settingsBody() {
     cal: () => [rows, gcalSettingsBlock()],
     money: () => [rows],
     grow: () => [rows, gcalOn() ? el("div", { class: "blk" }, el("h4", { text: "접종·검진" }), gcalAutoToggle("noVax"), el("p", { class: "almsg", role: "status", id: "gcalMsg" }))
-      : el("div", { class: "blk" }, el("p", { class: "note", text: "구글 캘린더를 연결하면 접종·검진 날과 수유 알림을 구글 캘린더에도 넣을 수 있어요." }), el("button", { class: "btn ghost", type: "button", text: "구글 캘린더 연결하기", onclick: () => openSettings("cal") }))],
+      : el("div", { class: "blk" }, el("p", { class: "note", text: "구글 캘린더를 연결하면 접종·검진 날을 구글 캘린더에도 넣을 수 있어요." }), el("button", { class: "btn ghost", type: "button", text: "구글 캘린더 연결하기", onclick: () => openSettings("cal") }))],
     tips: () => [
     el("div", { class: "blk" },
       el("h4", { text: "자동 수집 꿀팁" }),
@@ -5971,7 +5943,7 @@ function careForm(k) {
       }
     }
     careSave(dayKey(careDay), newCareId(), entry); careForm(null);
-    if (k === "feed" && careDay.getTime() === today0().getTime()) careFlash("수유를 기록했어요.", el("button", { type: "button", class: "albtn", text: "⏰ 다음 수유 알림 맞추기", onclick: () => alarmSheet() }));
+    if (k === "feed" && careDay.getTime() === today0().getTime()) careFlash("수유를 기록했어요.");
   };
 }
 // Change a saved record: time, date, amount and details. A new date moves it (to another month too).
@@ -6032,17 +6004,16 @@ function careEdit(r) {
 }
 // A short "saved" note under the care buttons (e.g. night sleep that went to the day before).
 let careFlashT = 0;
-function careFlash(msg, extra) {
+function careFlash(msg) {
   const n = $("#careFlash"); if (!n) return;
-  n.replaceChildren(msg, ...(extra ? [" ", extra] : [])); n.hidden = false; clearTimeout(careFlashT);
-  careFlashT = setTimeout(() => { n.hidden = true; }, extra ? 20000 : 8000);
+  n.textContent = msg; n.hidden = false; clearTimeout(careFlashT);
+  careFlashT = setTimeout(() => { n.hidden = true; }, 8000);
 }
 function renderCare(ageDays, born) {
-  renderAlarmBar();
   if (!careDay) careDay = today0();
   const isToday = careDay.getTime() === today0().getTime();
   $("#dayLabel").textContent = `${careDay.getMonth() + 1}월 ${careDay.getDate()}일${isToday ? " (오늘)" : ""}`;
-  $("#dayNext").disabled = isToday;
+  $("#dayNext").disabled = isToday; $("#dayPick").max = ymd(today0()); $("#dayPick").value = ymd(careDay);
   const dk = dayKey(careDay), pk = dayKey(new Date(careDay.getFullYear(), careDay.getMonth(), careDay.getDate() - 1));
   syncMonths([monthOfDay(dk), monthOfDay(pk)]);
   const loading = !monthReady(monthOfDay(dk)) || !monthReady(monthOfDay(pk));
@@ -6050,19 +6021,7 @@ function renderCare(ageDays, born) {
   // Sleep from the night before that ran past midnight is shown at the bottom of this day too.
   const carried = Object.entries(care[pk] || {}).filter(([, e]) => e.k === "sleep" && +e.t.slice(0, 2) * 60 + +e.t.slice(3) + e.min > 1440)
     .map(([id, e]) => ({ id, day: pk, prev: true, ...e })).sort((a, b) => b.t.localeCompare(a.t));
-  const dAge = Math.round((careDay - birth()) / 864e5), N = careNorms(dAge);
-  const feeds = list.filter(e => e.k === "feed"), ml = feeds.reduce((s, e) => s + e.ml, 0);
-  const cnt = k => list.filter(e => e.k === k).length;
-  let last = "";
-  const lf = isToday ? lastFeedAt() : null;
-  if (lf) { const ago = Math.round((Date.now() - lf) / 6e4); last = ` · 마지막 ${ago >= 60 ? `${Math.floor(ago / 60)}시간 ` : ""}${ago % 60}분 전`; }
-  const low = ([min], v) => !isToday && list.length && min && v < min;   // only judge finished days
-  const card = (k, v, sub, norm, warn) => el("div", { class: "metric" }, el("span", { class: "k", text: CARE_K[k] }), el("span", { class: "v", text: loading ? "…" : v }),
-    sub ? el("span", { class: "n", text: sub }) : null, el("span", { class: "n" + (warn ? " warn" : ""), text: (warn ? "보통보다 적어요 · " : "보통 ") + norm.replace(/^보통 /, "") }));
-  $("#careSum").replaceChildren(
-    card("feed", `${feeds.length}번`, (ml ? `총 ${ml}ml` : "") + last || null, N.feed[1], low(N.feed, feeds.length)),
-    card("pee", `${cnt("pee")}번`, null, N.pee[1], low(N.pee, cnt("pee"))),
-    card("poop", `${cnt("poop")}번`, null, N.poop[1], low(N.poop, cnt("poop"))));
+  const dAge = Math.round((careDay - birth()) / 864e5);
   const desc = e => e.k === "pump" ? `유축${e.ml ? ` ${e.ml}ml` : ""}${PUMP_SIDE[e.side] ? ` · ${PUMP_SIDE[e.side]}` : ""}${e.min ? ` · ${e.min}분` : ""}`
     : e.k === "feed" ? `${FEED_T[e.ft] || "수유"}${e.ml ? ` ${e.ml}ml` : ""}${e.min ? ` ${e.min}분` : ""}`
     : e.k === "sleep" ? `잠 ${Math.floor(e.min / 60) ? Math.floor(e.min / 60) + "시간 " : ""}${e.min % 60}분`
@@ -6077,8 +6036,8 @@ function renderCare(ageDays, born) {
         el("button", { type: "button", class: "yes", "aria-label": `${e.t} ${CARE_K[e.k]} 기록 정말 지우기`, text: "지울게요", onclick: () => { careDelAsk = null; recDelete(e); } }),
         el("button", { type: "button", text: "취소", onclick: () => { careDelAsk = null; renderGrow(); } }))
       : el("button", { type: "button", "aria-label": `${e.t} ${CARE_K[e.k]} 기록 지우기`, text: "지우기", onclick: () => { careDelAsk = e.id; renderGrow(); } }))));
-  $("#careNote").textContent = loading ? "이 날 기록을 불러오는 중이에요. 잠시만 기다려 주세요." : list.length || carried.length ? `기록을 누르면 시간이나 양을 고칠 수 있어요. ${N.ml}. 소변이 계속 적거나 잘 안 먹으면 소아과에 물어보세요.` : !list.length ? "아직 기록이 없어요. 비서에게 '분유 80ml 기록해', '체온 37.2 기록'처럼 말하면 여기에 적혀요."
-    : `${N.ml}. 소변이 계속 적거나 잘 안 먹으면 소아과에 물어보세요.`;
+  $("#careNote").textContent = loading ? "이 날 기록을 불러오는 중이에요. 잠시만 기다려 주세요." : list.length || carried.length ? "기록을 누르면 고칠 수 있어요."
+    : isToday ? "아직 기록이 없어요. 비서에게 '체온 37.2 기록'처럼 말하면 여기에 적혀요." : "이 날에는 기록이 없어요.";
 }
 
 function renderGrow() {
@@ -6104,7 +6063,6 @@ function renderGrow() {
   }
   renderCare(ageDays, born);
   renderDayHealth();
-  renderCareMonths();
   // milestones
   const cur = bandFor(born ? nowM : 0);
   if (!msBand) msBand = cur.id;
@@ -6135,7 +6093,7 @@ function renderGrow() {
   $("#growSrcs").replaceChildren(...srcKeys.map(k => { const [n, u] = GROW_SRCS[k]; return el("li", {}, el("a", { href: u, target: "_blank", rel: "noopener noreferrer", text: n })); }));
 }
 
-// ---------- 건강: 체온·투약·병원·대변 간격 (care map, kinds temp/med/hosp) ----------
+// ---------- 건강: 체온·투약·병원 (care map, kinds temp/med/hosp) ----------
 // Fever reducers: [label, min hours between doses, group]. ibuprofen and dexibuprofen share a group.
 const MEDS = {
   acet: ["해열제 (아세트아미노펜)", 4, "acet", "타이레놀·세토펜 등"],
@@ -6444,21 +6402,21 @@ function monthNav(k, list, cnt, onMove) {
   return [nav, sel];
 }
 document.addEventListener("click", e => { if (monPickK && !e.target.closest(".mnav")) { monPickK = null; monRerender(); } });
-const H_LBL = { temp: "최근 72시간", med: "최근 72시간", hosp: "최근 3번", poop: "최근 7번" };
-// 건강 카드는 최근 기록만. 지난 기록은 아래 "📅 달별로 보기" 한 곳에서 체온·투약·병원·대변·접종을 함께 봐요.
-function hMoreList(k, box, recent, all, sum, row, recentNodes) {
+const H_LBL = { temp: "최근 72시간", med: "최근 72시간", hosp: "최근 3번" };
+// 건강 카드는 최근 기록만. 지난 기록은 아래 "📅 달별로 보기" 한 곳에서 체온·투약·병원·접종을 함께 봐요.
+function hMoreList(k, box, recent, all, sum, row) {
   const sm = $(box).parentElement.querySelector(".gcard-h small"); if (sm) sm.textContent = H_LBL[k];
   const more = all.length > recent.length || (fam && logsOn && !olderCare);
-  $(box).replaceChildren(...(recentNodes || (recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")])),
+  $(box).replaceChildren(...(recent.length ? recent.map(row) : [emptyS(all.length ? "최근에는 기록 없음" : "기록 없음")]),
     ...(more ? [el("button", { type: "button", class: "more", text: "지난 기록은 달별로 보기 ›",
       onclick: () => { if (healthTab() === "day") { location.hash = "#health/med"; showView(); } $("#hMonCard").scrollIntoView({ block: "start", behavior: "smooth" }); } })] : []));
 }
-// 기록 탭(투약·병원) "달별로 보기": 한 달의 체온·투약·병원·대변·예방접종을 한 표로. 날짜를 누르면 그날 기록이 펼쳐져요.
+// 기록 탭(투약·병원) "달별로 보기": 한 달의 체온·투약·병원·예방접종을 한 표로. 날짜를 누르면 그날 기록이 펼쳐져요.
 let hMonDay = null;
 function renderHealthMonths() {
   const box = $("#hMonths"); if (!box) return;
   const unloaded = fam && logsOn && !olderCare, nowT = Date.now();
-  const ents = careEntries(["temp", "med", "hosp", "poop"], historyCare()).filter(e => e.at <= nowT && (e.k !== "temp" || e.v));
+  const ents = careEntries(["temp", "med", "hosp"], historyCare()).filter(e => e.at <= nowT && (e.k !== "temp" || e.v));
   for (const d of VDOSES) { const v = vaxDone[d.id]; if (ymdOk(v)) ents.push({ k: "vax", id: d.id, day: "d" + v.replace(/-/g, ""), at: parseYmd(v), nm: vName(d) }); }
   const byDay = new Map();
   for (const e of ents) { if (!byDay.has(e.day)) byDay.set(e.day, []); byDay.get(e.day).push(e); }
@@ -6470,14 +6428,13 @@ function renderHealthMonths() {
   const days = months.get(ym) || [];
   if (!days.length) { box.replaceChildren(nav, emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "이 달에는 건강 기록이 없어요")); return; }
   const all = days.flatMap(dk => byDay.get(dk)), of = k => all.filter(e => e.k === k);
-  const temps = of("temp"), meds = of("med"), hosp = of("hosp"), poops = of("poop"), vax = of("vax");
+  const temps = of("temp"), meds = of("med"), hosp = of("hosp"), vax = of("vax");
   const hotDays = new Set(temps.filter(e => tempLevel(e.v) === "hot").map(e => e.day)).size;
   const medNm = e => e.nm.replace(/^해열제 \((.+)\)$/, "$1"), top = (list, f) => { const c = {}; for (const e of list) c[f(e)] = (c[f(e)] || 0) + 1; const ks = Object.entries(c).sort((a, b) => b[1] - a[1]).map(x => x[0]); return ks.slice(0, 2).join(", ") + (ks.length > 2 ? " 등" : ""); };
   const stat = (ic, k, main, sub) => el("div", { class: "mst" }, el("span", { class: "k", text: `${ic} ${k}` }), el("b", { text: main }), sub ? el("small", { text: sub }) : null);
-  const poopDays = new Set(poops.map(e => e.day)).size;
   const desc = e => e.k === "temp" ? `🌡️ ${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`
     : e.k === "med" ? `💊 ${healthDesc(e)}` : e.k === "hosp" ? `🏥 ${e.nm}${e.memo ? ` · ${e.memo}` : ""}`
-    : e.k === "poop" ? `💩 ${[POOP_C[e.c]?.[0], POOP_X[e.tx]].filter(Boolean).join(" · ") || "대변"}` : `💉 ${e.nm}`;
+    : `💉 ${e.nm}`;
   const rows = [];
   for (const dk of days) {
     const list = byDay.get(dk), dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`), n = k => list.filter(e => e.k === k).length;
@@ -6486,7 +6443,7 @@ function renderHealthMonths() {
         onclick: () => { hMonDay = open ? null : dk; renderGrow(); } },
       el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
       el("span", { class: mx != null && tempLevel(mx) === "hot" ? "hot" : "", text: mx != null ? `${fmtT(mx)}°` : "·" }),
-      ...["med", "hosp", "poop", "vax"].map(k => el("span", { text: n(k) ? String(n(k)) : "·" }))));
+      ...["med", "hosp", "vax"].map(k => el("span", { text: n(k) ? String(n(k)) : "·" }))));
     if (open) rows.push(el("div", { class: "hday" }, ...list.sort((a, b) => a.at - b.at).map(e =>
       el("div", {}, el("span", { class: "t", text: e.k === "vax" ? "" : hm(e.at) }), el("span", { text: desc(e) })))));
   }
@@ -6495,10 +6452,9 @@ function renderHealthMonths() {
       stat("🌡️", "체온", temps.length ? `최고 ${fmtT(Math.max(...temps.map(e => e.v)))}°` : "기록 없음", temps.length ? `${temps.length}번 잼${hotDays ? ` · 열난 날 ${hotDays}일` : ""}` : null),
       stat("💊", "투약", `${meds.length}번`, meds.length ? top(meds, medNm) : null),
       stat("🏥", "병원", `${hosp.length}번`, hosp.length ? top(hosp, e => e.nm) : null),
-      stat("💩", "대변", poopDays ? `하루 ${+(poops.length / poopDays).toFixed(1)}번` : "기록 없음", poops.length ? `총 ${poops.length}번` : null),
       stat("💉", "접종", `${vax.length}개`, vax.length ? vax.map(e => e.nm).slice(0, 2).join(", ") + (vax.length > 2 ? " 등" : "") : null)),
     el("div", { class: "mdays", role: "table", "aria-label": `${ymLabel(ym)} 날짜별 건강 기록` },
-      el("div", { class: "mrow hrow mh", role: "row" }, ...["날짜", "🌡️", "💊", "🏥", "💩", "💉"].map(x => el("span", { role: "columnheader", text: x }))), ...rows),
+      el("div", { class: "mrow hrow mh", role: "row" }, ...["날짜", "🌡️", "💊", "🏥", "💉"].map(x => el("span", { role: "columnheader", text: x }))), ...rows),
     ...(olderBusy ? [emptyS("지난 기록을 불러오는 중이에요…")] : []));
 }
 function tempChart(list) {
@@ -6517,7 +6473,6 @@ function tempChart(list) {
   for (const e of pts) svg.append(mk("circle", { class: "dot", cx: X(+e.at).toFixed(1), cy: Y(e.v).toFixed(1), r: 3 }));
   box.replaceChildren(svg);
 }
-const durText = m => `${Math.floor(m / 60) ? Math.floor(m / 60) + "시간 " : ""}${m % 60}분`;
 const HEALTH_SRCS = [
   ["미국소아과학회(AAP) · 열이 날 때 소아과에 연락할 때", "https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/When-to-Call-the-Pediatrician.aspx"],
   ["미국소아과학회(AAP) · 열과 아기", "https://www.healthychildren.org/English/health-issues/conditions/fever/Pages/Fever-and-Your-Baby.aspx"],
@@ -6541,33 +6496,17 @@ function historyCare() {
   for (const [d, day] of careDays(olderCare)) if (!logMonths.get(monthOfDay(d))?.ready) old[d] = day;
   return { ...readCare(old), ...care };
 }
-// 하루 기록(#health/day) 아래쪽: 비서에게 말로 적은 체온과 대변 간격. 적은 게 없으면 카드를 숨겨요.
+// 하루 기록(#health/day) 아래쪽: 비서에게 말로 적은 체온. 적은 게 없으면 카드를 숨겨요.
 function renderDayHealth() {
   olderRefresh(false);
   const cut = Date.now() - 72 * 36e5;
-  const temps = careEntries(["temp"]).filter(e => e.v), poops = careEntries(["poop"]).filter(e => e.at <= Date.now());
-  $("#dTempCard").hidden = !temps.length; $("#dPoopCard").hidden = !poops.length;
+  const temps = careEntries(["temp"]).filter(e => e.v);
+  $("#dTempCard").hidden = !temps.length;
   const t72 = temps.filter(e => e.at >= cut);
   tempChart(t72);
   hMoreList("temp", "#hTemp", t72, careEntries(["temp"], historyCare()).filter(e => e.v),
     list => { const hot = list.filter(e => tempLevel(e.v) === "hot").length; return `${list.length}번 · 최고 ${fmtT(Math.max(...list.map(e => e.v)))}°${hot ? ` · 열 ${hot}번` : ""}`; },
     e => hRecRow(e, `${fmtT(e.v)}°C${tempLevel(e.v) === "hot" ? " · 열" : tempLevel(e.v) === "warm" ? " · 미열" : ""}`, "tv " + tempLevel(e.v)));
-  // Gaps between the last 8 poops (7 gaps), newest first.
-  const gaps = poops.slice(0, 8).map((e, i, a) => i + 1 < a.length ? { at: e.at, m: Math.round((e.at - a[i + 1].at) / 6e4) } : null).filter(Boolean);
-  let poopNodes;
-  if (gaps.length) {
-    const mx = Math.max(...gaps.map(g => g.m), 1), avg = Math.round(gaps.reduce((s, g) => s + g.m, 0) / gaps.length), since = Math.round((Date.now() - poops[0].at) / 6e4);
-    poopNodes = [el("div", { class: "pgap" }, ...gaps.map(g => el("div", { class: "row" }, el("span", { class: "d", text: whenText(g.at) }),
-        el("span", {}, el("div", { class: "bar", style: `width:${Math.max(3, g.m / mx * 100)}%` })), el("b", { text: durText(g.m) }))),
-      el("p", { class: "avg", text: `평균 ${durText(avg)}마다 · 마지막 대변 ${durText(since)} 전` })),
-      el("p", { class: "note", text: "생후 한 달쯤까지는 하루 여러 번이 보통이고, 그 뒤로는 며칠에 한 번인 아기도 있어요. 배가 빵빵하고 토하거나 잘 안 먹으면 소아과에 물어보세요." })];
-  } else poopNodes = [emptyS("대변 기록이 2번 이상 있으면 간격을 보여 줘요")];
-  const poopAll = careEntries(["poop"], historyCare()).filter(e => e.at <= Date.now());
-  const poopDesc = e => [POOP_C[e.c]?.[0], POOP_X[e.tx]].filter(Boolean).join(" · ") || "대변";
-  hMoreList("poop", "#hPoop", poops.slice(0, 8), poopAll, list => {
-      const days = new Set(list.map(e => e.day)).size; return `${list.length}번 · ${days}일 동안 · 하루 평균 ${+(list.length / days).toFixed(1)}번`; },
-    e => { const nx = poopAll[poopAll.indexOf(e) + 1]; return hRecRow(e, el("span", {}, poopDesc(e), nx ? el("small", { text: `앞 대변과 ${durText(Math.round((e.at - nx.at) / 6e4))}` }) : null), POOP_C[e.c]?.[2] ? "warn" : ""); },
-    poopNodes);
 }
 function renderHealth(ageDays, born, ht) {
   olderRefresh(false);
@@ -7025,6 +6964,8 @@ function setupGrow() {
   const diaGo = n => { diaDay = new Date(diaDay.getFullYear(), diaDay.getMonth(), diaDay.getDate() + n); renderGrow(); };
   $("#diaPrev").addEventListener("click", () => diaGo(-1)); $("#diaNext").addEventListener("click", () => diaGo(1));
   $("#dayPrev").addEventListener("click", () => { careDay = new Date(careDay.getFullYear(), careDay.getMonth(), careDay.getDate() - 1); careDelAsk = null; careForm(null); renderGrow(); });
+  $("#dayPick").addEventListener("click", e => { try { e.target.showPicker(); } catch {} });
+  $("#dayPick").addEventListener("change", e => { const v = e.target.value; if (ymdOk(v) && parseYmd(v) <= today0()) careDay = parseYmd(v); careDelAsk = null; careForm(null); renderGrow(); });
   $("#dayNext").addEventListener("click", () => { if (careDay < today0()) careDay = new Date(careDay.getFullYear(), careDay.getMonth(), careDay.getDate() + 1); careDelAsk = null; careForm(null); renderGrow(); });
 }
 
@@ -8847,69 +8788,7 @@ function todoCommand(s) {
 }
 
 // ---------- Home: today summary + assistant chat ----------
-// Most recent feeding as a Date, whatever day it was logged on.
-function lastFeedAt() {
-  let best = null;
-  for (const [k, day] of Object.entries(care)) {
-    const d = new Date(+k.slice(1, 5), +k.slice(5, 7) - 1, +k.slice(7, 9));
-    for (const e of Object.values(day || {})) {
-      if (e.k !== "feed") continue;
-      const [h, m] = e.t.split(":").map(Number), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
-      if (at <= Date.now() && (!best || at > best)) best = at;
-    }
-  }
-  return best;
-}
-// 하루 기록 "달별로 보기": one folding box per month, a summary of the month and one row per day.
-function careDaySums(src) {
-  const toM = t => +t.slice(0, 2) * 60 + +t.slice(3), out = {};
-  const get = dk => out[dk] ||= { feed: 0, ml: 0, pump: 0, pml: 0, pee: 0, poop: 0, sleep: 0 };
-  for (const [dk, day] of Object.entries(src)) for (const e of Object.values(day)) {
-    if (e.k === "feed") { const o = get(dk); o.feed++; o.ml += e.ml || 0; }
-    else if (e.k === "pump") { const o = get(dk); o.pump++; o.pml += e.ml || 0; }
-    else if (e.k === "pee" || e.k === "poop") get(dk)[e.k]++;
-    else if (e.k === "sleep") {   // minutes past midnight count toward the next day
-      get(dk).sleep += Math.min(e.min, 1440 - toM(e.t));
-      const over = toM(e.t) + e.min - 1440;
-      if (over > 0) { const d = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`); get(dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))).sleep += over; }
-    }
-  }
-  const t = dayKey(new Date()); for (const k of Object.keys(out)) if (k > t) delete out[k];
-  return out;
-}
 const hrs = m => m ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : "0";
-function renderCareMonths() {
-  const box = $("#careMonths"); if (!box) return;
-  const sums = careDaySums(historyCare()), unloaded = fam && logsOn && !olderCare;
-  const months = new Map();
-  for (const dk of Object.keys(sums).sort().reverse()) { const ym = `${dk.slice(1, 5)}-${dk.slice(5, 7)}`; if (!months.has(ym)) months.set(ym, []); months.get(ym).push(dk); }
-  const now = ymOf(new Date()), keys = [...months.keys()], oldest = keys.length ? keys[keys.length - 1] : now;
-  const avg = (n, d) => { const v = Math.round(n / d * 10) / 10; return Number.isInteger(v) ? v : v.toFixed(1); };
-  // 지난 달 기록은 처음 넘겨볼 때 한 번 불러와요.
-  const [nav, ym] = monthNav("rec", monthRange(oldest < now ? oldest : now, now), m => months.has(m) ? `${months.get(m).length}일` : "",
-    unloaded && !olderBusy ? () => loadOlderCare() : null);
-  const days = months.get(ym) || [], title = ymLabel(ym);
-  if (!days.length) {
-    box.replaceChildren(nav, emptyS(olderBusy ? "지난 기록을 불러오는 중이에요…" : "이 달에는 기록이 없어요"));
-    return;
-  }
-  const n = days.length, tot = days.reduce((a, dk) => { for (const [k, v] of Object.entries(sums[dk])) a[k] = (a[k] || 0) + v; return a; }, {});
-  const stat = (ic, k, main, sub) => el("div", { class: "mst" }, el("span", { class: "k", text: `${ic} ${k}` }), el("b", { text: main }), sub ? el("small", { text: sub }) : null);
-  box.replaceChildren(nav,
-    el("div", { class: "mstats" },
-      stat("🍼", "수유", `하루 ${avg(tot.feed, n)}번`, `총 ${tot.feed}번${tot.ml ? ` · 하루 ${Math.round(tot.ml / n)}ml` : ""}`),
-      stat("💧", "소변", `하루 ${avg(tot.pee, n)}번`, `총 ${tot.pee}번`),
-      stat("💩", "대변", `하루 ${avg(tot.poop, n)}번`, `총 ${tot.poop}번`)),
-    el("div", { class: "mdays", role: "table", "aria-label": `${title} 날짜별 기록` },
-      el("div", { class: "mrow drow mh", role: "row" }, ...["날짜", "🍼", "💧", "💩"].map(x => el("span", { role: "columnheader", text: x }))),
-      ...days.map(dk => { const o = sums[dk], dt = parseYmd(`${dk.slice(1, 5)}-${dk.slice(5, 7)}-${dk.slice(7, 9)}`);
-        return el("button", { type: "button", class: "mrow drow", role: "row", "aria-label": `${dt.getMonth() + 1}월 ${dt.getDate()}일 기록 보기`,
-            onclick: () => { careDay = dt; careDelAsk = null; renderGrow(); $("#dayLabel")?.closest(".gcard")?.scrollIntoView({ block: "start", behavior: "smooth" }); } },
-          el("span", { class: "dd", text: `${dt.getDate()}일 (${DOW[dt.getDay()]})` }),
-          el("span", {}, o.feed ? String(o.feed) : "·", o.ml ? el("small", { text: `${o.ml}ml` }) : null),
-          el("span", { text: o.pee ? String(o.pee) : "·" }), el("span", { text: o.poop ? String(o.poop) : "·" })); })),
-    ...(olderBusy ? [emptyS("지난 기록을 불러오는 중이에요…")] : []));
-}
 function careSummary(d) {
   const list = Object.values(care[dayKey(d)] || {});
   const feeds = list.filter(e => e.k === "feed"), ml = feeds.reduce((s, e) => s + e.ml, 0), n = k => list.filter(e => e.k === k).length;
@@ -9806,8 +9685,6 @@ const alHm = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const alKo = d => `${d.getHours() < 12 ? "오전" : "오후"} ${d.getHours() % 12 || 12}:${pad2(d.getMinutes())}`;
 const alWhen = at => { const d = new Date(at), t0 = today0(), dd = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t0) / 864e5);
   return `${dd === 0 ? "오늘" : dd === 1 ? "내일" : dd === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`} ${alKo(d)}`; };
-const alLeft = at => { const m = Math.round((at - Date.now()) / 6e4); if (m <= 0) return "지났어요"; return `${m >= 60 ? Math.floor(m / 60) + "시간 " : ""}${m % 60 ? (m % 60) + "분 " : ""}뒤`; };
-const FEED_GAPS = [[120, "2시간"], [150, "2시간 반"], [180, "3시간"], [210, "3시간 반"], [240, "4시간"]];
 // Keys older versions kept on the phone (shortcuts, in-app alarms, 아빠/엄마, the Google token).
 try { for (const k of ["yw.scReady", "yw.scEvReady", "yw.scEvDelReady", "yw.scEvDel2", "yw.inAlarms", "yw.alarms", "yw.me", "yw.gtok", "yw.gcalCid", "yw.gcalId", "yw.intentFail", "yw.evLead"]) localStorage.removeItem(k); } catch {}
 
@@ -10089,78 +9966,17 @@ function gcalMark(e) {
   if (e.g && gWant(e) && gRings(e) && evStartMs(e) > Date.now()) return el("span", { class: "gmark", title: "구글 캘린더 알림 있음", "aria-label": "구글 캘린더 알림 있음", text: "🔔" });
   return null;
 }
-// --- 수유 알림: one "🍼 수유" event in the same calendar, moved each time (events.gcal.feed) ---
+// --- 수유 알림: one "🍼 수유" event in the same calendar, no longer made; one set earlier can still be deleted (events.gcal.feed) ---
 async function gcalFeedWrite(f) {
   gcalCfg.feed = f;
   if (fam) await fam.update({ "events.gcal.feed": f || FV().delete() }); else gcalSaveLocal();
-  renderAlarmBar();
-}
-function feedSet(at, say) {
-  const d = new Date(at), ds = ymd(d), t = alHm(d);
-  gcalAuth(async (tok, err) => {
-    if (!tok) { say(gcalErr(err)); return; }
-    try { await gUpsert(tok, FEED_GID, gBody("🍼 수유", ds, t)); await gcalFeedWrite({ g: FEED_GID, at }); say(`${alWhen(at)} 수유 알림을 지한이 캘린더에 넣었어요. 두 사람 모두 30분 전·정각에 알림을 받아요.`); }
-    catch (e) { say(gcalApiErr(e)); }
-  });
+  setRowsDraw();
 }
 function feedOff(say) {
   gcalAuth(async (tok, err) => {
     if (!tok) { say(gcalErr(err)); return; }
     try { await gDel(tok, FEED_GID); await gcalFeedWrite(null); say("수유 알림을 지웠어요."); } catch (e) { say(gcalApiErr(e)); }
   });
-}
-// kind "feed": next feeding = last feeding + gap, picked on 오늘/내일 + the hour wheel + ±10/30분.
-function alarmSheet() {
-  let gap = +lsGet("yw.feedGap") || 180; if (!FEED_GAPS.some(g => g[0] === gap)) gap = 180;
-  const lf = lastFeedAt();
-  const calc = () => { const base = lf && +lf + gap * 6e4 > Date.now() ? +lf : Date.now(); return Math.round((base + gap * 6e4) / 6e4) * 6e4; };
-  let pd = today0(), ph = 9, pm = 0;
-  const pick = el("div", { class: "alpick" }), days0 = el("div", { class: "tsort", role: "group", "aria-label": "알림 날짜" });
-  const wheel = timeWheel({ "aria-label": "알림 시각" });
-  wheel.addEventListener("change", () => { const [h, m] = wheel.value.split(":").map(Number); ph = h; pm = m; upd(); });
-  const setInputs = t => { const d = new Date(t); pd = new Date(d.getFullYear(), d.getMonth(), d.getDate()); ph = d.getHours(); pm = d.getMinutes(); drawPick(); };
-  const at = () => { const [h, m] = wheel.value.split(":").map(Number); ph = h; pm = m; return new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime(); };
-  function drawPick() {
-    const t0 = today0(), days = [[t0, "오늘"], [new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 1), "내일"]];
-    const bump = n => { setInputs(new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime() + n * 6e4); upd(); };
-    days0.replaceChildren(...days.map(([d, n]) => el("button", { type: "button", "aria-pressed": String(+d === +pd), text: n, onclick: () => { pd = d; drawPick(); upd(); } })));
-    if (wheel.value !== `${pad2(ph)}:${pad2(pm)}`) wheel.value = `${pad2(ph)}:${pad2(pm)}`;
-    if (!pick.firstChild) pick.append(days0, wheel,
-      el("div", { class: "tsort albump", role: "group", "aria-label": "시간 조금 바꾸기" }, ...[[-30, "−30분"], [-10, "−10분"], [10, "+10분"], [30, "+30분"]].map(([n, t]) => el("button", { type: "button", text: t, onclick: () => bump(n) }))));
-  }
-  const chips = el("div", { class: "tsort", role: "group", "aria-label": "수유 간격" });
-  const drawChips = () => chips.replaceChildren(...FEED_GAPS.map(([v, n]) => el("button", { type: "button", "aria-pressed": String(gap === v), text: n,
-    onclick: () => { gap = v; lsSet("yw.feedGap", String(v)); drawChips(); setInputs(calc()); upd(); } })));
-  const info = el("p", { class: "alinfo", role: "status" }), msg = el("p", { class: "almsg", role: "status" }), cur = el("div", { class: "alset" });
-  const setBtn = el("button", { class: "btn", type: "button", text: "📅 지한이 캘린더에 수유 알림 넣기" });
-  const upd = () => {
-    const a = new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), ph, pm).getTime(), past = a <= Date.now();
-    info.textContent = past ? "이미 지난 시각이에요." : `${alWhen(a)} · ${alLeft(a)}`; info.classList.toggle("bad", past);
-    setBtn.disabled = past || !gcalOn();
-    const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() - 36e5 ? gcalCfg.feed : null;
-    cur.replaceChildren(el("span", { class: "lbl", text: "지금 맞춰진 수유 알림" }), f
-      ? el("div", { class: "alrow" }, el("span", { text: `📅 ${alWhen(f.at)}${f.at <= Date.now() ? " (지났어요)" : ""}` }),
-          el("button", { type: "button", text: "지우기", onclick: () => feedOff(t => { msg.textContent = t; upd(); }) }))
-      : el("div", { class: "alrow off" }, el("span", { text: "없어요" })));
-  };
-  setBtn.onclick = () => { const a = at(); if (a <= Date.now()) return; msg.textContent = "넣는 중이에요…"; feedSet(a, t => { msg.textContent = t; upd(); }); };
-  setInputs(calc()); drawChips(); gcalLoad();
-  openSheet("⏰ 다음 수유 알림", el("div", { class: "todoform alsheet" },
-    el("p", { class: "note", text: lf ? `마지막 수유 ${alWhen(+lf)}부터` : "수유 기록이 없어서 지금부터 계산해요." }),
-    chips, pick, info,
-    gcalOn() ? setBtn : el("p", { class: "note", text: "설정에서 구글 캘린더를 연결하면 알림이 와요." }),
-    gcalOn() ? null : el("button", { class: "btn ghost", type: "button", text: "설정 열기", onclick: () => openSettings("cal") }),
-    msg, el("p", { class: "note", text: "가족이 같이 쓰는 구글 캘린더 '지한이'에 '🍼 수유' 일정 하나로 들어가요. 새로 맞추면 그 일정이 옮겨져요. 두 사람 모두 각자 정해 둔 기본 알림(30분 전·정각)으로 받아요." }),
-    cur));
-  upd();
-}
-// 하루 기록 카드: the feeding alarm button and the one set now.
-function renderAlarmBar() {
-  const box = $("#alarmBar"); if (!box) return;
-  const f = gcalCfg.feed && gcalCfg.feed.at > Date.now() ? gcalCfg.feed : null;
-  box.replaceChildren(
-    el("button", { type: "button", class: "albtn", onclick: () => alarmSheet() }, el("span", { "aria-hidden": "true", text: "⏰ " }), "다음 수유 알림"),
-    el("span", { class: "alnext" }, el("span", { class: "alwho1" + (f ? " on" : "") }, f ? `📅 ${alWhen(f.at)} 수유` : "꺼짐")));
 }
 
 // --- 설정: the family calendar ---
@@ -10218,7 +10034,7 @@ function gcalSettingsBlock() {
   const li = (...t) => el("li", {}, ...t), b = t => el("b", { text: t });
   return el("div", { class: "blk" },
     el("h4", { text: "구글 캘린더 알림" }),
-    el("p", { class: "note", text: "일정 알림과 수유 알림, 아빠 근무, 접종·검진 날은 가족이 같이 쓰는 구글 캘린더 '지한이' 하나에 들어가요. 누가 넣든 두 사람 모두 보이고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
+    el("p", { class: "note", text: "일정 알림과 아빠 근무, 접종·검진 날은 가족이 같이 쓰는 구글 캘린더 '지한이' 하나에 들어가요. 누가 넣든 두 사람 모두 보이고, 앱에서 고치거나 지우면 구글에서도 같이 바뀌어요." }),
     el("label", { class: "field" }, el("span", { text: "지한이 캘린더 ID" }), inp), save, out,
     gcalOn() ? gcalAutoToggle("noShift") : null,
     gcalOn() ? gcalSrvLine() : null,
