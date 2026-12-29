@@ -35,7 +35,8 @@
 ## 데이터
 - `families/{가족코드}`: `{ createdAt, geminiKey?, autoFeed?, birthDate?, growth, care, events, vax }` (보안 규칙이 이 필드만 허용해요)
   - `events.trash.{일정id}`: 지운 일정 (30일 뒤 앱이 지워요. `x` 지운 때, `by` g=구글에서·a=앱에서·t=할 일을 끝내서), `events.gcal.hold`: 구글에서 한꺼번에 5개 넘게 사라져서 물어보는 중인 일정, `events.bk`: 마지막 백업 날짜
-- `families/{가족코드}/logs/{YYYY-MM}`: 달마다 육아 기록(`care`). `diary` 도 규칙은 허용하지만 아직 안 써요 (`docs/storage-plan.md`)
+- `families/{가족코드}/logs/{YYYY-MM}`: 달마다 육아 기록(`care`). `diary` 도 규칙은 허용하지만 안 써요
+- `families/{가족코드}/books/{YYYY-MM}`: 2027년 1월 것부터 가계부와 일기를 달마다. 모양은 `growth` 와 같고 `diary, money, led, lad, lmv, lnm, lkp, lsp, lbk` 칸만 있어요. 그 전 것은 가족 문서에 그대로 있고, 앱은 늘 둘을 합쳐서 `growth` 로 봐요. 이 칸들을 저장할 때는 `fam.update` 를 바로 쓰지 말고 `houseSave`·`moneySave`·`diaryPut`·`ledTx`(안에서 `bookPlan` 이 자리를 정해요)를 써요. 자세한 규칙은 `docs/storage-plan.md`
 - `families/{가족코드}/tips/{id}`: 꿀팁
 - `families/{가족코드}/tips/home-card`: 홈 맨 위 카드의 대표 사진(`img`, 640×640 으로 줄인 것)과 기념일(`met`, `wed`). `createdAt` 이 없어서 꿀팁 목록에는 안 나와요. 저장소가 공개라 진짜 사진과 날짜는 코드·시험에 넣지 않아요
 - `families/{가족코드}/categories/{id}`: AI가 새로 만든 카테고리

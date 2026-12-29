@@ -37,6 +37,17 @@ await t("없는 가족에 기록 쓰기", call(dad, "PATCH", NONE + "/logs/2026-
 await t("모르는 칸 쓰기", call(dad, "PATCH", FAM, { junk: "x" }, ["junk"]), "거부");
 await t("월별 문서에 모르는 칸 쓰기", call(dad, "PATCH", FAM + "/logs/2026-12", { junk: { a: 1 } }, ["junk"]), "거부");
 await t("월별 문서에 일기 쓰기 (나중에 옮길 자리)", call(dad, "PATCH", FAM + "/logs/2026-12", { diary: { d20261222: { t: "웃었다", at: 1 } } }, ["diary.d20261222"]), "됨");
+for (const [who, me, k] of [["아빠 폰", dad, "a1aaaa"], ["엄마 폰", mom, "a2aaaa"]]) {
+  await t(`${who} 가계부·일기 달 문서 쓰기`, call(me, "PATCH", FAM + "/books/2027-01", { lad: { [k]: { d: "2027-01-02", a: 1000 } }, diary: { d20270102: { t: "웃었다", at: 1 } } }, [`lad.${k}`, "diary.d20270102"]), "됨");
+  await t(`${who} 가계부·일기 달 문서 읽기`, call(me, "GET", FAM + "/books/2027-01"), "됨");
+  await t(`${who} 달 문서 목록 읽기`, call(me, "GET", FAM + "/books"), "됨");
+}
+await t("로그인 없이 달 문서 읽기", call("", "GET", FAM + "/books/2027-01"), "거부");
+await t("달 문서에 모르는 칸 쓰기", call(dad, "PATCH", FAM + "/books/2027-01", { junk: { a: 1 } }, ["junk"]), "거부");
+await t("달 문서 칸을 글로 덮어쓰기", call(dad, "PATCH", FAM + "/books/2027-01", { led: "x" }, ["led"]), "거부");
+await t("달이 아닌 이름으로 쓰기", call(dad, "PATCH", FAM + "/books/junk", { led: { m202701: "[]" } }), "거부");
+await t("없는 가족에 달 문서 쓰기", call(dad, "PATCH", NONE + "/books/2027-01", { led: { m202701: "[]" } }), "거부");
+await t("달 문서 지우기", call(dad, "DELETE", FAM + "/books/2027-01"), "거부");
 await t("가족 문서의 예전 care 쓰기", call(dad, "PATCH", FAM, { care: { d20261222: { e1: rec } } }, ["care.d20261222.e1"]), STEP1 ? "됨" : "거부");
 await t("가족 문서 지우기", call(dad, "DELETE", FAM), "거부");
 console.log(`\n${n}개 모두 통과`);

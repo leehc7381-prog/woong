@@ -14,6 +14,8 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "applica
 const server = createServer((q, r) => {
   const p = normalize(decodeURIComponent(new URL(q.url, "http://x").pathname)).replace(/^\/$/, "/index.html"), f = join(ROOT, p);
   if (p === "/firebase-config.js") { r.writeHead(200, { "content-type": "text/javascript" }); return r.end(""); }   // 가족 저장소 없이 이 휴대폰에만 저장
+  const opt = new URL(q.url, "http://x").searchParams;
+  if (opt.has("inside")) { let h = readFileSync(f, "utf8").replace("const BOOK_FROM =", "window.__in = s => eval(s);\nconst BOOK_FROM ="); if (opt.has("nobooks")) h = h.replaceAll('collection("books")', 'collection("nobooks")'); r.writeHead(200, { "content-type": "text/html" }); return r.end(h); }
   if (!f.startsWith(ROOT) || !existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { "content-type": MIME[extname(f)] || "application/octet-stream" }); r.end(readFileSync(f));
 });
@@ -45,7 +47,7 @@ function newCal() {
       return [200, put(id, body)];
     } };
 }
-async function open(now, { birth = "2026-12-15", ls = {}, gemini, lite = false, fam = "", cal = null } = {}) {
+async function open(now, { birth = "2026-12-15", ls = {}, gemini, lite = false, fam = "", cal = null, inside = false, noBooks = false } = {}) {
   const ctx = await browser.newContext({ timezoneId: "Asia/Seoul", locale: "ko-KR", serviceWorkers: "block", viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage(), sent = [], errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -68,10 +70,15 @@ async function open(now, { birth = "2026-12-15", ls = {}, gemini, lite = false, 
   });
   if (fam) await page.route("**/firebase-config.js", route => route.fulfill({ contentType: "text/javascript", body: `window.FIREBASE_CONFIG = { apiKey: "x", projectId: "${fam}" };
     { const f = firebase.initializeApp; firebase.initializeApp = c => { const a = f.call(firebase, c); firebase.firestore().useEmulator("${EMU.split(":")[0]}", ${EMU.split(":")[1]}); return a; }; }` }));
+  // inside = 시험이 앱 안쪽 함수와 값을 바로 볼 수 있게 구멍 하나를 내요. noBooks = 새 규칙을 게시하기 전처럼 달 문서를 규칙이 거부하게 해요
+  if (inside) {
+    const ev = page.evaluate.bind(page), wf = page.waitForFunction.bind(page), on = ([s, x]) => window.__in(`(${s})`)(x);
+    page.evaluate = (f, x) => ev(on, [f.toString(), x]); page.waitForFunction = f => wf(on, [f.toString()]);
+  }
   if (cal) await page.addInitScript(() => { window.google = { accounts: { oauth2: { hasGrantedAllScopes: () => true, initTokenClient: o => ({ requestAccessToken: () => o.callback({ access_token: "t", expires_in: 3600, scope: "https://www.googleapis.com/auth/calendar.events" }) }) } } }; });
   await page.clock.install({ time: new Date(now + ":00+09:00") });
   await page.addInitScript(o => { for (const [k, v] of Object.entries(o)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { ...(fam ? { "yw.family": CODE } : { "yw.birth": birth }), "yw.ledSort": "cat" /* 묶음을 다루는 시험이 많아서. 처음 차례(최신순)는 따로 시험해요 */, ...(gemini ? { "yw.geminiKey": "test-key" } : {}), ...ls });
-  await page.goto(URL0); await page.waitForSelector("#botIn");
+  await page.goto(URL0 + (inside ? `?inside=1${noBooks ? "&nobooks=1" : ""}` : "")); await page.waitForSelector("#botIn");
   const recs = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("yw.care") || "{}")).flatMap(([d, day]) => Object.values(day).map(e => ({ d: d.slice(1), ...e }))).sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
   // 화면에 "null" 같은 글자가 새어 나오지 않았는지
   const stray = () => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), l = []; while (w.nextNode()) if (/^(null|undefined|NaN|\[object Object\])$/.test(w.currentNode.data.trim()) && w.currentNode.parentElement.tagName !== "SCRIPT") l.push(w.currentNode.parentElement.outerHTML.slice(0, 120)); return l; });
@@ -1896,6 +1903,65 @@ if (EMU) {
     for (const x of [a, b]) { await x.page.waitForFunction(() => !document.querySelector("#homeView").hidden); await x.page.evaluate(() => { location.hash = "#money"; }); }
     await putLed(a.page, ledFile(tx)); await a.page.waitForSelector("#ledToast:has-text('새 내역 1,200건')");
     await b.page.waitForFunction(() => [...document.querySelectorAll("[data-go]:not([data-go=in]) b")].reduce((n, b) => n + +b.textContent.replace(/[^\d-]/g, ""), 0) === 100000); assert.equal(Object.keys((await famGet("t-led")).growth.led).length, 12); await a.close(); await b.close();
+  });
+  // ---- 가계부·일기를 달마다 나눠 담기 (books/{달})
+  const bookGet = async (p, m) => { const r = await fetch(`${famUrl(p)}/books/${m}`, { headers: OWN }); return r.status === 404 ? null : dec({ mapValue: { fields: (await r.json()).fields || {} } }); };
+  // 옛 앱이 하듯 가족 문서의 한 자리만 써요
+  const oldApp = async (p, path, v) => { const o = {}; let x = o; const ks = path.split("."); for (const k of ks.slice(0, -1)) x = x[k] = {}; x[ks.at(-1)] = v; assert.equal((await fetch(`${famUrl(p)}?updateMask.fieldPaths=${path}`, { method: "PATCH", headers: OWN, body: JSON.stringify({ fields: enc(o).mapValue.fields }) })).status, 200); };
+  const jan = (fam, o = {}) => open("2027-01-10T14:30", { fam, inside: true, ...o }), ready = p => p.waitForFunction(() => booksReady && booksOn && famGrowthSeen), row = (id, d, t, a, c = "live") => [id, d, t, c, "장보기", a, "토스", ""];
+  const old = { diary: { d20261230: { t: "12월 일기", at: 1 } }, led: { m202612: JSON.stringify([row("tdec1", "2026-12-20", "십이월가게", 5000)]) }, lad: { adec1: { d: "2026-12-21", t: "십이월손", c: "live", a: 700 } }, money: { xdec1: { d: "2026-12-22", a: 300, c: "etc", t: "십이월기저귀" } } };
+  const names = p => p.evaluate(() => ledAll().map(x => x.t).sort());
+  await t("달 문서: 1월 것은 달 문서에, 12월 것은 그 자리에 두고, 화면·백업에는 함께 나와요", async () => {
+    const F = "t-book1"; await famPut(F, { ...base, growth: old }); const a = await jan(F), b = await jan(F), p = a.page; await ready(p); await ready(b.page);
+    // 파일에 12월과 1월이 섞여 있어요
+    await p.evaluate(() => { location.hash = "#money"; }); await putLed(p, ledFile([row("tdec2", "2026-12-31", "십이월둘째", 900), row("tjan1", "2027-01-05", "일월가게", 4000)]));
+    await until(async () => (await bookGet(F, "2027-01"))?.led?.m202701, "1월 파일");
+    await p.evaluate(() => houseSave({ "lad.ajan1": { d: "2027-01-06", t: "일월손", c: "live", a: 800 }, "lmv.tjan1": { c: "baby", at: 5 }, "lnm.tjan1": { t: "바꾼이름" }, "lsp.tjan1.p12345": { c: "live", a: 100, t: "" }, "lmv.tdec1": { c: "fix", at: 5 }, "hset.bud": 1000000 }));
+    await p.evaluate(() => moneySave("xjan1", { d: "2027-01-07", a: 600, c: "etc", t: "일월기저귀" })); assert.equal(await p.evaluate(() => diaryPut("d20270110", "1월 일기", "")), null);
+    const bk = await bookGet(F, "2027-01"), g = (await famGet(F)).growth;
+    assert.deepEqual(Object.keys(bk).sort(), ["diary", "lad", "led", "lmv", "lnm", "lsp", "money"]); assert.equal(bk.diary.d20270110.t, "1월 일기"); assert.deepEqual([Object.keys(bk.lad), Object.keys(bk.lmv), Object.keys(bk.money)], [["ajan1"], ["tjan1"], ["xjan1"]]);
+    assert.deepEqual([Object.keys(g.led), Object.keys(g.lad), Object.keys(g.money), Object.keys(g.diary), Object.keys(g.lmv), g.hset.bud], [["m202612"], ["adec1"], ["xdec1"], ["d20261230"], ["tdec1"], 1000000]); assert.equal(JSON.parse(g.led.m202612).length, 2);
+    // 다른 폰에도 모두, 분류 옮긴 것까지
+    await b.page.waitForFunction(() => growth.diary.d20270110 && growth.money.xjan1 && growth.lmv.tjan1);
+    for (const x of [p, b.page]) { for (const w of ["십이월가게", "십이월둘째", "십이월손", "십이월기저귀", "일월가게", "일월손", "일월기저귀"]) assert.ok((await names(x)).includes(w), w); assert.equal(await x.evaluate(() => ledAll().find(x => x.id === "tjan1").c), "baby"); }
+    await b.page.evaluate(() => { location.hash = "#health/diary"; }); await b.page.waitForSelector("#diaMonths:has-text('1월 일기')");
+    // 백업 파일에도 모두 있고, 빈 가족에 그대로 불러와져요
+    await goSet(p, "공통"); assert.match(await p.innerText("#bookNote"), /켜져 있어요/); const [dl] = await Promise.all([p.waitForEvent("download"), p.click("button:text-is('백업 파일 저장')")]), file = await dl.path(), j = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual([Object.keys(j.growth.led).sort(), Object.keys(j.growth.lad).sort(), Object.keys(j.growth.diary).sort(), Object.keys(j.growth.money).sort()], [["m202612", "m202701"], ["adec1", "ajan1"], ["d20261230", "d20270110"], ["xdec1", "xjan1"]]);
+    await famPut("t-book1b", base); const c = await jan("t-book1b"); await ready(c.page); await goSet(c.page, "공통"); await c.page.setInputFiles("#importIn", { name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(j)) }); await c.page.waitForSelector("#impBox"); await c.page.click("#impBox button:has-text('불러오기')"); await c.page.waitForFunction(() => document.querySelector("#sheet").hidden);
+    const cb = await bookGet("t-book1b", "2027-01"), cg = (await famGet("t-book1b")).growth; assert.deepEqual(cb, bk); assert.deepEqual([Object.keys(cg.led), cg.led.m202612], [["m202612"], g.led.m202612]); assert.deepEqual(await names(c.page), await names(p));
+    // 고치기와 지우기는 있는 자리에서
+    await p.evaluate(() => moneySave("xjan1", null)); await p.evaluate(() => houseSave({ "lad.adec1": null, "lad.ajan1": { d: "2027-02-01", t: "이월로", c: "live", a: 800 } }));
+    const bk2 = await bookGet(F, "2027-01"); assert.deepEqual([Object.keys(bk2.money || {}), bk2.lad.ajan1.t, await bookGet(F, "2027-02")], [[], "이월로", null]); assert.equal((await famGet(F)).growth.lad?.adec1, undefined);
+    await a.close(); await b.close(); await c.close();
+  });
+  await t("달 문서: 옛 앱이 가족 문서에 쓴 1월 기록도 함께 나오고, 고치면 한 곳으로 모여요", async () => {
+    const F = "t-book2"; await famPut(F, { ...base, growth: old }); const a = await jan(F), p = a.page; await ready(p);
+    assert.equal(await p.evaluate(() => diaryPut("d20270110", "새 앱 글", "")), null); await p.evaluate(s => houseSave({ "led.m202701": s }), JSON.stringify([row("tjan1", "2027-01-05", "새앱가게", 4000)]));
+    await oldApp(F, "growth.diary.d20270110", { t: "옛 앱 글", at: 3 }); await oldApp(F, "growth.led.m202701", JSON.stringify([row("tjan2", "2027-01-06", "옛앱가게", 100)])); await oldApp(F, "growth.money.xold1", { d: "2027-01-08", a: 50, c: "etc", t: "옛앱손" });
+    await p.waitForFunction(() => growth.money.xold1); for (const w of ["새앱가게", "옛앱가게", "옛앱손", "십이월가게"]) assert.ok((await names(p)).includes(w), w);
+    assert.equal(await p.evaluate(() => growth.diary.d20270110.t), "옛 앱 글\n\n새 앱 글");
+    // 창을 열 때와 글이 달라졌으면 덮지 않아요
+    assert.deepEqual(await p.evaluate(() => diaryPut("d20270110", "덮기", "새 앱 글")), { now: "옛 앱 글\n\n새 앱 글" }); assert.equal(await p.evaluate(() => diaryPut("d20270110", "모은 글", growth.diary.d20270110.t)), null);
+    await p.evaluate(() => { location.hash = "#money"; }); await putLed(p, ledFile([row("tjan3", "2027-01-07", "셋째가게", 200)])); await until(async () => JSON.parse((await bookGet(F, "2027-01")).led.m202701).length === 3, "모으기");
+    const g = (await famGet(F)).growth; assert.equal(g.diary.d20270110, undefined); assert.equal(g.led.m202701, undefined); assert.equal(g.diary.d20261230.t, "12월 일기"); assert.equal((await bookGet(F, "2027-01")).diary.d20270110.t, "모은 글");
+    // 지우면 두 곳에서 모두
+    await oldApp(F, "growth.diary.d20270110", { t: "또 옛 앱", at: 4 }); await p.waitForFunction(() => /또 옛 앱/.test(growth.diary.d20270110.t)); await p.evaluate(() => diaryPut("d20270110", "", growth.diary.d20270110.t)); await p.waitForFunction(() => !growth.diary.d20270110);
+    assert.equal((await famGet(F)).growth.diary.d20270110, undefined); assert.equal((await bookGet(F, "2027-01")).diary?.d20270110, undefined); await a.close();
+  });
+  await t("달 문서: 은행 내역을 비우고 되돌려도 두 달 것이 모두 돌아와요", async () => {
+    const F = "t-book3"; await famPut(F, { ...base, growth: old }); const a = await jan(F), p = a.page; await ready(p); await p.evaluate(s => houseSave({ "led.m202701": s }), JSON.stringify([row("tjan1", "2027-01-05", "새앱가게", 4000)])); const was = await names(p);
+    await p.evaluate(() => ledTx(g => { const d = { led: { ...g.led } }; return { "led.m202612": null, "led.m202701": null, "lbk.btest1": JSON.stringify({ at: Date.now(), d }) }; }));
+    await p.waitForFunction(() => !Object.keys(growth.led).length && growth.lbk.btest1); assert.ok((await bookGet(F, "2027-01")).lbk.btest1); await p.evaluate(() => ledRestore("btest1")); await p.waitForFunction(() => Object.keys(growth.led).length === 2);
+    assert.deepEqual(await names(p), was); await a.close();
+  });
+  await t("달 문서: 새 보안 규칙이 없으면 지금처럼 가족 문서에 담아요", async () => {
+    const F = "t-book4"; await famPut(F, { ...base, growth: old }); const a = await jan(F, { noBooks: true }), p = a.page; await p.waitForFunction(() => booksReady && famGrowthSeen); assert.equal(await p.evaluate(() => booksOn), false);
+    assert.equal(await p.evaluate(() => diaryPut("d20270110", "1월 일기", "")), null); await p.evaluate(() => moneySave("xjan1", { d: "2027-01-07", a: 600, c: "etc", t: "일월기저귀" }));
+    // 켜진 줄 알았는데 막힌 때에도 잃지 않아요
+    await p.evaluate(() => { booksOn = true; return moneySave("xjan2", { d: "2027-01-08", a: 700, c: "etc", t: "둘째" }); }); assert.equal(await p.evaluate(() => booksOn), false);
+    const g = (await famGet(F)).growth; assert.equal(g.diary.d20270110.t, "1월 일기"); assert.deepEqual(Object.keys(g.money).sort(), ["xdec1", "xjan1", "xjan2"]);
+    await goSet(p, "공통"); assert.match(await p.innerText("#bookNote"), /새 보안 규칙을 게시/); const [dl] = await Promise.all([p.waitForEvent("download"), p.click("button:text-is('백업 파일 저장')")]); assert.ok(JSON.parse(readFileSync(await dl.path(), "utf8")).growth.money.xjan2); await a.close();
   });
   await t("새 가족 코드 만들기는 막혔을 때 이유를 말해요", async () => {
     const a = await open("2026-12-22T14:30", { fam: "t-new", ls: { "yw.family": "" } }), p = a.page;

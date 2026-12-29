@@ -22,6 +22,18 @@ service cloud.firestore {
     }
     // 우리 가족 문서가 이미 있을 때만 그 아래에 쓸 수 있어요 (아무나 있지도 않은 가족을 채워 무료 한도를 다 쓰지 못하게).
     function famExists(code) { return exists(/databases/$(database)/documents/families/$(code)); }
+    function bookOk(d) {
+      return d.keys().hasOnly(['diary', 'money', 'led', 'lad', 'lmv', 'lnm', 'lkp', 'lsp', 'lbk'])
+        && (!('diary' in d) || d.diary is map)
+        && (!('money' in d) || d.money is map)
+        && (!('led' in d) || d.led is map)
+        && (!('lad' in d) || d.lad is map)
+        && (!('lmv' in d) || d.lmv is map)
+        && (!('lnm' in d) || d.lnm is map)
+        && (!('lkp' in d) || d.lkp is map)
+        && (!('lsp' in d) || d.lsp is map)
+        && (!('lbk' in d) || d.lbk is map);
+    }
     match /families/{code} {
       allow get: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}');
       // 새 가족 코드 만들기는 평소에 잠가 둬요. 꼭 만들어야 할 때만 README 의 '새 가족 코드를 만들 때'대로 잠깐 열어요.
@@ -31,7 +43,7 @@ service cloud.firestore {
       allow list, delete: if false;
 
       // 육아 기록: 한 달에 문서 하나 (logs/2026-12 = { care: { d20261215: { 기록id: 기록 } } })
-      // diary 는 일기를 월별로 옮길 때 쓸 자리예요 (docs/storage-plan.md). 지금 앱은 아직 안 써요.
+      // diary 칸은 안 써요. 일기는 아래 books 에 담아요.
       match /logs/{month} {
         allow read: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}');
         allow create, update: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}')
@@ -39,6 +51,14 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['care', 'diary'])
           && (!('care' in request.resource.data) || (request.resource.data.care is map && request.resource.data.care.size() <= 31))
           && (!('diary' in request.resource.data) || (request.resource.data.diary is map && request.resource.data.diary.size() <= 31));
+        allow delete: if false;
+      }
+
+      // 가계부·일기: 2027년 1월 것부터 한 달에 문서 하나 (books/2027-01 = { diary, money, led, … }). 칸마다 묶음(map)만 돼요.
+      match /books/{month} {
+        allow read: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}');
+        allow create, update: if request.auth != null && code.matches('yw-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}')
+          && month.matches('[0-9]{4}-[0-9]{2}') && famExists(code) && bookOk(request.resource.data);
         allow delete: if false;
       }
 
