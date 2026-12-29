@@ -1574,7 +1574,9 @@ await t("홈: 다가오는 일정은 할 일에 합쳐져서 접지 않고 모�
   const a = await open("2026-12-23T12:30", { ls: ev(7) }), p = a.page, n = () => p.locator("#todoList li", { hasText: "일정" }).count(); assert.equal(await p.locator("#today > *").count(), 1);
   assert.match(await p.innerText("#todoListT li:first-child"), /^오늘은 (주간|야간|비번|휴무), 내일은 (주간|야간|비번|휴무)$/); assert.match(await p.getAttribute("#todoListT li:first-child a", "aria-label"), /아빠 근무/); assert.ok(await p.evaluate(() => document.querySelector("#todoListT li").offsetHeight <= 44)); assert.equal(await p.locator("#todoListT li:first-child input").count(), 0);
   assert.equal(await n(), 7); assert.equal(await p.locator("#todoMore").count(), 0);
-  await p.selectOption("#todoSort", "hand"); assert.equal(await n(), 7); await a.close();
+  await p.selectOption("#todoSort", "hand"); assert.equal(await n(), 7);
+  // 정렬: 보이는 것은 작게, 누르는 자리는 넓게
+  const so = await p.$eval("#todoSort", x => [x.previousElementSibling.textContent, x.previousElementSibling.offsetHeight, x.offsetHeight]); assert.deepEqual(so, ["직접", 26, 44]); await a.close();
 });
 await t("끝낸 할 일은 오늘 할 일 7일, 나중에 할 일 30일 뒤 지워지고 일정·접종 기록은 남아요", async () => {
   const T = (x, dt, o) => ({ x, at: 1, done: true, dt, ...o });
