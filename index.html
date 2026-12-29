@@ -282,6 +282,10 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .bot .pmenu { position: absolute; left: 0; top: calc(100% + 10px); z-index: 20; display: grid; min-width: 230px; white-space: nowrap; padding: 6px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .bot .pmenu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--ink); padding: 10px 12px; border-radius: 10px; font-size: .92rem; text-align: left; }
 .bot .pmenu button svg { color: var(--accent); flex: none; }
+.bot .pmenu button[hidden] { display: none; }
+.bot .pmenu .padd { display: grid; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.bot .pmenu .padd i { width: 20px; height: 20px; flex: none; background: var(--accent); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+:root[data-flat] .bot .pmenu .padd i { width: 22px; height: 22px; background: currentColor; } :root[data-flat] .bot .pmenu .padd button::before { display: none; }
 .bot .pmenu button:active { background: var(--accent-soft); }
 .bot form textarea { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); resize: none; min-height: 42px; max-height: 140px; field-sizing: content; font: inherit; color: var(--ink); }
 .seg.mini { grid-column: auto; width: 96px; }
@@ -391,10 +395,6 @@ body { overflow-x: clip; }
 .daynav { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
 .daynav button { width: 30px; height: 30px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 50%; font-size: 1rem; line-height: 1; padding: 0; color: var(--ink); }
 .daynav button:disabled { opacity: .35; }
-.qadd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.qadd button { display: grid; justify-items: center; gap: 2px; padding: 10px 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); font-size: .82rem; font-weight: 700; color: var(--ink); }
-.qadd button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.qadd .e { font-size: 1.4rem; line-height: 1.2; }
 .seg { grid-column: 1 / -1; display: flex; gap: 6px; }
 .seg button { flex: 1; border: 1px solid var(--line); background: none; border-radius: 10px; padding: 7px 0; font-size: .82rem; color: var(--ink); }
 .seg button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; background: var(--accent-soft); }
@@ -466,9 +466,6 @@ body { overflow-x: clip; }
 .htop { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 14px; padding-right: 10px; }
 .htop .hsum { flex: 1; min-width: 0; grid-template-columns: 1fr; }
 .htop .hsum .metric { background: none; }
-#gHealth .htop .qadd { display: flex; gap: 8px; }
-#gHealth .htop .qadd button { padding: 7px 14px; border-radius: 999px; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-size: .88rem; white-space: nowrap; }
-#gHealth .htop .qadd button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .hfh { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
 #hForm.hsheet { margin-top: 0; padding-bottom: 6px; }
 .hdate { position: relative; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .82rem; background: var(--surface); color: var(--ink); font-weight: 600; }
@@ -736,7 +733,6 @@ button { cursor: pointer; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
 .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--line); }
-.fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 20; border-radius: 999px; padding: 11px 18px; font-size: .9rem; box-shadow: 0 8px 24px rgba(35,115,95,.35); }
 
 /* Sheet */
 .scrim { position: fixed; inset: 0; background: rgba(10,20,17,.45); z-index: 30; }
@@ -1233,7 +1229,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 @media (prefers-reduced-motion: reduce) { #botBox.dock { transition: none; } }
 /* 비서 줄이 숨은 동안에는 맨 아래에 그 자리를 비워 두지 않아요. 휴대폰 아래 단추 자리는 html 과 --nav 에 이미 들어 있어요 */
 :root.barless .wrap { padding-bottom: calc(24px + var(--nav, 0px)) !important; }
-:root.barless:not([data-flat]) .fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } :root.barless:not([data-flat]) body:has(#addBtn:not([hidden])) .wrap { padding-bottom: 80px !important; }
 #botBox.dock form.pill { background: var(--surface); box-shadow: 0 6px 22px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.08); }
 #botBox.dock .bmsgs { background: var(--surface); border-radius: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.16); padding: 10px; max-height: 46vh; overscroll-behavior: contain; }
 #botBox.dock:not(.show) .bmsgs { display: none; }
@@ -1389,7 +1384,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="clay"] .medp .give.done { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
 :root[data-skin="clay"] .toggle, :root[data-skin="clay"] .linkbtn { color: var(--muted); font-weight: 500; }
 :root[data-skin="clay"] .sp-entry { border: 0; border-radius: 24px; padding: 20px; box-shadow: var(--shadow); }
-:root[data-skin="clay"] .fab { box-shadow: inset 0 -3px 0 var(--coral-d), 0 10px 24px rgba(61,47,107,.10); }
 :root[data-skin="clay"] .x { width: 44px; height: 44px; background: #F3F0FA; color: var(--muted); }
 :root[data-skin="clay"] .qadd button { border: 0; border-radius: 18px; padding: 10px 0; gap: 6px; font-size: 13px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); } :root[data-skin="clay"] .qadd button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--violet); }
 :root[data-skin="clay"] #gHealth .htop .qadd button { align-content: center; min-height: 44px; padding: 0 16px 3px; font-size: 16px; background: var(--coral); color: #fff; box-shadow: inset 0 -3px 0 var(--coral-d); }
@@ -1517,7 +1511,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-flat] .x { width: 44px; height: 44px; border-radius: var(--rb); background: var(--surface-2); color: var(--ink); }
 :root[data-flat] #gHealth .htop .qadd button { min-height: 44px; border: 0; border-radius: var(--rb); padding: 0 14px; font-size: 14px; background: var(--ink); color: #fff; align-content: center; }
 :root[data-flat] .tohome { min-height: 44px; border: 0; border-radius: var(--rb); }
-:root[data-flat] .fab { position: static; width: 100%; background: var(--surface-2); color: var(--ink); box-shadow: none; }
 
 /* 입력 */
 :root[data-flat] :is(.field, .recform, .todoform, .diaryform, .medform, .search, .shpick, .altime, .chat, .vx .acts) :is(input:not([type=checkbox]):not(.wtype), textarea, select) { border: 1px solid var(--line2, var(--line)); border-radius: var(--ri); background: var(--field, #FFFFFF); box-shadow: none; padding: 10px 14px; min-height: 48px; min-width: 0; }
@@ -1629,7 +1622,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
 :root[data-skin="board"][data-flat] #botBox.dock form.pill { background: #1E293B; border: 0; border-radius: 8px; padding: 6px 8px; }
 :root[data-skin="board"][data-flat] .bot form.pill textarea { color: #FFFFFF; } :root[data-skin="board"][data-flat] .bot form.pill ::placeholder { color: #CBD5E1; } :root[data-skin="board"][data-flat] .bot .pbtn, :root[data-skin="board"][data-flat] .bot .pbtn.mic { color: #FFFFFF; background: none; } :root[data-skin="board"][data-flat] .bot .pbtn.send, :root[data-skin="board"][data-flat] .bot .pbtn.send:disabled { background: #334155; color: #FFFFFF; opacity: 1; } :root[data-skin="board"][data-flat] .bot .pbtn.send.lit { background: #FEF08B; color: #1E293B; } :root[data-skin="board"][data-flat] .bot .mic.on { background: #DC2626; }
 :root[data-skin="board"][data-flat] .ask-chips button { min-height: 44px; border: 0; border-radius: 6px; background: #334155; color: #FFFFFF; font-size: 14px; } :root[data-skin="board"][data-flat] #askSec .ask-chips button { background: var(--surface-2); color: var(--ink); }
-:root[data-skin="board"][data-flat] .btn { min-height: 46px; } :root[data-skin="board"][data-flat] .fab { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-skin="board"][data-flat] .btn { min-height: 46px; }
 :root[data-skin="board"][data-flat] .bot .qm { background: #FEF08B; }
 @media (prefers-reduced-motion: no-preference) { :root[data-skin="board"][data-flat] .stuck { animation: boardStick 200ms cubic-bezier(.34,1.4,.64,1); } }
 @media (max-width: 359px) { :root[data-skin="board"][data-flat] .hero-t { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; } :root[data-skin="board"][data-flat] .hphoto { width: 96px; height: 96px; } :root[data-skin="board"][data-flat] .hero h2 { font-size: 28px; } }
@@ -1749,11 +1742,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="homeView" class="view">
     <section class="today" id="today" aria-label="오늘"></section>
     <section class="gcard todo" aria-label="오늘 할 일">
-      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select><button type="button" class="tadd" id="todoAddT">+ 추가</button></span></div>
+      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select></span></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
     <section class="gcard todo" aria-label="나중에 할 일">
-      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select><button type="button" class="tadd" id="todoAdd">+ 추가</button></span></div>
+      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select></span></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -1863,11 +1856,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <section class="gcard">
         <div class="htop">
         <div class="hsum" id="hSum"></div>
-        <div class="qadd" role="group" aria-label="건강 기록 추가">
-          <button type="button" data-h="med" aria-label="투약 기록하기">＋ 기록</button>
-          <button type="button" data-h="book" aria-label="병원 예약하기">＋ 예약</button>
-          <button type="button" data-h="hosp" aria-label="병원 기록하기">＋ 기록</button>
-        </div>
         </div>
         <p class="warnbox" id="hAlert" role="note" hidden></p>
       </section>
@@ -1936,6 +1924,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <div class="plus-wrap">
         <button type="button" class="pbtn plus" id="botPlus" aria-label="더 보기" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M11 5a1 1 0 1 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5z"/></svg></button>
         <div class="pmenu" id="botMenu" role="menu" hidden>
+          <div class="padd" id="botAdd" role="group" aria-label="추가하기"></div>
           <button type="button" role="menuitem" id="botCam"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.2 4a1 1 0 0 0-.8.4L7 6H5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2l-1.4-1.6a1 1 0 0 0-.8-.4H9.2zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>약봉투 사진 찍기</button>
           <button type="button" role="menuitem" id="botAlbum"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v10.6l3.3-3.3a1 1 0 0 1 1.4 0l2.8 2.8 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V5H5zm3.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>앨범에서 약봉투 고르기</button>
           <button type="button" role="menuitem" id="botFileBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V6a3 3 0 0 1 6 0v9.5a1.5 1.5 0 0 1-3 0V7h-1.5v8.5a3 3 0 0 0 6 0V6a4.5 4.5 0 0 0-9 0v10.5a6 6 0 0 0 12 0v-10h-1.5z"/></svg>파일 올리기</button>
@@ -1950,7 +1939,6 @@ body { background-image: var(--tex); background-attachment: fixed; }
     </form>
   </section>
 
-<button class="btn fab" id="addBtn" hidden>+ 영상·직접 넣기</button>
 
 <div class="scrim" id="notiScrim" hidden></div>
 <div class="sheet" id="notiSheet" hidden role="dialog" aria-modal="true" aria-labelledby="notiTitle">
@@ -2238,8 +2226,7 @@ function showView() {
   for (const [id, k] of [["#homeView", "home"], ["#growView", "grow"], ["#calView", "cal"], ["#moneyView", "money"], ["#tipsView", "tips"], ["#setView", "set"]]) $(id).hidden = v !== k;
   if (v !== "cal" && !$("#calSheet").hidden) closeCalDay();
   if (v !== "money" && houseTab !== "house") { houseTab = "house"; ledPeek = ""; lsSet("yw.moneyTab", "house"); }   // 다른 탭에 갔다가 가계부로 돌아오면 요약부터
-  $("#askSec").hidden = v !== "tips"; $("#botIn").placeholder = v === "tips" ? "무엇이 궁금해요?" : "무엇이든 말해 보세요"; $("#addBtn").hidden = v !== "tips";
-  if (isFlat()) $("#tipsView .search").after($("#addBtn")); else if ($("#addBtn").parentElement !== document.body) $("#scrim").before($("#addBtn"));   // 명세 테마는 떠서 가리지 않게 검색 아래에 둬요
+  $("#askSec").hidden = v !== "tips"; $("#botIn").placeholder = v === "tips" ? "무엇이 궁금해요?" : "무엇이든 말해 보세요";
   for (const [id, k] of [["#tabHome", "home"], ["#tabGrow", "grow"], ["#tabCal", "cal"], ["#tabMoney", "money"], ["#tabTips", "tips"]]) { const t = $(id); if (v === k) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); }
   if (v === "grow") { renderGrow(); olderRefresh(true); } if (v === "cal") renderCal(); if (v === "home") renderToday(); if (v === "set") renderSettings(); if (v === "money") renderMoney();
   $("#setBtn").setAttribute("aria-pressed", String(v === "set")); keepBarDraw();
@@ -2814,7 +2801,6 @@ function tipChat(t, ref) {
 }
 
 // ---------- Wiring ----------
-$("#addBtn").addEventListener("click", openAdd);
 $("#q").addEventListener("input", e => { query = e.target.value; renderList(); });
 
 // Two kinds of banner: a calm note (replaced freely) and a save problem, which stays until tapped.
@@ -4813,7 +4799,7 @@ function ledCards(tab) {
   const groups = (l, kind) => { const G = new Map(); for (const x of l) { const k = x.s || "기타"; if (G.has(k)) G.get(k).push(x); else G.set(k, [x]); }
     return l.length ? el("div", {}, [...G].sort((a, b) => tab === "fix" ? a[0].localeCompare(b[0], "ko") : ledSum(b[1]) - ledSum(a[1])).map(([k, g]) => fold(tab + k, k, g, kind))) : emptyS(`${mon} 내역이 없어요.`); };
   const top = (label, a, ...kids) => el("section", { class: "gcard mhead" }, nav, el("div", { class: "mtot" }, el("span", { class: "hlab", text: label }), el("b", { id: "ledTot", text: wonFmt(a) }), ...kids), hFlash());
-  // 목록 카드: 생활비와 이벤트비는 고른 차례대로. 고정비와 입금은 '모두 펼치기'를 누르면 묶음 줄 없이 내역만. 직접 넣기는 맨 아래
+  // 목록 카드: 생활비와 이벤트비는 고른 차례대로. 고정비와 입금은 '모두 펼치기'를 누르면 묶음 줄 없이 내역만.
   const list = (title, l, kind, btn) => {
     const by = tab === "live" || tab === "baby" ? ledSortOf() : "", kinds = [...new Set(l.map(x => tab + (x.s || "기타")))], many = kinds.length > 1, flat = !by && many && ledFlat.has(tab), every = () => kinds.every(k => ledOpen.has(k));
     const body = by && by !== "cat" && l.length ? el("div", { class: "lflat" }, rowsOf(ledSorted(l, by))) : flat ? el("div", { class: "lflat" }, rowsOf([...l].sort((a, b) => !!b.wait - !!a.wait))) : groups(l, kind);
@@ -4821,7 +4807,7 @@ function ledCards(tab) {
     // 카테고리순에서는 묶음을 그대로 두고 모두 펼쳐요
     const all = many && (!by || by === "cat") ? hBtn("linkbtn lall", name(), () => { if (by ? every() : flat) { ledFlat.delete(tab); shut(); } else if (by) for (const k of kinds) { ledOpen.add(k); ledShut.delete(k); } else ledFlat.add(tab); renderMoney(); }) : null; if (by && all) body.addEventListener("toggle", () => setTimeout(() => { all.textContent = name(); }), true);
     const sort = by && l.length > 1 ? el("select", { class: "lsort", id: "ledSort", "aria-label": "목록 차례", onchange: e => { ledPeek = ""; lsSet("yw.ledSort", e.target.value); renderMoney(); $("#ledSort")?.focus({ preventScroll: true }); } }, Object.entries(LED_SORT).map(([k, t]) => el("option", { value: k, text: t, selected: k === by }))) : null;
-    // 제목을 누르면 목록 전체를 접어요. 휴대폰마다 기억하고, 직접 넣기는 접어도 남아요
+    // 제목을 누르면 목록 전체를 접어요. 휴대폰마다 기억해요
     const key = "list" + tab, off = houseFold.has(key), head = el("button", { type: "button", class: "hfold", "aria-expanded": String(!off), onclick: () => { if (off) houseFold.delete(key); else houseFold.add(key); lsSet("yw.hfold", [...houseFold].join(",")); renderMoney(); $("#moneyView .ltop > .hfold")?.focus({ preventScroll: true }); } }, el("h3", {}, title, " ", el("small", { class: "lcnt", text: tab !== "fix" ? `${l.filter(x => !x.wait).length}건` : went(l) })));
     return el("section", { class: "gcard" }, el("div", { class: "gcard-h ltop" }, head, off ? null : all, off ? null : sort), off ? null : body, btn);
   };
@@ -4833,7 +4819,7 @@ function ledCards(tab) {
   const giftSum = l => ledSum(l.filter(x => x.s === GIFT)), giftIn = l => giftSum(l) ? el("small", { id: "ledGift", text: `이 중 상품권 충전 ${wonFmt(giftSum(l))}` }) : null;
   // 입금 기록: 요약의 '입금'을 누르면 나와요. 우리 통장끼리 옮긴 돈과 공동 창고에서 뺀 돈은 입금이 아니에요
   if (tab === "in") { const l = of("in"), p = ledSum(of("in", ymAdd(ym, -1)));
-    return [hBtn("linkbtn lback", "‹ 요약으로", () => { moneyGo("house", true); window.scrollTo(0, 0); }), top(`${mon} 입금`, ledSum(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null), list("입금 기록", l, "", hBtn("btn ghost", "＋ 입금 직접 넣기", () => ledSheet(null, "in"))), bars("달마다 입금", m => ledSum(of("in", m)))]; }
+    return [hBtn("linkbtn lback", "‹ 요약으로", () => { moneyGo("house", true); window.scrollTo(0, 0); }), top(`${mon} 입금`, ledSum(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null), list("입금 기록", l, ""), bars("달마다 입금", m => ledSum(of("in", m)))]; }
   // 공동 창고 안의 한 줄: 이름과 남은 돈만 보이고, 누르면 내역과 버튼
   const part = (n, l, a, kind) => l.length ? [el("div", { class: "lwh" }, el("span", { text: n }), el("span", { text: wonFmt(a) })), ...l.map(x => line(x))] : [];
   const shelf = (k, t, small, sum, ...kids) => { const d = el("details", { class: "lfold lwal", "data-wal": k }, el("summary", {}, el("span", {}, t, small ? el("small", { text: small }) : null), el("b", { text: sum })), ...kids);
@@ -4844,13 +4830,13 @@ function ledCards(tab) {
     const l = of("live"), a = ledSum(l), g = growth.hset?.bud || 0, over = a > g;
     return [top(`${mon} 생활비`, a, g ? el("span", { class: "mbt lbar" }, el("i", { style: `width:${Math.min(100, Math.max(0, a) / g * 100)}%;background:var(${over ? "--danger" : "--accent"})` })) : null, g ? el("small", { class: over ? "hbad" : null, text: `목표 ${wonFmt(g)} · ${wonFmt(Math.abs(g - a))} ${over ? "넘었어요" : "남았어요"}` }) : null, giftIn(l),
       hBtn(g ? "linkbtn" : "btn", g ? "목표 고치기" : "목표 생활비 정하기", () => ledGoal(liveMonths(all)))),
-      list("소비 목록", [...l, ...pcWait("live", ym)], "pick", hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("live"))), ...housePay("inst", "live")];
+      list("소비 목록", [...l, ...pcWait("live", ym)], "pick"), ...housePay("inst", "live")];
   }
   const later = other => el("details", { class: "lfold", id: "ledOther" }, el("summary", {}, el("span", { text: "다른 달에 나가는 것" }), el("b", { text: `${other.length}건` })), other.map(x => el("div", { class: "lrow" }, el("button", { type: "button", class: "lnm", "aria-label": `${x.t} 고치기`, onclick: () => fixSheet(x.id) }, x.t, el("small", { text: fixWhen(x) })), el("b", { text: wonFmt(fixAmt(x, ym).a) }))));
   if (tab === "fix") { const l = of("fix"), p = ledSum(of("fix", ymAdd(ym, -1))), wait = ledWaiting(all, ym, [fileMs.at(-1) || now, now].sort()[0]), late = wait.filter(x => !x.wait.off), other = fixAll().filter(x => x.k !== "i" && x.k !== "y" && x.k !== "o" && !isSave(x) && !(regDue[ym] || []).some(r => r.it.id === x.id) && !(x.e && x.e < now) && regSince(x) > now && !wait.some(w => w.fix === x.id));
-    return [top(`${mon} 고정비`, ledSum(l), srcs(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null, late.length ? el("small", { id: "ledWait", text: `아직 안 나간 것 ${late.length}가지${planSum(late) ? ` · ${planned(late)}` : ""}` }) : null, giftIn(l)), list("고정비 목록", [...l, ...wait, ...pcWait("fix", ym)], "fix", el("div", { class: "lfoot" }, other.length ? later(other) : null, hBtn("btn ghost", "＋ 고정비 넣기", () => ledAsk("fix")))), ...housePay("inst", "fix")]; }
+    return [top(`${mon} 고정비`, ledSum(l), srcs(l), p ? el("small", { text: `지난달 ${wonFmt(p)}` }) : null, late.length ? el("small", { id: "ledWait", text: `아직 안 나간 것 ${late.length}가지${planSum(late) ? ` · ${planned(late)}` : ""}` }) : null, giftIn(l)), list("고정비 목록", [...l, ...wait, ...pcWait("fix", ym)], "fix", el("div", { class: "lfoot" }, other.length ? later(other) : null)), ...housePay("inst", "fix")]; }
   if (tab === "baby") { const l = of("baby"), year = fixAll().filter(x => (x.k === "y" || (x.k === "o" && x.f >= now)) && !isSave(x) && !(x.e && x.e < now) && !fixDue(x, ym)), d = el("details", { class: "lfold lhand" }, el("summary", {}, el("span", { text: "직접 적은 것만 분류별로 보기" }))); d.append(...babyMoney()); d.open = ledOpen.has("hand"); d.addEventListener("toggle", () => d.open ? ledOpen.add("hand") : ledOpen.delete("hand"));
-    return [top(`${mon} 이벤트비`, ledSum(l), el("small", { text: `지금까지 모두 ${wonFmt(ledSum(all.filter(x => x.c === "baby")))}` }), giftIn(l), moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null), list("이벤트비 목록", [...l, ...pcWait("baby", ym)], "baby", el("div", { class: "lfoot" }, year.length ? later(year) : null, hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("baby")))), Object.keys(growth.money || {}).length ? el("section", { class: "gcard" }, d) : null, ...housePay("inst", "baby")].filter(Boolean); }
+    return [top(`${mon} 이벤트비`, ledSum(l), el("small", { text: `지금까지 모두 ${wonFmt(ledSum(all.filter(x => x.c === "baby")))}` }), giftIn(l), moneyFlash ? el("p", { class: "saved-note", role: "status", text: moneyFlash }) : null), list("이벤트비 목록", [...l, ...pcWait("baby", ym)], "baby", el("div", { class: "lfoot" }, year.length ? later(year) : null)), Object.keys(growth.money || {}).length ? el("section", { class: "gcard" }, d) : null, ...housePay("inst", "baby")].filter(Boolean); }
   if (tab === "save") {
     const { got, rest } = lsvMonth(all, ym), have = lsvSaved(all), L = lsvAll(), live = L.filter(([id, x]) => x.z ? ym < x.z.d.slice(0, 7) : got[id] || !lsvOver(x) || (x.mt && !x.e)), over = L.filter(x => !live.includes(x)), own = sumBy(Object.values(got), g => g.x) + ledSum(of("mine")), fam = ledSum(of("save")), known = Object.values(have);
     const acct = ([id, x]) => { const g = got[id], day = lsvDay(x, ym), put = () => { const today = ymd(new Date()), d = ym === now ? today : day; ledSave(x.own ? { [`lsv.${id}.v.${mKey(ym)}`]: x.a } : { [`lad.${newHouseId("a")}`]: readLad({ d, t: lsvName(x), c: "save", a: x.a }) }, `${lsvName(x)} ${wonFmt(x.a)}, 넣었어요`); };
@@ -4873,7 +4859,7 @@ function ledCards(tab) {
   const sub = (k, t, a, c, open) => el("button", { type: "button", class: "lgo lgosub", "data-sub": k, onclick: () => { if (open) ledOpen.add(open); moneyGo(c, true, open && c !== "save" ? "cat" : ""); window.scrollTo(0, 0); } }, el("span", { text: t }), el("b", { text: wonFmt(a) }), el("i", { "aria-hidden": "true", text: "›" }));
   const sav = lsvMonth(all, ym).got, own = sumBy(Object.values(sav), g => g.x);
   return [el("section", { class: "gcard mhead" }, nav, ledRing(i, o, ["live", "baby", "fix", "save"].map(c => [c, ledSum(of(c))]), real ? real.left : mat ? i + mat - o : undefined), matAskBox(all), el("div", {}, real ? bal("지난달 남은 돈", ymAdd(ym, -1), accSum(ymAdd(ym, -1)), "prev") : null, go("in"), mat ? sub("mat", "＋ 적금 만기로 찾은 돈", mat, "save", "walover") : null, real?.take ? plain("밝은미래에서 꺼낸 돈", real.take) : null, ...["live", "baby", "fix"].flatMap(c => [go(c), giftSum(of(c)) ? sub("gift" + c, GIFT, giftSum(of(c)), c, c + GIFT) : null]), go("save"), own ? sub("own", "＋ 월급에서 미리 뺀 적금", own, "save") : null, real?.put ? plain("밝은미래로 보낸 돈", real.put) : null, real?.gap ? plain("통장과 차이", real.gap) : null, ...(real ? Object.entries(LED_ACC).map(([c, t]) => bal(t, ym, growth.hset?.bal?.[mKey(ym)]?.[c], c)) : [])),
-      el("div", { id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store())), hBtn("btn ghost", "＋ 직접 넣기", () => ledAsk("live")), hFlash()),
+      el("div", { id: "ledPot" }, el("h3", { text: "공동 창고" }), el("div", {}, store())), hFlash()),
     bars("달마다 쓴 돈", spent),
     out.length ? el("section", { class: "gcard" }, fold("out", "공동 지출에서 뺀 것", out, "mv", ledSum(out.filter(x => !x.paid)))) : null,
     ledTools()].filter(Boolean);
@@ -6090,7 +6076,6 @@ function renderGrow() {
     for (const sec of document.querySelectorAll("#gHealth [data-ht]")) sec.hidden = !sec.dataset.ht.split(" ").includes(ht);
     if (care) {
       if (hOpen && hOpen !== ht) healthForm(null);
-      for (const b of document.querySelectorAll("#gHealth .qadd button")) b.hidden = (b.dataset.h === "book" ? "hosp" : b.dataset.h) !== ht;
       renderHealth(ageDays, born, ht);
     }
     else if (ht === "vax") renderVax(born);
@@ -6217,16 +6202,15 @@ function medStatus() {
 }
 let hOpen = null, medSel = "acet";
 // 체온·투약·병원 기록 창은 아래에서 올라오는 창(시안 C). 투약 약 고르기처럼 다시 그릴 때는 열린 창 안에서 바꿔요.
-const hPress = k => document.querySelectorAll("#gHealth .qadd button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === k)));
 function healthForm(k) {
-  if (!k) { const was = hOpen; hOpen = null; hPress(null); if (was && $("#hForm")) closeSheet(); return; }
+  if (!k) { const was = hOpen; hOpen = null; if (was && $("#hForm")) closeSheet(); return; }
   let f = $("#hForm");
   if (!f || !hOpen) {
     f = el("form", { id: "hForm", class: "recform hsheet" });
     openSheet(`${CARE_K[k]} 기록`, f);
-    sheetOnClose = () => { hOpen = null; hPress(null); };
+    sheetOnClose = () => { hOpen = null; };
   }
-  hOpen = k; hPress(k);
+  hOpen = k;
   const now = new Date(), dIn = el("input", { type: "date", id: "hfD", value: ymd(now), max: ymd(now), required: true, "aria-label": "날짜" }), tIn = timeWheel({ compact: true, id: "hfT", value: hm(now), "aria-label": "시간" });
   // 날짜는 '오늘 ▾' 작은 칩. 누르면 달력이 떠요.
   const dTx = el("span", {}), dSet = () => { const v = dIn.value, t = ymd(new Date()), y = ymd(new Date(Date.now() - 864e5)); dTx.textContent = `${v === t ? "오늘" : v === y ? "어제" : ""} ${+v.slice(5, 7)}/${+v.slice(8)} ▾`.trim(); };
@@ -6993,7 +6977,6 @@ function vtSheet(r) {
 }
 
 function setupGrow() {
-  document.querySelectorAll("#gHealth .qadd button").forEach(b => b.addEventListener("click", () => b.dataset.h === "book" ? hospBook() : healthForm(hOpen === b.dataset.h ? null : b.dataset.h)));
   $("#vxByDate").addEventListener("click", () => { vxTbl = false; vxMode = "date"; renderGrow(); });
   $("#vxByChk").addEventListener("click", () => { vxTbl = false; vxMode = "chk"; renderGrow(); });
   $("#vxByVac").addEventListener("click", () => { vxTbl = false; vxMode = "vac"; renderGrow(); });
@@ -8627,8 +8610,6 @@ function todoEditForm(id) {
   openSheet("할 일", f);
 }
 function setupTodos() {
-  $("#todoAddT").addEventListener("click", () => todoAddForm(true));
-  $("#todoAdd").addEventListener("click", () => todoAddForm(false));
   // A new day brings that day's calendar events in, even if the app stayed open past midnight.
   let day = ymd(new Date());
   const tick = () => { const d = ymd(new Date()); if (d !== day) { day = d; todoPrune(); if (syncMonths()) rebuildCare(); renderToday(); } };
@@ -9472,10 +9453,30 @@ async function runBot(text) {
 }
 // Voice input: the phone's own speech recognition (Web Speech API, ko-KR) turns speech into text,
 // which then goes through runBot like typed text. No Gemini call is used for the transcription.
+// 접종·검진은 이름을 새로 적지 않고 앱의 목록에서 골라요. 같은 접종이 두 줄로 생기지 않게, 이미 예약한 것도 그 예약이 열려요
+function bookPick(all) {
+  const bs = [...linkBooks("vac"), ...linkBooks("chk")].sort((a, b) => a.d.localeCompare(b.d)), top = all ? bs : bs.slice(0, 6);
+  openSheet("무엇을 예약했나요?", el("div", { class: "bkpick" }, ...top.map(b => { const { ev } = bkInfo(b.id);
+    return el("button", { type: "button", class: "lgo", onclick: () => { closeSheet(); bookSheet(b); } }, el("span", {}, b.title, el("small", { class: "lcnt", text: ev ? `${md(ev.d)} 예약됨` : b.booked ? "예약됨" : `${md(b.d)}부터` })), el("i", { "aria-hidden": "true", text: "›" })); }),
+    bs.length ? null : el("p", { class: "note", text: "남은 접종·검진이 없어요." }),
+    bs.length > top.length ? el("button", { type: "button", class: "btn ghost", text: `나머지 ${bs.length - top.length}개 보기`, onclick: () => bookPick(true) }) : null));
+}
+// 비서 + 메뉴의 윗부분: 지금 보는 탭에 넣을 수 있는 것. 화면마다 있던 추가 버튼을 여기로 모았어요 [아이콘, 이름, 여는 창]
+function plusItems() {
+  const todo = ["chk", "할 일 추가", () => todoAddForm(true)], ev = ["cal", "일정 추가", () => { calSel = calDayOpen && calSel || ymd(today0()); calCursor = parseYmd(calSel); if (curView() !== "cal") { calMode = "month"; location.hash = "#cal"; showView(); } showCalDay(); evForm(calSel, true); renderCal(); }];
+  const v = curView(), fix = houseTab === "fix", vax = ["vax", "접종·검진 예약", () => bookPick()];
+  if (v === "cal") return [ev, todo, vax];
+  if (v === "money") return [houseTab === "save" ? ["money", "적금 넣기", () => ledSheet(null, "save")] : ["money", fix ? "고정비 넣기" : "쓴 돈 넣기", () => ledAsk(["baby", "fix"].includes(houseTab) ? houseTab : "live")], ["money", "입금 넣기", () => ledSheet(null, "in")], ["clip", "은행 파일 불러오기", ledImportPick]];
+  if (v === "grow") return [["med", "투약 기록", () => healthForm("med")], ["hosp", "병원 예약", () => hospBook()], ["hosp", "병원 기록", () => healthForm("hosp")], vax, ["diary", "일기 쓰기", () => diarySheet(today0())]];
+  if (v === "tips") return [["tip", "꿀팁 영상·글 넣기", openAdd]];
+  return [todo, ev, vax];
+}
 function setupBotMic() {
   // "+" opens a small menu: photo of a pharmacy bag (camera) or pick one from the album. Mic and send stay in the bar.
   const menu = $("#botMenu"), plus = $("#botPlus");
-  const menuShow = on => { menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); plus.classList.toggle("on", on); };
+  const menuShow = on => { if (on) $("#botAdd").replaceChildren(...plusItems().map(([ic, t, go]) => el("button", { type: "button", role: "menuitem", onclick: () => { menuShow(false); go(); } }, el("i", { style: `--ic:var(--i-${ic})`, "aria-hidden": "true" }), t)));
+    $("#botCam").hidden = $("#botAlbum").hidden = !["home", "grow"].includes(curView());   // 약봉투는 홈과 기록에서만
+    menu.hidden = !on; plus.setAttribute("aria-expanded", String(on)); plus.classList.toggle("on", on); };
   plus.addEventListener("click", () => menuShow(menu.hidden));
   document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".plus-wrap")) menuShow(false); });
   $("#botCam").addEventListener("click", () => { menuShow(false); $("#botMedCam").click(); });
