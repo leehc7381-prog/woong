@@ -1649,20 +1649,45 @@ await t("홈 맨 위 카드: 대표 사진을 넣고 바꾸고 지우고, 기념
   await p.click("#homePhoto"); await p.click("#sheet button:text-is('사진 지우기')"); assert.equal(await p.locator("#homePhoto img").count(), 1); await p.click("#sheet button:text-is('정말 지울게요')"); await p.waitForSelector("#homePhoto.nopic"); assert.match(await hero(), /결혼 366일/);
   await a.say("분유 80ml 기록해"); await p.click("#tabHome"); await p.waitForSelector(".hrec"); assert.match(await p.innerText(".hrec"), /수유 1번 80ml/); await p.click(".hrec"); await p.waitForSelector("#gRec:visible"); assert.deepEqual(a.errors || [], []); await a.close();
 });
+// 전시관 흉내: 3D 는 CI 에서 그리지 않고, 앱과 주고받는 말만 봐요. put(…) 은 책을 닫을 때처럼 바뀐 것을 앱에 보내요
+const GAL = `<body><button id="out">돌아가기</button><label id="add"><span>사진 고르기</span><input id="pick" type="file"></label><dialog id="book"></dialog><script>
+  window.got = []; addEventListener("message", e => got.push(e.data)); const say = (type, d) => parent.postMessage({ type: "gallery:" + type, ...d }, location.origin);
+  document.querySelector("#out").onclick = () => { say("close"); say("close"); };
+  window.put = async (order, added, removed) => say("change", { order, removed, added: await Promise.all(added.map(async ([id, c]) => { const x = document.createElement("canvas"); x.width = 1600; x.height = 1200; const g = x.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1600, 1200); return { id, blob: await new Promise(k => x.toBlob(k, "image/jpeg")) }; })) });
+  say("ready");</script>`;
+const galOpen = async p => {
+  if (!await p.isVisible("#homeGallery")) await p.click("#homePhoto"); await p.click("#homeGallery"); await p.locator("#cloudGalleryOut").waitFor({ state: "detached" });
+  const f = await (await p.waitForSelector("#cloudGalleryFrame")).contentFrame(); await f.waitForFunction(() => got.some(d => d.photos));
+  return { f, ids: () => f.evaluate(() => got.filter(d => d.photos).at(-1).photos.map(x => x.id)), put: (...a) => f.evaluate(a => put(...a), a), said: t => f.locator("#appSay", { hasText: t }).waitFor() };
+};
+const galOut = async p => { await p.frameLocator("#cloudGalleryFrame").locator("#out").click(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); };
 await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘기고, 돌아가기·뒤로 가기는 전시관만 닫아요", async () => {
-  const a = await open("2026-12-22T14:30"), p = a.page, frame = p.locator("#cloudGalleryFrame"), got = []; let stub = true;
-  // 전시관 흉내: 3D 는 CI 에서 그리지 않고, 앱과 주고받는 말만 봐요
-  await p.route("**/gallery.html", r => { got.push(1); return stub ? r.fulfill({ contentType: "text/html", body: `<button id="out">돌아가기</button><script>addEventListener("message", e => { window.got = e.data; }); document.querySelector("#out").onclick = () => { for (let i = 0; i < 2; i++) parent.postMessage({ type: "gallery:close" }, location.origin); }; parent.postMessage({ type: "gallery:ready" }, location.origin);</script>` }) : r.continue(); });
-  await pickPic(p, "#homePhoto", "#336699"); await p.click("#homePhoto"); assert.equal(got.length, 0);
-  const inG = p.frameLocator("#cloudGalleryFrame"), openG = () => p.click("#homeGallery"), sheetOn = async () => { await frame.waitFor({ state: "detached" }); await p.clock.runFor(1000); assert.equal(await p.innerText("#sheetTitle"), "대표 사진"); assert.equal(await p.isVisible("#sheet"), true); };
-  await openG(); await p.locator("#cloudGalleryOut").waitFor({ state: "detached" });
-  const d = await p.frames().find(f => f.url().endsWith("gallery.html")).waitForFunction(() => window.got).then(h => h.jsonValue());
-  assert.equal(d.type, "gallery:set"); assert.equal(d.saves, false); assert.equal(d.hero, await p.getAttribute("#homePhoto img", "src"));
-  await inG.locator("#out").click(); await sheetOn();
-  await openG(); await frame.waitFor(); await p.goBack(); await sheetOn();
-  // 진짜 전시관 파일: 3D 를 못 받아도 (시험은 바깥 주소를 막아요) 돌아올 수 있어요
-  stub = false; await openG(); await inG.locator("#msg:has-text('열지 못했어요')").waitFor(); await p.click("#cloudGalleryOut"); await sheetOn();
+  const a = await open("2026-12-22T14:30"), p = a.page, frame = p.locator("#cloudGalleryFrame"); let stub = true, loads = 0;
+  await p.route("**/gallery.html", r => { loads++; return stub ? r.fulfill({ contentType: "text/html", body: GAL }) : r.continue(); });
+  await pickPic(p, "#homePhoto", "#336699"); await p.click("#homePhoto"); assert.equal(loads, 0);
+  const sheetOn = async () => { await frame.waitFor({ state: "detached" }); await p.clock.runFor(1000); assert.equal(await p.innerText("#sheetTitle"), "대표 사진"); assert.equal(await p.isVisible("#sheet"), true); };
+  const g = await galOpen(p), [d, d2] = await g.f.evaluate(() => got);
+  assert.equal(d.type, "gallery:set"); assert.equal(d.saves, false); assert.equal(d.hero, await p.getAttribute("#homePhoto img", "src")); assert.deepEqual([d2.photos, d2.saves], [[], true]);
+  await p.frameLocator("#cloudGalleryFrame").locator("#out").click(); await sheetOn();
+  await galOpen(p); await p.goBack(); await sheetOn();
+  // 진짜 전시관 파일: 3D 를 못 받아도 (시험은 바깥 주소를 막아요) 돌아올 수 있고, 앱이 건드리는 칸이 그대로 있어요
+  stub = false; await p.click("#homeGallery"); const real = p.frameLocator("#cloudGalleryFrame"); await real.locator("#msg:has-text('열지 못했어요')").waitFor();
+  for (const q of ["#pick", "#add span", "dialog#book", "#snd[aria-pressed]"]) assert.equal(await real.locator(q).count(), 1, q);
+  await p.click("#cloudGalleryOut"); await sheetOn();
   await p.goBack(); await p.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await p.isVisible("#homeView"), true); await a.close();
+});
+await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 8장까지예요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page; await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); 
+  const tips = async () => { await p.evaluate(() => { location.hash = "#tips"; }); await p.waitForFunction(() => document.querySelectorAll("#list .tcard").length > 10); let n = -1; for (;;) { const c = await p.locator("#list .tcard").count(); if (c === n) break; n = c; await p.waitForTimeout(1500); } await p.click("#tabHome"); return n; }, before = await tips();   // 꿀팁 목록에는 안 섞여요
+  await pickPic(p, "#homePhoto", "#336699"); let g = await galOpen(p); await g.put(["a", "b"], [["a", "#a33"], ["b", "#3a3"]], []); await g.said("2장을 저장했어요"); await galOut(p);
+  g = await galOpen(p); assert.deepEqual(await g.ids(), ["a", "b"]); assert.match(await g.f.evaluate(() => got.at(-1).photos[0].src), /^data:image\/jpeg/);
+  await g.put(["b", "a"], [], []); await g.said("차례를 저장했어요"); await g.put(["a"], [], ["b"]); await g.said("1장을 뺐어요"); await g.f.click("#appSay button"); await g.said("되돌렸어요"); assert.deepEqual(await g.ids(), ["b", "a"]);
+  await g.put(["b"], [], ["a"]); await g.said("1장을 뺐어요"); await galOut(p); g = await galOpen(p); assert.deepEqual(await g.ids(), ["b"]);
+  const more = Array.from({ length: 9 }, (_, i) => ["c" + i, "#333"]); await g.put(["b", ...more.map(x => x[0])], more, []); await g.said("8장까지 저장돼서 2장은"); await g.f.waitForFunction(() => got.at(-1).photos?.length === 8);
+  // 책을 펴 둔 채 뒤로 가도 넣은 사진을 저장해요
+  await g.f.evaluate(() => { const b = document.querySelector("#book"); b.showModal(); b.addEventListener("close", () => put(["b"], [], ["c0", "c1", "c2", "c3", "c4", "c5", "c6"])); }); await p.goBack(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); await p.waitForTimeout(500);
+  assert.equal(await p.locator("iframe").count(), 0); g = await galOpen(p); assert.deepEqual(await g.ids(), ["b"]); await galOut(p);
+  await p.goBack(); assert.equal(await tips(), before); await a.close();
 });
 await t("화면 테마: 설정 맨 위에서 고르고, 클레이는 홈이 바뀌고, 골라 둔 색은 안 지워져요", async () => {
   const a = await open("2026-12-22T14:30", { ls: { "yw.color": "dark" } }), p = a.page, root = k => p.evaluate(k => document.documentElement.getAttribute(k), k);
@@ -1891,6 +1916,19 @@ if (EMU) {
     await b.page.click("#homeAnn"); await b.page.fill("#annWed", "2025-12-22"); await b.page.click("#sheet button[type=submit]"); await a.page.waitForFunction(() => /결혼 366일/.test(document.querySelector(".hero").textContent)); assert.equal(await a.page.locator("#homePhoto img").count(), 1);
     assert.equal(JSON.stringify(await famGet("t-home")).includes("data:image"), false);
     await a.page.click("#homePhoto"); await a.page.click("#sheet button:text-is('사진 지우기')"); await a.page.click("#sheet button:text-is('정말 지울게요')"); await b.page.waitForSelector("#homePhoto.nopic"); assert.match(await b.page.innerText(".hero"), /결혼 366일/); await a.close(); await b.close();
+  });
+  await t("두 폰: 사진 도서관에 넣은 사진은 같이 보이고, 그새 다른 폰이 넣은 사진은 안 지워지고, 인터넷이 없으면 저장 못 했다고 말해요", async () => {
+    await famPut("t-lib", base); const [a, b] = await two("t-lib"); for (const x of [a, b]) { await x.page.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); await x.page.waitForSelector("#homePhoto"); }
+    await pickPic(a.page, "#homePhoto", "#336699"); await b.page.waitForSelector("#homePhoto img");
+    let g = await galOpen(a.page), h = await galOpen(b.page); await g.put(["a1"], [["a1", "#a33"]], []); await g.said("1장을 저장했어요");
+    await h.put(["b1"], [["b1", "#33a"]], []); await h.said("1장을 저장했어요"); await galOut(a.page); g = await galOpen(a.page); assert.deepEqual(await g.ids(), ["b1", "a1"]);
+    await g.put(["a1"], [], ["b1"]); await g.said("1장을 뺐어요"); await galOut(b.page); h = await galOpen(b.page); assert.deepEqual(await h.ids(), ["a1"]);
+    const doc = Object.keys((await famGet("t-lib")).growth || {}); assert.equal(doc.includes("lib"), false);
+    await b.page.evaluate(() => firebase.firestore().disableNetwork()); await h.put(["a1", "b2"], [["b2", "#777"]], []); await h.said("저장하지 못했어요"); await b.page.evaluate(() => firebase.firestore().enableNetwork());
+    await h.f.click("#appSay button"); await h.said("1장을 저장했어요"); await galOut(a.page); g = await galOpen(a.page); assert.deepEqual(await g.ids(), ["a1", "b2"]); await b.close();
+    // 백업 파일에도 들어가요
+    await galOut(a.page); await a.page.goBack(); await a.page.waitForSelector("#sheet", { state: "hidden" }); await goSet(a.page, "공통"); const [dl] = await Promise.all([a.page.waitForEvent("download"), a.page.click("button:text-is('백업 파일 저장')")]);
+    assert.deepEqual(JSON.parse(readFileSync(await dl.path(), "utf8")).tips.map(x => x.id).filter(x => x.startsWith("lib-")).sort(), ["lib-a1", "lib-b2"]); await a.close();
   });
   await t("두 폰: 각자 보냈다고 누르면 둘 다 남아요", async () => {
     await famPut("t-house", { ...base, growth: { fix: { faa1: { t: "통신비", k: "m", a: 100000, d: 10, p: "card" } }, hset: { full: 1, bud: 900000 } } }); const [a, b] = await two("t-house");
