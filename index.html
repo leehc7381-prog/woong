@@ -237,7 +237,7 @@ section.today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; 
 .todos li.asking { background: var(--accent-soft); border-radius: 10px; }
 .todos li.donetog { border-top: 1px dashed var(--line); padding: 6px 2px; }
 .todos li.donetog button { border: 0; background: none; color: var(--muted); font-size: .8rem; padding: 4px 0; font-weight: 700; }
-.todos li.done .when { flex: none; font-size: max(var(--fmin), .68rem); color: var(--muted); }
+.todos li.doneday { border-top: 0; padding: 0 2px; } .todos li.doneday button { min-height: 40px; font-weight: 400; } .todos li.doneday b { color: var(--ink); font-weight: 700; margin-right: 6px; }
 .todos .empty { color: var(--muted); font-size: .86rem; padding: 4px 2px; border: 0; }
 .bot .qm, .bot .am { font-size: .9rem; border-radius: 14px; padding: 8px 12px; white-space: pre-wrap; line-height: 1.5; max-width: 88%; }
 .bot .qm { justify-self: end; background: var(--accent-soft); border-radius: 14px 14px 4px 14px; }
@@ -929,10 +929,11 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 .tdo { display: flex; align-items: center; gap: 8px; } .tdo .tadd { white-space: nowrap; } .todo .duec, .todo .late { margin-right: 6px; } .todo .gcard-h { flex-wrap: nowrap; }
 /* 정렬과 + 추가는 높이·모서리·글씨를 똑같이 */
 /* 정렬: 보이는 것은 작은 알약(.lsv)이고, 그 위에 안 보이는 select 가 넓게 덮여 있어요 (누르기 쉽게 44px, 아이폰이 화면을 키우지 않게 16px) */
-.tdo { position: relative; flex: none; }
+.tdo { flex: none; gap: 10px; } .lsw { position: relative; }
+:root .tnew { position: relative; height: 26px; min-height: 26px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: none; box-shadow: none; color: var(--accent); font: 700 12px/24px var(--f-body); white-space: nowrap; } .tnew::before { content: ""; position: absolute; inset: -10px -8px -10px -2px; }
 .lsv { display: block; height: 26px; line-height: 24px; box-sizing: border-box; padding: 0 22px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 8px center / 10px no-repeat; color: var(--muted); font: 400 12px/24px var(--f-body); white-space: nowrap; }
-.tdo > .lsort { position: absolute; inset: -9px -8px; width: calc(100% + 16px); height: 44px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px !important; cursor: pointer; }
-.tdo:focus-within .lsv { outline: 2px solid var(--accent); outline-offset: 2px; } .tdo:has(.lsort:not(:focus-visible)) .lsv { outline: none; }
+.lsw > .lsort { position: absolute; inset: -9px -2px -9px -8px; width: calc(100% + 10px); height: 44px; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px !important; cursor: pointer; }
+.lsw:focus-within .lsv { outline: 2px solid var(--accent); outline-offset: 2px; } .lsw:has(.lsort:not(:focus-visible)) .lsv { outline: none; }
 .todos .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; font-size: max(var(--fmin), .78rem); line-height: 1.5; color: var(--muted); }
 .todos .duty b { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--sh); color: var(--sh-ink); font-weight: 700; }   /* 색은 달력의 근무 칩과 같은 변수 */
 :root:not([data-skin="board"], [data-skin="press"], [data-skin="clay"]) .todo .todos { gap: 8px; }
@@ -1727,11 +1728,11 @@ body { background-image: var(--tex); background-attachment: fixed; }
   <div id="homeView" class="view">
     <section class="today" id="today" aria-label="오늘"></section>
     <section class="gcard todo" aria-label="오늘 할 일">
-      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select></span></div>
+      <div class="gcard-h"><h3>오늘 할 일</h3><span class="tdo"><span class="lsw"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSortT" aria-label="오늘 할 일 정렬"></select></span><button type="button" class="tnew" id="todoNewT" aria-label="오늘 할 일 추가">+ 추가</button></span></div>
       <ul class="todos" id="todoListT"></ul>
     </section>
     <section class="gcard todo" aria-label="나중에 할 일">
-      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select></span></div>
+      <div class="gcard-h"><h3>나중에 할 일</h3><span class="tdo"><span class="lsw"><span class="lsv" aria-hidden="true"></span><select class="lsort" id="todoSort" aria-label="나중에 할 일 정렬"></select></span><button type="button" class="tnew" id="todoNewL" aria-label="나중에 할 일 추가">+ 추가</button></span></div>
       <ul class="todos" id="todoList"></ul>
     </section>
   </div>
@@ -7471,7 +7472,8 @@ function renderCal() {
   $("#calDay").replaceChildren(...(es.length ? es.map(e => el("div", { class: "ev" + (e.done ? " vdone" : "") + (!e.vax || bookEv(e) ? " edit" : "") + (evEditId === e.id ? " editing" : ""), style: evStyle(e),
     ...(e.vax && !bookEv(e) ? {} : { role: "button", tabindex: "0", "aria-label": `${e.title} 고치기`, onclick: ev => { if (ev.target.closest("button")) return; if (bookEv(e)) { bookSheet(bookEv(e), true); return; } evDelAsk = null; evForm(null, true, e.id); renderCal(); }, onkeydown: ev => { if (ev.key === "Enter" && ev.target === ev.currentTarget) ev.currentTarget.click(); } }) },
     el("span", { class: "tm", text: e.d2 ? (calSel === e.d && e.t ? e.t : "종일") : e.t || "하루" }),
-    el("span", {}, el("span", { class: "ti" }, el("i"), e.title, e.m ? el("span", { class: "memo1", title: "메모 있음", "aria-label": "메모 있음", text: " 📝" }) : null), el("small", { text: e.vax || e.vk ? (e.done ? `${e.done} 완료 · ` : "") + e.note : (e.hv && e.done && hospRec(e.id) ? "다녀왔어요 · " : "") + WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") })),
+    el("span", {}, el("span", { class: "ti" }, el("i"), e.title), el("small", { text: e.vax || e.vk ? (e.done ? `${e.done} 완료 · ` : "") + e.note : (e.hv && e.done && hospRec(e.id) ? "다녀왔어요 · " : "") + WHO_EV[e.who][0] + (e.d2 ? ` · ${evRange(e)} (${Math.round((parseYmd(e.d2) - parseYmd(e.d)) / 864e5) + 1}일)` : "") }),
+      (m => m ? el("span", { class: "evmemo", text: m }) : null)(e.m || (e.bk && !e.done ? bkInfo(e.bk).m : ""))),   // 메모는 안 눌러도 바로. 가는 날을 안 정한 접종·검진은 예약 메모
     e.vax || bookEv(e) ? vaxBtns(e)
       : evDelAsk === e.id ? el("span", { class: "delask" }, el("button", { type: "button", class: "yes", "aria-label": `${e.title} 정말 지우기`, text: "지울게요", onclick: () => { evDelAsk = null; evDelete(e.id); } }),
           el("button", { type: "button", text: "취소", onclick: () => { evDelAsk = null; renderCal(); } }))
@@ -8274,7 +8276,6 @@ function todoItem(v, hand) {
     when,
     v.st === 2 && !v.done ? el("span", { class: "duec", text: "날짜 미정" }) : null,
     old ? el("span", { class: "late", title: `${md(v.d)} 마감인데 못 끝낸 일`, "aria-label": `${md(v.d)} 마감, 밀린 일`, text: v.d === yest ? "어제" : md(v.d) }) : null,
-    v.done && v.dt ? el("span", { class: "when", text: v.dt === ymd(t0) ? "오늘" : v.dt === yest ? "어제" : md(v.dt) }) : null,
     todoDelAsk === v.id ? el("span", { class: "delask" },
         el("button", { type: "button", class: "yes", "aria-label": `${v.x} 정말 지우기`, text: v.evs?.length && !v.done ? "캘린더에서도 지울게요" : "지울게요", onclick: () => { todoDelAsk = null; todoDel(v.id); } }),
         el("button", { type: "button", text: "취소", onclick: () => { todoDelAsk = null; renderTodos(); } }))
@@ -8313,6 +8314,14 @@ function dutyRow() {
   const t = today0(), a = shiftOn(ymd(t)), b = shiftOn(ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))); if (!a || !b) return null;
   return el("li", { class: "duty" }, el("a", { class: "tx", href: "#cal", "aria-label": `아빠 근무, 오늘 ${a.l}, 내일 ${b.l}` }, "오늘은 ", nm(a), ", 내일은 ", nm(b)));
 }
+// 끝낸 일은 끝낸 날짜별로 묶어서, 날짜를 누르면 접었다 펴요. 최근 날짜가 위, 처음에는 맨 위 날짜만 펴 있어요
+const doneDayOpen = {};
+function doneRows(k, list, item) {
+  const t = ymd(today0()), by = {}, dayOf = x => { const d = x.b ? x.b.booked : x.e ? todos[calMarkId(x.e)]?.dt || (ymdOk(x.e.done) ? x.e.done : x.e.d) : x.dt || x.d; return ymdOk(d) && d < t ? d : t; };
+  for (const x of list) (by[dayOf(x)] ||= []).push(x);
+  return Object.keys(by).sort().reverse().flatMap((d, i) => { const on = doneDayOpen[k + d] ?? i === 0;
+    return [el("li", { class: "donetog doneday" }, el("button", { type: "button", "aria-expanded": String(on), onclick: () => { doneDayOpen[k + d] = !on; todoDelAsk = null; renderTodos(); } }, el("b", { text: d === t ? `오늘 ${mdDow(d)}` : mdDow(d) }), `${by[d].length}개 ${on ? "▴" : "▾"}`)), ...(on ? by[d].map(item) : [])]; });
+}
 function renderTodos() {
   if (todoDragging) return;
   if (!$("#todoList")) return;
@@ -8332,7 +8341,7 @@ function renderTodos() {
     $(ul).replaceChildren(...(duty ? [duty] : []), ...(n ? rows : [el("li", { class: "empty", text: nDone ? "남은 일이 없어요. 수고했어요!" : empty })]),
       ...(nDone ? [el("li", { class: "donetog" }, el("button", { type: "button", "aria-expanded": String(open),
         text: open ? `끝낸 일 ${nDone}개 접기 ▴` : `끝낸 일 ${nDone}개 보기 ▾`, onclick: () => { todoOpen[k] = !todoOpen[k]; todoDelAsk = null; renderTodos(); } }))] : []),
-      ...(open ? doneList.map(item) : []),
+      ...(open ? doneRows(k, doneList, item) : []),
       ...(open && k === "L" ? [el("li", { class: "clrdone" }, todoDelAsk === "done:L"
         ? el("span", { class: "delask" }, el("span", { class: "tx", text: `끝낸 일 ${nDone}개를 지울까요?` }),
             el("button", { type: "button", class: "yes", text: "지울게요", onclick: () => { todoDelAsk = null; const ids = doneList.filter(v => !v.e && !v.b).map(v => v.id); ids.forEach(id => { todoDropAhead(todos[id]); delete todos[id]; }); renderTodos(); todoWriteMany(ids); } }),
@@ -8340,6 +8349,7 @@ function renderTodos() {
         : el("button", { type: "button", class: "del", text: `끝낸 일 ${nDone}개 지우기`, onclick: () => { todoDelAsk = "done:L"; renderTodos(); } }))] : []));
     if (was && isFlat()) for (const li of $(ul).children) if (li.dataset.id && now.has(li.dataset.id) && !was.has(li.dataset.id)) li.classList.add("stuck");
     const sel = $(k === "T" ? "#todoSortT" : "#todoSort"); if (!sel.options.length) { sel.append(...TODO_SORT.map(([m, nm]) => el("option", { value: m, text: nm }))); sel.onchange = () => { todoSort[k] = sel.value; lsSet("yw.todoSort2", JSON.stringify(todoSort)); renderTodos(); }; }
+    $(k === "T" ? "#todoNewT" : "#todoNewL").onclick = () => { todoAddForm(k === "T"); setTimeout(() => $("#todoNew")?.focus(), 50); };
     sel.value = todoSort[k]; sel.previousElementSibling.textContent = TODO_SORT.find(([m]) => m === todoSort[k])[1];
   }
 }
