@@ -1856,7 +1856,8 @@ await t("종이 활판: 사진 옆 날짜들은 이름은 왼쪽, 값은 오른�
   for (const width of [320, 390]) {
     const a = await open("2026-12-30T09:00", { ls: { "yw.skin": "press" } }), p = a.page; await p.setViewportSize({ width, height: 844 });
     await p.click("#homeAnn"); await p.fill("#annMet", "2023-12-13"); await p.fill("#annWed", "2025-12-22"); await p.click("#sheet button[type=submit]"); await p.waitForSelector(".hann .nv");
-    const rows = await p.$$eval(".hann > span, .hev", x => x.map(e => { const l = e.firstElementChild.getBoundingClientRect(), v = e.querySelector(".nv").getBoundingClientRect(); return [l.left, v.right, v.top + v.height / 2, v.left - l.right].map(Math.round); }));
+    // 저장이 끝나면 카드를 새로 그려요. 찾는 것과 재는 것을 한 번에 해서 그 사이에 바뀐 옛 칸을 재지 않게
+    const rows = await p.evaluate(() => [...document.querySelectorAll(".hann > span, .hev")].map(e => { const l = e.firstElementChild.getBoundingClientRect(), v = e.querySelector(".nv").getBoundingClientRect(); return [l.left, v.right, v.top + v.height / 2, v.left - l.right].map(Math.round); }));
     assert.equal(rows.length, 3); assert.equal(new Set(rows.map(r => r[0])).size, 1); assert.equal(new Set(rows.map(r => r[1])).size, 1, JSON.stringify(rows));
     assert.ok(Math.abs((rows[2][2] - rows[1][2]) - (rows[1][2] - rows[0][2])) <= 1, JSON.stringify(rows)); assert.ok(rows.every(r => r[3] >= 4), JSON.stringify(rows));
     await a.close();
