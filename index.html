@@ -9109,7 +9109,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
   };
   const close = () => { if (!closing) { closing = true; history.back(); } };   // 두 번 눌러도 한 칸만 돌아가게
   // 전시관의 돌아가기 버튼은 3D 가 켜져야 나와요. 켜지는 동안이나 못 켰을 때 갇히지 않게 앱이 하나 띄워 둬요.
-  const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;right:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
+  const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;left:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
   const ready = async () => {
     out.remove(); pick(false); inside("#book")?.addEventListener("close", () => { bookAt = Date.now(); }); post({ hero, saves: false });
     hang(0, list);
