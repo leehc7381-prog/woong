@@ -39,7 +39,7 @@
 - `families/{가족코드}/books/{YYYY-MM}`: 2027년 1월 것부터 가계부와 일기를 달마다. 모양은 `growth` 와 같고 `diary, money, led, lad, lmv, lnm, lkp, lsp, lbk` 칸만 있어요. 그 전 것은 가족 문서에 그대로 있고, 앱은 늘 둘을 합쳐서 `growth` 로 봐요. 이 칸들을 저장할 때는 `fam.update` 를 바로 쓰지 말고 `houseSave`·`moneySave`·`diaryPut`·`ledTx`(안에서 `bookPlan` 이 자리를 정해요)를 써요. 자세한 규칙은 `docs/storage-plan.md`
 - `families/{가족코드}/tips/{id}`: 꿀팁
 - `families/{가족코드}/tips/home-card`: 홈 맨 위 카드의 대표 사진(`img`, 640×640 으로 줄인 것)과 기념일(`met`, `wed`). `createdAt` 이 없어서 꿀팁 목록에는 안 나와요. 저장소가 공개라 진짜 사진과 날짜는 코드·시험에 넣지 않아요
-- `families/{가족코드}/tips/lib-{사진id}`: 사진 도서관 책에 넣은 사진. 한 장에 문서 하나(`lib` 차례, `img` 긴 변 1280 이하로 줄인 JPEG, `at`). 목록 문서가 없어서 장수(`LIB_MAX`, 지금 20. 전시관 액자 수와 같게)를 늘리거나 `img` 를 https 주소로 바꿔도 넣은 사진은 그대로예요. 도서관을 열 때만 받아요. 백업 파일에도 들어가요
+- `families/{가족코드}/tips/lib-{사진id}`: 사진 도서관 책에 넣은 사진. 한 장에 문서 하나(`lib` 차례, 고래의 방은 `lib` 대신 `whale`, `img` 긴 변 1280 이하로 줄인 JPEG, `at`). 목록 문서가 없어서 장수(`LIB_MAX`, 지금 방마다 50. 전시관 액자 수와 같게)를 늘리거나 `img` 를 https 주소로 바꿔도 넣은 사진은 그대로예요. 도서관에 들어가면 들어간 방의 사진만 받아요. 백업 파일에도 들어가요
 - `families/{가족코드}/categories/{id}`: AI가 새로 만든 카테고리
 
 ## 가계부의 '우리 집' (공동통장·공동카드)
@@ -79,7 +79,7 @@
 
 ## 아침 알림
 - `.github/workflows/morning-push.yml` 이 `scripts/morning-push.mjs` 를 돌려서 (한 시간마다 예약해요. GitHub 가 늦게 돌려도 3시간 안에 보낼 알림은 그 시각까지 기다렸다가 보내요), 휴대폰마다 고른 시간(오른쪽 위 톱니 설정, 기본 07:00)에 오늘 할 일·일정·아빠 근무를 웹 푸시로 보내요. 보낸 날은 `sent` 에 적어서 하루 한 번만 가요.
-- 지한이 사진 도서관: `gallery.html` 은 따로 만든 3D 전시관 파일이에요. 홈 대표 사진 창의 버튼(`openCloudGallery`)을 누를 때만 iframe 으로 불러와요. 새 버전이 오면 파일만 통째로 바꾸고 `node scripts/gallery-patch.mjs` 를 돌려요 (받은 파일에 없는 것: 눈 오는 메인 홀, 눈 언덕, 액자 20개와 번호판, 벽 발판 위의 사진첩, 휴대폰 줄무늬 고침). 진짜 사진은 파일에 넣지 않고 열 때 앱이 대표 사진을 넘겨요. 앱이 전시관 안의 `#pick`, `#add span`, `#book`, `#snd` 를 건드리니 새 버전에도 있어야 해요.
+- 지한이 사진 도서관: `gallery.html` 은 따로 만든 3D 전시관 파일이에요. 홈 대표 사진 창의 버튼(`openCloudGallery`)을 누를 때만 iframe 으로 불러와요. 새 버전이 오면 파일만 통째로 바꾸고 `node scripts/gallery-patch.mjs` 를 돌려요 (받은 파일에 없는 것: 눈 오는 메인 홀, 눈 언덕, 액자 50개와 번호판, 옆의 고래의 방(액자 50개, 글은 `scripts/gallery-whale.js`), 벽 발판 위의 사진첩, 휴대폰 줄무늬 고침). 진짜 사진은 파일에 넣지 않고 열 때 앱이 대표 사진을 넘겨요. 앱이 전시관 안의 `#pick`, `#add span`, `#book`, `#snd` 를 건드리니 새 버전에도 있어야 해요.
 - 뒤로 가기는 맨 위 팝업부터 닫아요. 새 팝업을 만들면 `index.html` 의 `POPUPS` 목록에 넣어요 (`openSheet` 로 여는 시트는 이미 들어 있어요).
 - 알림 내용 계산, 예정일·근무 기준일·접종표는 `woong-data.js` 한 곳에 있고 앱과 알림 작업이 같이 써요. `node scripts/test-digest.mjs` 로 시험해요 (PR 마다 자동).
 - 저장소 Secret `WOONG_FAMILY` 에 가족 코드를 넣어야 해요. 앱에서 가족 코드를 바꾸면 이것도 바꿔야 해요. 알림 열쇠는 앱이 `events.pushKey` 에, 휴대폰별 구독은 `events.push.<id>` 에 둬요 (규칙 변경 없음).
