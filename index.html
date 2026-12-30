@@ -3292,8 +3292,8 @@ async function dumpCol(name) {
   // 사진이 많으면 한 번에 못 받을 수 있어서 스무 개씩 이어 받아요. 끝까지 못 받았으면 partial 로 알려요
   if (fam) try {
     const out = []; for (let last = null; ;) {
-      let q = db.collection(name).orderBy(firebase.firestore.FieldPath.documentId()).limit(20); if (last) q = q.startAfter(last);
-      const s = await libWait(q.get({ source: "server" })); out.push(...s.docs.map(d => ({ id: d.id, data: d.data() }))); if (s.size < 20) return out; last = s.docs[s.size - 1];
+      let q = db.collection(name).orderBy(firebase.firestore.FieldPath.documentId()).limit(name === "tips" && last?.id >= LIB_ID ? 8 : 20); if (last) q = q.startAfter(last);
+      const s = await libWait(q.get({ source: "server" })); out.push(...s.docs.map(d => ({ id: d.id, data: d.data() }))); if (s.size < (name === "tips" && last?.id >= LIB_ID ? 8 : 20)) return out; last = s.docs[s.size - 1];
     }
   } catch {}
   const snap = await new Promise(res => { const un = db.collection(name).onSnapshot(s => { res(s); try { un && un(); } catch {} }); });
@@ -9012,6 +9012,7 @@ function homePhotoSheet() {
 }
 // ---------- 지한이 사진 도서관 (3D) ----------
 // 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자. 고래의 방 사진은 lib 대신 whale), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때, t: 찍은 때 (모르면 없음) }.
+// 짧은 동영상은 첫 장면이 img 이고 v: { n: 조각 수, d: 초, type } 가 더 있어요. 영상은 tips/lib-<id>~0, ~1 … = { vb: base64 조각 } 으로 나눠 두고, 재생할 때만 받아요.
 // 가족 문서(1MB)와 섞이지 않고 규칙도 그대로예요. createdAt 이 없어서 꿀팁 목록에는 안 나오고, 도서관을 열 때만 lib 이 있는 문서를 받아요.
 // 목록 문서가 따로 없어서, 장수(LIB_MAX)를 늘리거나 img 를 다른 저장소 주소로 바꿔도 이미 넣은 사진은 그대로 써요.
 const LIB_ID = "lib-", LIB_MAX = 50, LIB_IMG_MAX = 400000, LIB_WAIT = 30000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
@@ -9031,7 +9032,7 @@ async function libList(room, server) {
     }
   } else docs = (await dumpCol("tips")).map(d => ({ id: d.id, ...d.data }));
   return docs.filter(d => d.id.startsWith(LIB_ID) && typeof d[f] === "number" && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(d.img || ""))
-    .map(d => ({ id: d.id.slice(LIB_ID.length), n: d[f], img: d.img, at: d.at || 0, t: +d.t || 0 })).sort((a, b) => a.n - b.n || a.at - b.at);
+    .map(d => ({ id: d.id.slice(LIB_ID.length), n: d[f], img: d.img, at: d.at || 0, t: +d.t || 0, v: readClip(d.v) })).sort((a, b) => a.n - b.n || a.at - b.at);
 }
 async function libShrink(blob) {
   const u = URL.createObjectURL(blob), im = new Image();
@@ -9045,6 +9046,27 @@ async function libShrink(blob) {
     throw new Error("too big");
   } finally { URL.revokeObjectURL(u); }
 }
+const LIB_PART = 700000, partId = (id, k) => LIB_ID + id + "~" + k;
+async function libClipPut(id, blob) {   // 조각을 먼저 넣고, 사진 문서는 나중에. 도중에 끊겨도 틀 수 없는 액자가 생기지 않아요
+  const u = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }), b = u.slice(u.indexOf(",") + 1), n = Math.ceil(b.length / LIB_PART);
+  for (let k = 0; k < n; k++) await libWait(db.collection("tips").doc(partId(id, k)).set({ vb: b.slice(k * LIB_PART, (k + 1) * LIB_PART) }));
+  return n;
+}
+async function libClipGet(id, v) {
+  const parts = []; if (!fam) { const all = new Map((await dumpCol("tips")).map(d => [d.id, d.data])); for (let k = 0; k < v.n; k++) parts.push(all.get(partId(id, k))?.vb); }
+  else for (let k = 0; k < v.n; k++) parts.push((await libWait(db.collection("tips").doc(partId(id, k)).get())).data()?.vb);
+  if (!parts.length || parts.some(x => !x)) throw new Error("video"); return (await fetch(`data:${v.type};base64,${parts.join("")}`)).blob();
+}
+// 뺀 동영상의 조각은 되돌릴 수 있게 바로 지우지 않고 적어 뒀다가, 다음에 도서관을 열 때 지워요
+const libTrash = f => { let m = {}; try { m = JSON.parse(localStorage.getItem("yw.libTrash") || "{}") || {}; } catch {} if (f) { f(m); try { localStorage.setItem("yw.libTrash", JSON.stringify(m)); } catch {} } return m; };
+async function libSweep() {
+  for (const [id, n] of Object.entries(libTrash())) try {
+    const there = fam ? (await libWait(db.collection("tips").doc(LIB_ID + id).get({ source: "server" }))).exists : (await dumpCol("tips")).some(d => d.id === LIB_ID + id);
+    if (!there) for (let k = 0; k < n; k++) await libWait(db.collection("tips").doc(partId(id, k)).delete());
+    libTrash(m => { delete m[id]; });
+  } catch { return; }
+}
+const readClip = v => v && Number.isInteger(v.n) && v.n > 0 && v.n < 12 && /^video\/(mp4|webm)$/.test(v.type) ? { n: v.n, d: +v.d || 0, type: v.type } : null;
 async function libWrite(sets, dels) {   // sets = [[id, 바꿀 것, 새 문서인지]]
   const col = db.collection("tips"), ref = id => col.doc(LIB_ID + id);
   if (!fam) { for (const [id, v, isNew] of sets) await (isNew ? ref(id).set(v) : ref(id).update(v)); for (const id of dels) await ref(id).delete(); return; }
@@ -9057,8 +9079,9 @@ async function libSave(room, { order, add, rem }) {
   const { f } = LIB_ROOMS[room], now = await libList(room, true), have = new Map(now.map(p => [p.id, p])), gone = []; now.reduce((k, p, i) => rem.has(p.id) ? (gone.push({ ...p, n: k + i / 1000 }), k) : k + 1, 0);   // 되돌릴 때 설 자리: 앞에 남은 장수
   const kept = now.filter(p => !rem.has(p.id)).length, fresh = order.filter(id => add.has(id) && !have.has(id)), fit = new Set(fresh.slice(0, Math.max(0, LIB_MAX - kept)));
   const list = order.filter(id => (have.has(id) && !rem.has(id)) || fit.has(id)); for (const p of now) if (!rem.has(p.id) && !list.includes(p.id)) list.push(p.id);
-  const sets = [], t0 = Date.now(); for (const [i, id] of list.entries()) { if (fit.has(id)) { const { blob, t } = add.get(id); sets.push([id, { [f]: i, img: await libShrink(blob), at: t0 + i, ...(t ? { t } : {}) }, true]); } else if (have.get(id).n !== i) sets.push([id, { [f]: i }, false]); }
+  const sets = [], t0 = Date.now(); for (const [i, id] of list.entries()) { if (fit.has(id)) { const { blob, t, video, d } = add.get(id), v = video ? { v: { n: await libClipPut(id, video), d, type: video.type } } : {}; sets.push([id, { [f]: i, img: await libShrink(blob), at: t0 + i, ...(t ? { t } : {}), ...v }, true]); } else if (have.get(id).n !== i) sets.push([id, { [f]: i }, false]); }
   if (sets.length || gone.length) await libWrite(sets, gone.map(p => p.id));
+  if (gone.some(p => p.v)) libTrash(m => { for (const p of gone) if (p.v) m[p.id] = p.v.n; });
   return { added: fit.size, over: fresh.length - fit.size, gone };
 }
 let libLine = Promise.resolve();   // 저장은 한 줄로. 나갔다가 바로 다시 열어도 앞의 저장이 끝난 뒤에 받아요
@@ -9066,8 +9089,8 @@ function libOpen() {
   const waits = LIB_ROOMS.map(() => ({ order: [], add: new Map(), rem: new Set() })), kept = []; let g = null;
   const tell = (msg, bad, btn, fn) => { if (!g.say(msg, btn, fn)) bad ? alertBanner(msg) : doneNote(msg); };
   // 한 번 받은 방은 전시관을 닫을 때까지 들고 있다가, 다시 들어가면 바로 걸어요. 저장하면 새로 받아요
-  const load = room => { if (!kept[room]) { const p = kept[room] = libLine.then(() => libList(room)).then(l => l.map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t }))); p.catch(() => { if (kept[room] === p) kept[room] = null; }); } return kept[room]; };
-  const again = async room => { kept[room] = null; const l = (await libList(room)).map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t })); kept[room] = Promise.resolve(l); g.photos(l, room); };
+  const load = room => { if (!kept[room]) { const p = kept[room] = libLine.then(() => libList(room)).then(l => l.map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t, v: p.v }))); p.catch(() => { if (kept[room] === p) kept[room] = null; }); } return kept[room]; };
+  const again = async room => { kept[room] = null; const l = (await libList(room)).map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t, v: p.v })); kept[room] = Promise.resolve(l); g.photos(l, room); };
   const save = async room => {
     const wait = waits[room]; kept[room] = null;
     try {
@@ -9075,22 +9098,26 @@ function libOpen() {
       const msg = r.over ? `${name} 사진은 ${LIB_MAX}장까지 저장돼서 ${r.over}장은 넣지 못했어요.` : r.gone.length ? `사진 ${r.gone.length}장을 뺐어요.` : r.added ? `사진 ${r.added}장을 저장했어요.` : "바뀐 차례를 저장했어요.";
       if (r.over) await again(room);
       if (r.gone.length) tell(msg, r.over, "되돌리기", async () => {
-        try { await libWrite(r.gone.map(p => [p.id, { [f]: p.n - .5, img: p.img, at: p.at, ...(p.t ? { t: p.t } : {}) }, true]), []); await again(room); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+        try { await libWrite(r.gone.map(p => [p.id, { [f]: p.n - .5, img: p.img, at: p.at, ...(p.t ? { t: p.t } : {}), ...(p.v ? { v: p.v } : {}) }, true]), []); libTrash(m => { for (const p of r.gone) delete m[p.id]; }); await again(room); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
       }); else tell(msg, r.over);
     } catch (e) {
       console.warn("사진 도서관 저장 실패", e);
       tell("사진을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true, "다시 저장", () => { libLine = libLine.then(() => save(room)); });
     }
   };
-  g = openCloudGallery({ hero: homeData.img || null, load, onChange: d => {
+  // 저장된 동영상 받기. 한 번 받은 것은 닫을 때까지 들고 있어요
+  const clips = new Map(), clip = (room, id) => { if (!clips.has(id)) { const p = load(room).then(l => l.find(x => x.id === id)?.v).then(v => { if (!v) throw new Error("video"); return libClipGet(id, v); }); p.catch(() => clips.delete(id)); clips.set(id, p); } return clips.get(id); };
+  g = openCloudGallery({ hero: homeData.img || null, load, clip, onChange: d => {
+    if (d.added.some(a => a.video)) g.say("동영상을 저장하는 중이에요. 다 됐다고 할 때까지 앱을 켜 두세요.");
     const wait = waits[d.room]; kept[d.room] = null;
-    libLine = libLine.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), { blob: a.blob, t: Number.isFinite(a.t) && a.t > 0 ? a.t : 0 }); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(d.room); });
+    libLine = libLine.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), { blob: a.blob, t: Number.isFinite(a.t) && a.t > 0 ? a.t : 0, video: a.video instanceof Blob || a.video?.size ? a.video : null, d: +a.d || 0 }); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(d.room); });
   } });
+  if (g) libLine = libLine.then(libSweep).catch(() => {});
 }
 // gallery.html 은 이 함수를 부를 때만 iframe 으로 불러오고, 닫으면 지워서 메모리도 비워요.
 // 대표 사진 창 위를 덮어요. 뒤로 가기 한 칸을 따로 쓰고 pop 값은 그대로 두어서, 닫으면 아래 창은 열린 채로 남아요 (POPUPS 에 넣지 않아요).
-// load(방 번호) = 그 방에 걸어 둘 사진 [{ id, src, at: 넣은 때, t: 찍은 때 }] 을 받아 오는 함수, onChange({ room, order, added: [{ id, blob, t }], removed }) = 책을 닫았을 때 바뀐 것
-function openCloudGallery({ hero = null, load, onChange }) {
+// load(방 번호) = 그 방에 걸어 둘 사진 [{ id, src, at: 넣은 때, t: 찍은 때, v: 동영상이면 { d: 초 } }] 을 받아 오는 함수, onChange({ room, order, added: [{ id, blob, t, video, d }], removed }), clip(방, id) = 저장된 동영상(Blob) 받기 = 책을 닫았을 때 바뀐 것
+function openCloudGallery({ hero = null, load, clip, onChange }) {
   if ($("#cloudGalleryFrame")) return null;
   const f = el("iframe", { id: "cloudGalleryFrame", title: "지한이 사진 도서관", src: "gallery.html", style: "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b111d" });
   const token = "gallery" + Date.now(), prev = document.documentElement.style.overflow, list = load(0); list.catch(() => {});
@@ -9098,7 +9125,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
   const inside = q => { try { return f.contentDocument?.querySelector(q) || null; } catch { return null; } };
   const post = d => f.contentWindow?.postMessage({ type: "gallery:set", ...d }, location.origin);
   // 받아 온 사진을 거는 동안 새로 넣으면 덮이니까, 다 걸릴 때까지 '사진 고르기'를 잠가 둬요
-  const pick = on => { const i = inside("#pick"), t = inside("#add span"); if (i) i.disabled = !on; if (t) t.textContent = on ? "사진 고르기" : "저장된 사진을 불러오는 중이에요"; };
+  const pick = on => { const i = inside("#pick"), t = inside("#add span"); if (i) i.disabled = !on; if (t) t.textContent = on ? "사진 · 동영상 고르기" : "저장된 사진을 불러오는 중이에요"; };
   // 전시관 화면 안에 띄워서, 가로로 돌린 화면에서도 똑바로 보여요
   const say = (msg, btn, fn) => {
     const b = !shut && inside("body"); if (!b) return false;
@@ -9135,6 +9162,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
     const d = e.data || {};
     if (d.type === "gallery:ready") ready();
     if (d.type === "gallery:close") close();
+    if (d.type === "gallery:video" && LIB_ROOMS[d.room]) { const back = blob => { if (!shut) f.contentWindow?.postMessage({ type: "gallery:video", id: d.id, blob }, location.origin); }; Promise.resolve(clip?.(d.room, String(d.id))).then(back, () => back(null)); }
     if (d.type === "gallery:room" && LIB_ROOMS[d.room] && !shut) hang(d.room, load(d.room));
     if (d.type === "gallery:hung" && d.room === room) { clearTimeout(pickAt); pick(true); }
     if (d.type === "gallery:change" && saves[d.room || 0]) { onChange({ room: d.room || 0, order: d.order || [], added: d.added || [], removed: d.removed || [] }); if (shut) drop(); }
