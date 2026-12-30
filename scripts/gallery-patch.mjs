@@ -413,4 +413,38 @@ at("구멍 자리", "</style></head><body>", `body{--mt:var(--it,0px);--mr:var(-
 body.rot{--mt:var(--ir,0px);--mr:var(--ib,0px);--mb:var(--il,0px);--ml:var(--it,0px)}
 #top{margin:var(--mt) var(--mr) 0 0}#out{margin:var(--mt) 0 0 var(--ml)}header{margin:var(--mt) var(--mr) 0 var(--ml)}#ctl,footer{margin:0 var(--mr) var(--mb) var(--ml)}
 </style></head><body>`);
+// ===== 사진 정렬: 내 순서 · 넣은 순 · 시간순 =====
+// 보는 순서만 바꿔요. 손으로 정한 순서(MAN)는 그대로 있고, 앱에 저장하는 것도 늘 손으로 정한 순서예요. 고른 정렬은 이 휴대폰만 기억해요.
+const SEG = '<div class="srt" role="group" aria-label="사진 순서"><button data-s="">내 순서</button><button data-s="at">넣은 순</button><button data-s="t">시간순</button></div>';
+at("정렬 설정", '<button id="setp">사진 넣기 · 순서 바꾸기</button></div>', `<button id="setp">사진 넣기 · 순서 바꾸기</button></div><div class="sr">${ic('<path d="M7 4v16M3.500 16.500 7 20l3.500-3.500M13 6h8M13 12h6M13 18h4"/>')}${SEG}</div>`);
+at("정렬 책", '<ol id="bl"></ol>', `${SEG}<p id="srn" role="status" hidden></p><ol id="bl"></ol>`);
+at("정렬 모양", "</style></head><body>", `.srt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#book .srt button,.gw .srt button{padding:0 4px;min-height:46px;font-size:15px;white-space:nowrap}#book .srt button[aria-pressed=true],.gw .srt button[aria-pressed=true]{background:#2f4a63;border-color:#2f4a63;color:#fff3d2}
+</style></head><body>`);
+at("정렬", " const hangAll=r=>", ` const MAN=[[],[]],DAY=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getFullYear()%100)+'.'+z(d.getMonth()+1)+'.'+z(d.getDate())};let srt='';try{srt=localStorage.getItem('gallerySort')||''}catch{}if(srt!='at'&&srt!='t')srt='';
+ /* 찍은 날을 모르는 사진은 맨 뒤에, 넣은 순서로 */
+ const sortR=r=>{const L=MAN[r].map((p,i)=>({p,i}));if(srt)L.sort((a,b)=>(srt=='t'?(a.p.t||9e15)-(b.p.t||9e15):0)||(a.p.at||0)-(b.p.at||0)||a.i-b.i);PAGES[r].splice(0,PAGES[r].length,...L.map(o=>o.p))};
+ const srtUI=()=>{document.querySelectorAll('.srt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==srt));const n=PAGES[rm].filter(p=>!p.t).length,q=$('srn');q.hidden=!srt;q.textContent=srt=='t'&&n?(n==PAGES[rm].length?'찍은 날짜를 아는 사진이 없어서 넣은 순서로 보여요.':'찍은 날짜를 모르는 '+n+'장은 맨 뒤에 있어요.'):"손으로 순서를 바꾸려면 '내 순서'를 눌러 주세요."};
+ document.querySelectorAll('.srt button').forEach(b=>b.onclick=()=>{srt=b.dataset.s;try{localStorage.setItem('gallerySort',srt)}catch{}undo=null;sortR(rm);hangAll(rm);list()});
+ /* 찍은 때: 사진 속 촬영 정보 → 파일 이름의 날짜 → 파일 날짜. 방금 만들어진 파일 날짜는 믿지 않는다 */
+ const shotAt=async f=>{const now=Date.now(),ok=t=>t>631152000000&&t<now+864e5?t:0,D8=(y,m,d,h=0,i=0,s=0)=>m>0&&m<13&&d>0&&d<32&&h<24&&i<60&&s<61?ok(new Date(y,m-1,d,h,i,s).getTime()):0;
+  try{const a=new Uint8Array(await f.slice(0,12).arrayBuffer()),heif=a[4]==102&&a[5]==116&&a[6]==121&&a[7]==112,u=new Uint8Array(await(heif?f:f.slice(0,262144)).arrayBuffer()),v=new DataView(u.buffer);
+   for(let i=u.indexOf(69);i>=0&&i<u.length-22;i=u.indexOf(69,i+1)){if(u[i+1]!=120||u[i+2]!=105||u[i+3]!=102||u[i+4]||u[i+5])continue;const o=i+6,le=u[o]==73;if(!(le&&u[o+1]==73)&&!(u[o]==77&&u[o+1]==77))continue;
+    const get=(at,tag)=>{if(at+2>u.length)return null;const n=v.getUint16(at,le);for(let k=0;k<n;k++){const e=at+2+k*12;if(e+12>u.length)return null;if(v.getUint16(e,le)==tag)return v.getUint32(e+8,le)}return null},i0=o+v.getUint32(o+4,le),x=get(i0,0x8769),q=(x!=null&&get(o+x,0x9003))??get(i0,0x132);
+    if(q){const m=/^(\\d{4}):(\\d\\d):(\\d\\d) (\\d\\d):(\\d\\d):(\\d\\d)/.exec(String.fromCharCode(...u.subarray(o+q,o+q+19)));const t=m&&D8(...m.slice(1).map(Number));if(t)return t}}}catch{}
+  const m=/(?:^|\\D)((?:19|20)\\d\\d)[-_.]?(\\d\\d)[-_.]?(\\d\\d)(?:[-_. ]?(\\d\\d)[-_.]?(\\d\\d)[-_.]?(\\d\\d))?/.exec(f.name||''),t=m&&(D8(...m.slice(1).map(x=>+x||0))||D8(+m[1],+m[2],+m[3]));if(t)return t;
+  return f.lastModified&&now-f.lastModified>6e5?ok(f.lastModified):0};
+ const hangAll=r=>`);
+at("정렬 목록", "$('un').hidden=!undo;\n", "$('un').hidden=!undo;srtUI();\n");
+at("정렬 날짜", "n.textContent=`${i+1}쪽`;", "n.textContent=`${i+1}쪽`+(srt=='t'&&p.t?' · '+DAY(p.t):'');");
+at("정렬 옮기기", "[P2[i],P2[i+d]]=[P2[i+d],P2[i]];", "[P2[i],P2[i+d]]=[P2[i+d],P2[i]];MAN[rm]=[...P2];");
+at("정렬 빼기", "undo={r:rm,i,p};P2.splice(i,1);", "undo={r:rm,i:MAN[rm].indexOf(p),p};MAN[rm].splice(undo.i,1);P2.splice(i,1);");
+at("정렬 줄", "row.append(bt('앞으로','앞 쪽으로 옮기기',mv(-1),!i),bt('뒤로','뒤 쪽으로 옮기기',mv(1),i==P2.length-1),bt(", "if(srt)row.style.gridTemplateColumns='1fr';row.append(...(srt?[]:[bt('앞으로','앞 쪽으로 옮기기',mv(-1),!i),bt('뒤로','뒤 쪽으로 옮기기',mv(1),i==P2.length-1)]),bt(");
+at("정렬 되돌리기", "PAGES[rm].splice(undo.i,0,undo.p);undo=null;", "MAN[rm].splice(undo.i,0,undo.p);sortR(rm);undo=null;");
+at("정렬 고르기", "try{PAGES[r].push(await load(window.unHeic?await unHeic(f):f));changed=1}catch{bad++}}undo=null;", "try{const t=await shotAt(f),p=await load(window.unHeic?await unHeic(f):f);p.t=t;p.at=Date.now();MAN[r].push(p);PAGES[r].push(p);changed=1}catch{bad++}}undo=null;sortR(r);");
+at("정렬 받기", "if(q.id!=null)p.id=String(q.id);", "if(q.id!=null)p.id=String(q.id);p.at=+q.at||0;p.t=+q.t||0;");
+at("정렬 걸기", "const old=PAGES[r].splice(0,PAGES[r].length,...l);undo=null;", "const old=PAGES[r].splice(0);MAN[r]=[...l];sortR(r);undo=null;");
+at("정렬 방 옮기기", "const l=PAGES[old].splice(0);", "const l=PAGES[old].splice(0);MAN[old]=[];");
+at("정렬 알리기", "const room=rm,now=[...PAGES[room]],", "const room=rm,now=[...MAN[room]],");
+at("정렬 알리기 2", "added.push({id:p.id,blob:", "added.push({id:p.id,t:p.t||0,blob:");
+at("정렬 처음", " SLOT.forEach(l=>l.forEach(o=>o.was=o.m.material));", " SLOT.forEach(l=>l.forEach(o=>o.was=o.m.material));setTimeout(()=>srtUI(),0);");
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
