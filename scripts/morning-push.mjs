@@ -3,7 +3,7 @@
 //
 // 필요한 값: 저장소 Secret WOONG_FAMILY = 앱 설정의 가족 코드 (yw-xxxx-xxxx-xxxx).
 // 알림 열쇠(VAPID)는 앱이 처음 알림을 켤 때 만들어서 가족 문서 events.pushKey 에 넣어 둬요.
-// 휴대폰 구독은 events.push.<id> = { ep, p, a, at, dev, h: "07:00", sent: "YYYY-MM-DD" } 이에요. (보안 규칙을 바꾸지 않으려고 events 안에 둬요.)
+// 휴대폰 구독은 events.push.<id> = { ep, p, a, at, dev, h: "07:00", sent: "YYYY-MM-DD", fl: 월요일 가계부 파일 안내 (마지막 내역 날이나 "1", 끄면 "") } 이에요. (보안 규칙을 바꾸지 않으려고 events 안에 둬요.)
 //
 // 로컬 확인: WOONG_FAMILY=yw-... DRY_RUN=1 node scripts/morning-push.mjs  (보내지 않고 내용만 찍어요. GitHub Actions 에서는 내용 대신 줄 수만 찍어요)
 // NOW=2026-12-20T07:05 (한국 시각) 로 지금을 바꿔 볼 수 있어요. FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST 도 따라요.
@@ -131,7 +131,7 @@ async function once(first) {
     if (!DRY) await patch(H, Object.fromEntries(subs.map(([id, , day]) => [id, { sent: day }])), []);
     const msgs = {};
     for (const [id, s, day] of subs) {
-      const msg = msgs[day] ||= WOONG.digest(doc, day);
+      const file = typeof s.fl === "string" ? s.fl.slice(0, 10) : "", msg = msgs[day + file] ||= WOONG.digest(doc, day, file);   // fl: 월요일 가계부 파일 안내를 켠 휴대폰(아빠)만
       if (!process.env.GITHUB_ACTIONS) console.log(`${msg.title}\n${msg.body}\n`);   // 공개 기록에는 내용을 남기지 않아요
       const who = String(s.dev || "휴대폰").slice(0, 30);
       if (DRY) { console.log(`보낼 곳: ${who} · 알림 ${msg.body.split("\n").length}줄`); continue; }

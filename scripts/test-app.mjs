@@ -1314,6 +1314,14 @@ await t("탭 가계부: 쓰기 전에 미리 채워 넣은 입금은 처음 한 
   // 아직 안 골랐으면 두 입금을 다 보여 주고 물어봐요
   ({ a, p, out } = await go("2027-01-05T14:30", G([...old, pay("2027-01-01", "tpr04"), row("tpr06", "2027-01-03", "책", "out", 5000)]))); await p.click("#moneyView [aria-label='이전 달']"); assert.match(await out(), /봐 주세요/); await p.click("#ledOut [aria-label^='요금']"); assert.match(await p.innerText("#backBox"), /12\/1[\s\S]*1\/1/); await a.close();
 });
+await t("알림창: 월요일마다 넣을 은행 파일과 시작할 날을 띄우고, 불러오면 사라지고, 휴대폰마다 끌 수 있어요", async () => {
+  const row = (id, d) => [id, d, "가게", "live", "마트", 1000, "공동 통장", ""], growth = JSON.stringify({ hset: { led: "2027-01-03" }, led: { m202701: JSON.stringify([row("tfi01", "2027-01-02")]) } });
+  const a = await open("2027-01-05T14:30", { ls: { "yw.growth": growth } }), p = a.page; await noti(p);   // 화요일에 열어도 그 주 월요일 것이 남아 있어요
+  assert.match(await p.innerText("#fileBar"), /가계부 파일을 넣을 때예요\s*농협카드: NH pay 이용내역\s*농협 통장: 입출금 거래내역\s*토스 모임통장: 거래내역\s*1\/2부터 1\/5까지/);
+  const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("#fileBar button")]); await c.setFiles(ledFile([row("tfi02", "2027-01-04")])); await p.waitForSelector("#ledToast"); assert.deepEqual((await GROW(p)).hset, { led: "2027-01-05", ledTo: "2027-01-04" }); await noti(p); assert.equal(await p.isVisible("#fileBar"), false); await a.close();
+  // 이미 이번 주에 넣었으면 안 뜨고, 끄면 안 떠요. 아이폰은 꺼진 채로 시작해요
+  const b = await open("2027-01-11T09:00", { ls: { "yw.growth": growth } }), q = b.page; await q.click("#setBtn"); await q.click("#setSeg [data-v=money]"); await q.uncheck("#fileChk"); await noti(q); assert.equal(await q.isVisible("#fileBar"), false); await q.click("#notiX"); await q.check("#fileChk"); await noti(q); assert.equal(await q.isVisible("#fileBar"), true); await b.close();
+});
 await t("팝업: 어느 테마에서나 밀어도 제목 뒤로 내용이 비치지 않아요", async () => {
   for (const skin of ["", "clay", "board", "photo", "press", "kraft", "note", "grid", "memo"]) {
     const a = await open("2026-12-22T14:30", { ls: { "yw.skin": skin } }), p = a.page; await p.setViewportSize({ width: 411, height: 500 }); await p.click("#tabMoney"); await putLed(p, ledFile([["tsh01", "2026-12-10", "가게", "live", "마트", 11000, "공동 통장", ""]])); await moneyTab(p, "생활비"); await askNew(p); await p.waitForSelector("#mForm");

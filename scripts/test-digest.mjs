@@ -21,7 +21,15 @@ t("앱과 알림 작업이 같은 계산을 써요", () => {
   for (const k of ["VAC", "CHECK_EV", "SHIFT_CYCLE", "SHIFT_ANCHOR"]) assert.match(html, new RegExp(`const ${k} = WOONG\\.${k};`));
   assert.match(html, /const VDOSES = WOONG\.VDOSES\.map/);
   assert.match(html, /WOONG\.DUE/);
-  assert.match(job, /WOONG\.digest\(doc, day\)/);
+  assert.match(job, /WOONG\.digest\(doc, day, file\)/);
+});
+
+t("월요일 가계부 파일 안내는 켠 휴대폰에만, 그 주에 아직 안 불러왔을 때만", () => {
+  const b = (day, file, hset) => W.digest({ events: {}, growth: { hset } }, day, file).body, R = /📂 가계부 파일 넣는 날: 농협카드, 농협 통장, 토스 모임통장/;
+  assert.match(b("2027-01-04", "2026-12-25", {}), /토스 모임통장, 12\/25부터/); assert.match(b("2027-01-04", "1", { led: "2027-01-03", ledTo: "2027-01-02" }), /토스 모임통장, 1\/2부터/);
+  assert.match(b("2027-01-04", "1", {}), R); assert.doesNotMatch(b("2027-01-04", "1", {}), /부터/);
+  assert.doesNotMatch(b("2027-01-04", "", {}), R); assert.doesNotMatch(b("2027-01-05", "1", {}), R); assert.doesNotMatch(b("2027-01-04", "1", { led: "2027-01-04" }), R);
+  assert.equal(W.ledFiles({ led: "2027-01-04" }, "2027-01-10"), null); assert.ok(W.ledFiles({ led: "2027-01-03" }, "2027-01-10")); assert.ok(W.ledFiles({ led: "2027-01-10" }, "2027-01-11"));
 });
 
 t("표가 다 있어요", () => {
