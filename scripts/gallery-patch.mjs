@@ -188,6 +188,52 @@ at("사진첩 열기", " $('open').onclick=openB;", ` $('open').onclick=openB;
 at("사진첩 누르기", "if(h.length&&h[0].distance<34)openB()};", "if(h.length&&h[0].distance<34){openB();return}if(albAt){albShow();return}const q=ray.intersectObjects(ALB.map(b=>b.h),false)[0];if(q&&q.distance<30&&ALB.length)openAlb(ALB.find(b=>b.h==q.object))};");
 at("사진첩 빛", "  {const b=BOOKS[rm],nr=Math.hypot(", "  albTick(t,dt);\n  {const b=BOOKS[rm],nr=Math.hypot(");
 
+// ===== 대표사진 걸개와 붉은 말 =====
+const span = (what, from, to, put) => { const i = s.indexOf(from), j = s.indexOf(to, i); if (i < 0 || j < 0 || s.indexOf(from, i + 1) > 0) { console.error(`고칠 자리를 못 찾았어요: ${what}`); process.exit(1); } s = s.slice(0, i) + put + s.slice(j); };
+// 대표사진은 성벽에 길게 늘어뜨린 걸개(태피스트리)에 걸어요. 천은 주름지지만 사진 자리의 주름은 아주 얕아서 얼굴이 일그러지지 않아요.
+span("걸개", " const f=new T.Group();hall.add(f);const W=4.5,", " const q=new T.Sprite(addB(.3));q.position.set(0,HB+9,HZ-4);", ` const W=BW,Hh=W*1203/1050,cy=BY+Hh/2,TOP=BY+Hh+1.7,CW=W+4.4,BZ=HZ-1.7;
+ /* 뒤의 성벽: 돌벽, 금빛 몰딩, 양쪽 기둥 */
+ {const ap=(w,h,k)=>{const q=new T.Shape();q.moveTo(-w,0);q.lineTo(-w,h);q.bezierCurveTo(-w,h+w*k*.75,-w*.42,h+w*k,0,h+w*k);q.bezierCurveTo(w*.42,h+w*k,w,h+w*k*.75,w,h);q.lineTo(w,0);q.lineTo(-w,0);return q},w=CW/2+2.6,h0=TOP-1.2-MH,K=.42,ex=(a,b,c,m,z)=>add(S,new T.ExtrudeGeometry(ap(a,b,c),{depth:z[1],bevelEnabled:false,curveSegments:28}),m,0,MH,BZ+z[0]);
+  ex(w,h0,K,trim,[-2,1]);ex(w-1.1,h0,K,mat('#94897a',{k:'stone'}),[-1.1,.4]);
+  const e=[];for(let i=0;i<=48;i++){const u=i/48,a=1-u,W1=w-.55,p=u<.5?[[-W1,h0],[-W1,h0+W1*K*.75],[-W1*.42,h0+W1*K],[0,h0+W1*K]]:[[0,h0+W1*K],[W1*.42,h0+W1*K],[W1,h0+W1*K*.75],[W1,h0]],t=u<.5?u*2:u*2-1,b=[(1-t)**3,3*t*(1-t)**2,3*t*t*(1-t),t**3];e.push(new T.Vector3(b.reduce((q,k,j)=>q+k*p[j][0],0),MH+b.reduce((q,k,j)=>q+k*p[j][1],0),BZ-.85))}add(S,new T.TubeGeometry(new T.CatmullRomCurve3(e),90,.16,8),gold);
+  for(const x of[-1,1]){add(S,flute(.95,1.05,h0),trim,x*w,MH+h0/2,BZ-.7);add(S,box(2.7,1,2.4,.12),trim,x*w,MH+h0,BZ-.7);for(const y of[MH+7,MH+h0-1])add(S,new T.TorusGeometry(1.06,.13,8,36),gold,x*w,y,BZ-.7,Math.PI/2);const c=no(add(S,drift(3+x,2.7,2.3,.42),snowM,x*w,MH+h0+.5,BZ-.7));c.receiveShadow=false}
+  solid(0,BZ-1.2,0,w+1,.9,TOP+8)}
+ /* 천: 위는 봉에 걸려 반듯하고 아래로 갈수록 주름이 깊다. 아래 끝은 제비 꼬리 */
+ const fold=(x,y)=>{const u=Math.min(1,Math.max(0,(TOP-y)/(TOP-BY+6))),e=sm(W/2-.6,CW/2,Math.abs(x)),l=sm(BY+1,BY-5,y);return .13*Math.sin(x*.62+.6)*u+(e*.2+l*.34)*Math.sin(x*2.3+Math.sin(y*.13)*1.2)*(.25+.75*u)},tail=x=>BY-3.2-3.8*Math.pow(Math.abs(x)/(CW/2),1.15);
+ {const nx=110,ny=70,P=[],UV=[],I=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=(i/nx-.5)*CW,v=j/ny,y=TOP+(tail(x)-TOP)*v;P.push(x,y,BZ+fold(x,y));UV.push(i/nx,(y-(BY-7))/(TOP-BY+7))}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;I.push(a,b,a+1,b,b+1,a+1)}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(UV,2));G.setIndex(I);G.computeVertexNormals();
+  const cw=1024,HB2=TOP-BY+7,ch=Math.round(cw*HB2/CW),[c,g]=cv(cw,ch),X=x=>(x/CW+.5)*cw,Y=y=>(1-(y-(BY-7))/HB2)*ch,k=cw/CW;const gd=g.createLinearGradient(0,0,0,ch);gd.addColorStop(0,'#1c2f5e');gd.addColorStop(.7,'#182a58');gd.addColorStop(1,'#13214a');g.fillStyle=gd;g.fillRect(0,0,cw,ch);
+  /* 바탕의 옅은 다마스크 무늬 */g.strokeStyle='rgba(150,172,226,.13)';g.lineWidth=k*.05;for(let r=0;r*1.6<HB2+2;r++)for(let q=-9;q<=9;q++){const x=X(q*2.4+(r%2?1.2:0)),y=r*1.6*k;g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a-.5)*k*.5,y+Math.sin(a-.5)*k*.5,x+Math.cos(a)*k*.68,y+Math.sin(a)*k*.68);g.quadraticCurveTo(x+Math.cos(a+.5)*k*.5,y+Math.sin(a+.5)*k*.5,x,y)}g.stroke()}
+  /* 금실 테두리와 사진 둘레 */const gl='#d8b06a',pth=o=>{g.beginPath();g.moveTo(X(-CW/2+o),0);for(let i=0;i<=40;i++){const x=(i/40-.5)*(CW-2*o);g.lineTo(X(x),Y(tail(x)+o))}g.lineTo(X(CW/2-o),0);g.stroke()};g.strokeStyle=gl;g.lineJoin='round';g.lineWidth=k*.3;pth(.42);g.lineWidth=k*.07;pth(.82);
+  const rc=(o,l)=>{g.lineWidth=k*l;g.strokeRect(X(-W/2-o),Y(BY+Hh+o),(W+2*o)*k,(Hh+2*o)*k)};rc(.2,.36);rc(.6,.07);
+  /* 아래 자락 가운데의 별 */g.fillStyle=gl;const st=(x,y,r,n)=>{g.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,q=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()};for(const[x,y,r]of[[0,-1.75,.75],[-W*.27,-2.3,.5],[W*.27,-2.3,.5],[-W*.44,-3.6,.6],[W*.44,-3.6,.6]])st(X(x),Y(BY+y),r*k,8);
+  const m=add(S,G,mat('#fff',{k:'cloth',side:T.DoubleSide,map:tex(c),emissive:'#fff',emissiveMap:tex(c),emissiveIntensity:.14,roughness:.8}));m.userData.dyn=1;
+  /* 술 */const n=M?70:110,im=new T.InstancedMesh(new T.CylinderGeometry(.075,.11,.95,6),gold,n);for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*(CW-.1),y=tail(x);D.position.set(x,y-.42,BZ+fold(x,y));D.rotation.set(0,0,Math.sin(i*7)*.05);D.scale.set(1,.9+.2*Math.abs(Math.sin(i*3.7)),1);D.updateMatrix();im.setMatrixAt(i,D.matrix)}im.frustumCulled=false;S.add(im)}
+ /* 봉, 고리, 양쪽 끈과 큰 술 */
+ {const L=CW+2.2,b=add(S,cyl(.27,.27,L,20),gold,0,TOP+.1,BZ+.05);b.rotation.z=Math.PI/2;for(const x of[-1,1]){add(S,new T.SphereGeometry(.55,24,16),gold,x*L/2,TOP+.1,BZ+.05);add(S,new T.ConeGeometry(.3,.9,16),gold,x*(L/2+.75),TOP+.1,BZ+.05,0,0,-x*Math.PI/2);const h=9,X0=x*(CW/2+.55);add(S,cyl(.07,.07,h,8),gold,X0,TOP-h/2,BZ+.25);add(S,new T.SphereGeometry(.32,16,12),gold,X0,TOP-h,BZ+.25);add(S,cyl(.24,.42,1.7,18),gold,X0,TOP-h-1.05,BZ+.25)}for(let i=0;i<13;i++)add(S,new T.TorusGeometry(.36,.09,8,20),gold,(i/12-.5)*(CW-.6),TOP+.1,BZ+.05,0,Math.PI/2);no(add(S,drift(5,L,.5,.24),snowM,0,TOP+.33,BZ+.05))}
+ /* 사진: 천의 주름을 아주 얕게 따라간다. 휴대폰에서 줄무늬로 보이지 않게 그늘은 넣지 않는다 */
+ {const G=new T.PlaneGeometry(W,Hh,72,48),p=G.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)+cy;p.setZ(i,fold(x,y)+.09);}
+  const hero=S.userData.hero=real(new T.MeshBasicMaterial({color:'#fff',fog:false,map:tex(((c,g)=>{g.fillStyle='#7d7363';g.fillRect(0,0,700,802);g.strokeStyle='#d9b87c';g.lineWidth=3;g.strokeRect(34,34,632,734);g.lineWidth=7;g.lineJoin='round';g.strokeRect(255,290,190,140);g.beginPath();g.arc(305,335,14,0,7);g.moveTo(266,418);g.lineTo(330,366);g.lineTo(365,396);g.lineTo(394,374);g.lineTo(434,412);g.stroke();return c})(...cv(700,802)))})),o=no(add(S,G,hero,0,cy,BZ));o.receiveShadow=false;o.userData.dyn=1}
+`);
+at("걸개 크기", "const HZ=-46,HK=2.5,HB=MH+5.9;", "const HZ=-46,HB=MH+5.9,BW=23,BY=17.5;");
+at("걸개 빛무리", "q.position.set(0,HB+9,HZ-4);q.scale.set(52,52,1);", "q.position.set(0,BY+14,HZ-7);q.scale.set(86,80,1);");
+at("걸개 빛", "uL.value[14].set(0,24,-34,190);", "uL.value[14].set(0,30,-30,330);");
+at("걸개 책장", "D.position.set(Math.sin(g)*r*1.1,MH+h,HZ-1+(Math.cos(g)>0&&Math.abs(Math.sin(g)*r)<9?-3.4:Math.cos(g)*r*.45));", "{const x=Math.sin(g)*r*1.75;D.position.set(x,MH+h*1.25,HZ-1+(Math.abs(x)<17.5?(Math.cos(g)>0?-8:Math.cos(g)*8-4):Math.cos(g)*r*.45))}");
+at("걸개 보는 자리", "if(i==1)return{e:V(0,HB+(tall?6:4.5),HZ+(tall?7.4/hf:21)),y:0,p:tall?.09:.17,", "if(i==1){const d=Math.max((BW/2+1)/hf,(BW*.573+3.6)/Math.tan(fov0*Math.PI/360));return{e:V(0,BY+BW*.573+.6,HZ-1.7+d),y:0,p:-.05,");
+at("걸개 보는 자리 2", "me:[-6.4,HZ+2.7,-.4,HB]};", "me:[-6.4,HZ+2.7,-.4,HB]}}");
+at("걸개 입구", "36+Math.cos(.3)*dist),y:0,p:-.08,me:[0,36,0]};", "36+Math.cos(.3)*dist),y:0,p:-.025,me:[0,36,0]};");
+at("걸개 초점", "[14,26,20,0,9,9,9,14,9,9,8,16][cur]", "[14,36,24,0,9,9,9,14,9,9,8,16][cur]");
+// 지한이가 태어난 해는 붉은 말의 해(병오년)예요. 말에는 눈이 쌓이지 않게 재질을 따로 둬서 붉은빛이 그대로 보여요.
+at("붉은 말 재질", "KD={plain:{r:.8},", "KD={horse:{sc:[.35,.35],al:.5,ve:.4,bu:.012,r:.36,rv:.4,tri:1,rim:1},plain:{r:.8},");
+at("붉은 말 색", "st=new T.Color('#e2dacb'),rd=new T.Color('#b4553f'),q=new T.Color();", "st=new T.Color('#a3190f'),rd=new T.Color('#2e0706'),q=new T.Color();");
+at("붉은 말 그늘", "q.copy(st).lerp(rd,Math.min(.55,k*.8));", "{const X=pf[i*3];q.copy(st).lerp(rd,Math.min(.9,k*1.3+.75*sm(.75,.1,y)+.6*sm(-.95,-1.3,X)));if(y<.02)q.set('#c9964a')}");
+at("붉은 말 빛", "hm=mat('#ffffff',{vertexColors:true,k:'marble'}),x=0,z=-32.5,a=.16,", "hm=mat('#ffffff',{vertexColors:true,k:'horse',emissive:'#5a0d06',emissiveIntensity:.22}),x=0,z=-34,a=.16,");
+at("붉은 말 받침", "add(g,box(9.4,.8,5.2),stone2,0,.4,0);add(g,box(7.4,1.25,3.4),stoneM,0,1.42,0);add(g,box(7.7,.18,3.7),goldM,0,1.98,0);h.position.y=2.07;hm.color.set('#a9a198');g.userData.dyn=0;h.scale.setScalar(2.3);", "add(g,box(15.4,.7,6.6),stone2,0,.35,0);add(g,box(13.2,.95,4.9),stoneM,0,1.17,0);add(g,box(13.5,.18,5.2),goldM,0,1.7,0);h.position.y=1.79;g.userData.dyn=0;h.scale.setScalar(4.3);");
+at("붉은 말 기운", "for(const q of[-2.2,2.2]){", "for(const q of[-4.2,4.2]){");
+at("붉은 말 기운 2", "s.position.set(q,1.5,2.2);s.scale.set(5,2.6,1);", "s.position.set(q,1.6,3.2);s.scale.set(9,4.4,1);");
+at("붉은 말 부딪힘", "solid(x,z,a,4.7,2.6,MH+.8);solid(x,z,a,3.8,1.85,MH+2.07);solid(x,z,a,2.05,.7,MH+5.8)", "solid(x,z,a,7.7,3.3,MH+.7);solid(x,z,a,6.75,2.6,MH+1.79);solid(x,z,a,3.8,1.3,MH+8.8)");
+at("붉은 말 이름", "{n:'말 석상',t:'석상 앞 책을 펼치면 사진을 넣을 수 있어요'}", "{n:'붉은 말',t:'지한이가 태어난 해, 붉은 말이에요. 앞의 책을 펼치면 사진을 넣을 수 있어요'}");
+at("붉은 말 보는 자리", "{const d=tall?5.7/hf:19;return{e:V(-3.2,MH+(tall?4.4:6.2),-32.5+d),y:-.16,p:tall?.02:-.055,", "{const d=tall?9/hf:25;return{e:V(-4,MH+(tall?11.5:7),-34+d),y:-.16,p:tall?-.1:.0,");
+
 // ===== 방 두 개: 메인 홀 옆 고래의 방 =====
 // 방마다 장면(SC)·부딪히는 것(SO)·액자(SLOT)·사진(PAGES)·메뉴(STOPS)를 따로 두고, 들어가 있는 방(rm)의 것만 그리고 불러와요.
 at("방 번호", " const M=Math.min(innerWidth,innerHeight)<600, ren=", " let rm=0;const M=Math.min(innerWidth,innerHeight)<600, ren=");
@@ -240,7 +286,7 @@ at("방마다 보는 자리", "tall=cam.aspect<.8;\n  if(i==0)", "tall=cam.aspec
 at("사진 보는 자리", "const p=PH[i>7?i:i-4],s=i%2?1:-1,", "const p=i>99?(rm?PW:PH)[i-100]:PH[i>7?i:i-4],s=i%2?1:-1,");
 at("사진 앞 글", "$('cap').textContent=stops[i].t;from=", "$('cap').textContent=stops[i]?.t||`${i-99}번 사진`;from=");
 at("사진 앞 메뉴", "s=$('s'+i);n.scrollLeft=", "s=$('s'+i);if(s)n.scrollLeft=");
-at("방마다 초점", "[14,26,20,0,9,9,9,14,9,9,8,16][cur]||14)", "(cur>99?9:rm?24:[14,26,20,0,9,9,9,14,9,9,8,16][cur])||14)");
+at("방마다 초점", "[14,36,24,0,9,9,9,14,9,9,8,16][cur]||14)", "(cur>99?9:rm?24:[14,36,24,0,9,9,9,14,9,9,8,16][cur])||14)");
 at("계단은 메인 홀만", "if(u>.1&&Math.abs(x)<26.8", "if(!rm&&u>.1&&Math.abs(x)<26.8");
 at("고래의 방 걷는 끝", "{const xl=pos.y>9.9", "if(rm){const r=Math.hypot(pos.x,pos.z);if(r>47.4){pos.x*=47.4/r;pos.z*=47.4/r}}else{const xl=pos.y>9.9");
 at("고래의 방 보는 끝", "want.x=Math.max(-30.5,Math.min(30.5,want.x));", "if(rm){const r=Math.hypot(want.x,want.z);if(r>48.6){want.x*=48.6/r;want.z*=48.6/r}}else want.x=Math.max(-30.5,Math.min(30.5,want.x));");
