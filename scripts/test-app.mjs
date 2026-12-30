@@ -1704,6 +1704,25 @@ await t("사진 도서관: 휴대폰에서는 전체 화면으로 열고, 나가
   await p.mouse.click(200, 500); await wait(true);
   await g.locator("#out").click(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); await wait(false); await a.close();
 });
+await t("사진 도서관: 짧은 동영상은 줄여서 조각으로 저장하고, 다시 열어도 틀 수 있고, 빼면 되돌리거나 다음에 열 때 지워요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page; await p.clock.resume(); await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); await pickPic(p, "#homePhoto", "#336699");
+  // clip.js: 3초짜리 만든 영상을 줄여요
+  const made = await p.evaluate(async () => {
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "clip.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+    const c = document.createElement("canvas"); c.width = 1280; c.height = 720; const g = c.getContext("2d"), r = new MediaRecorder(c.captureStream(30), { mimeType: "video/webm;codecs=vp8" }), q = []; r.ondataavailable = e => q.push(e.data); r.start(200);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `hsl(${i * 6} 60% 50%)`; g.fillRect(0, 0, 1280, 720); await new Promise(ok => setTimeout(ok, 40)); } await new Promise(ok => { r.onstop = ok; r.stop(); });
+    const f = new File(q, "a.webm", { type: "video/webm" }), o = await clipVideo(f), v = document.createElement("video"); v.src = URL.createObjectURL(o.blob); await new Promise(ok => { v.onloadeddata = ok; });
+    const bad = await clipVideo(new File(["x".repeat(99)], "b.mp4", { type: "video/mp4" })).catch(e => e.message); return [isVideo(f), Math.max(v.videoWidth, v.videoHeight), o.d > 1, o.poster.type, o.cut, bad];
+  }); assert.deepEqual(made, [true, 854, true, "image/jpeg", false, "open"]);
+  const parts = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open("yeongwoong-notes"); r.onsuccess = () => { const q = r.result.transaction("docs").objectStore("docs").getAllKeys(); q.onsuccess = () => { r.result.close(); ok(q.result.map(k => k.replace("tips/", "")).filter(x => x.startsWith("lib-v1")).sort()); }; }; }));
+  let g = await galOpen(p); const put = () => g.f.evaluate(async () => { const b = new Uint8Array(1200000).map((_, i) => i * 7), c = document.createElement("canvas"); c.width = c.height = 50; say("change", { room: 0, order: ["v1"], removed: [], added: [{ id: "v1", t: 0, d: 9.5, video: new Blob([b], { type: "video/webm" }), blob: await new Promise(k => c.toBlob(k, "image/jpeg")) }] }); });
+  const ask = () => g.f.evaluate(async () => { say("video", { id: "v1", room: 0 }); for (let i = 0; i < 100; i++) { const m = got.find(d => d.type === "gallery:video"); if (m) { const u = m.blob && new Uint8Array(await m.blob.arrayBuffer()); return u && [m.blob.type, u.length, u[999999] === (999999 * 7) % 256]; } await new Promise(k => setTimeout(k, 50)); } });
+  await put(); await g.said("1장을 저장했어요"); assert.deepEqual(await parts(), ["lib-v1", "lib-v1~0", "lib-v1~1", "lib-v1~2"]); await galOut(p);
+  g = await galOpen(p); assert.equal(await g.f.evaluate(() => got.find(d => d.photos).photos[0].v.d), 9.5); assert.deepEqual(await ask(), ["video/webm", 1200000, true]);
+  await g.put([], [], ["v1"]); await g.said("1장을 뺐어요"); assert.deepEqual(await parts(), ["lib-v1~0", "lib-v1~1", "lib-v1~2"]); await g.f.click("#appSay button"); await g.said("되돌렸어요"); await galOut(p);
+  g = await galOpen(p); assert.deepEqual(await ask(), ["video/webm", 1200000, true]); await g.put([], [], ["v1"]); await g.said("1장을 뺐어요"); await galOut(p);
+  g = await galOpen(p); for (let i = 0; i < 50 && (await parts()).length; i++) await p.waitForTimeout(100); assert.deepEqual(await parts(), []); await a.close();
+});
 await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 방마다 50장까지예요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page; await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); 
   const tips = async () => { await p.evaluate(() => { location.hash = "#tips"; }); await p.waitForFunction(() => document.querySelectorAll("#list .tcard").length > 10); let n = -1; for (;;) { const c = await p.locator("#list .tcard").count(); if (c === n) break; n = c; await p.waitForTimeout(1500); } await p.click("#tabHome"); return n; }, before = await tips();   // 꿀팁 목록에는 안 섞여요
@@ -1963,6 +1982,11 @@ if (EMU) {
     await h.f.click("#appSay button"); await h.said("1장을 저장했어요"); await galOut(a.page); g = await galOpen(a.page); assert.deepEqual(await g.ids(), ["a1", "b2"]);
     // 고래의 방도 두 폰에 같이. 열 장씩 나눠 받아도 빠지거나 섞이지 않아요
     const wh = Array.from({ length: 23 }, (_, i) => "w" + String(i).padStart(2, "0")); await g.room(1); await g.put(wh, wh.map(x => [x, "#258"]), [], 1); await g.said("23장을 저장했어요"); await h.room(1); assert.deepEqual(await h.ids(), wh); await galOut(a.page); g = await galOpen(a.page); assert.deepEqual(await g.ids(), ["a1", "b2"]); await b.close();
+    // 짧은 동영상: 저장소에서 조각을 모아 와요. 빼고 나서 다음에 열 때 조각도 지워져요
+    const kept = await g.ids(), clip = () => g.f.evaluate(async () => { got.length = 0; say("video", { id: "v1", room: 0 }); for (let i = 0; i < 200; i++) { const m = got.find(d => d.type === "gallery:video"); if (m) return m.blob && [m.blob.type, m.blob.size]; await new Promise(k => setTimeout(k, 50)); } });
+    await g.f.evaluate(async kept => { const c = document.createElement("canvas"); c.width = c.height = 50; say("change", { room: 0, order: [...kept, "v1"], removed: [], added: [{ id: "v1", t: 0, d: 9.5, video: new Blob([new Uint8Array(1200000)], { type: "video/webm" }), blob: await new Promise(k => c.toBlob(k, "image/jpeg")) }] }); }, kept); await g.said("1장을 저장했어요");
+    await galOut(a.page); g = await galOpen(a.page); assert.deepEqual(await g.ids(), [...kept, "v1"]); assert.deepEqual(await clip(), ["video/webm", 1200000]);
+    await g.put(kept, [], ["v1"]); await g.said("1장을 뺐어요"); await galOut(a.page); g = await galOpen(a.page); await a.page.waitForFunction(() => (localStorage.getItem("yw.libTrash") || "{}") === "{}");
     // 백업 파일에도 들어가요
     await galOut(a.page); await a.page.goBack(); await a.page.waitForSelector("#sheet", { state: "hidden" }); await goSet(a.page, "공통"); const [dl] = await Promise.all([a.page.waitForEvent("download"), a.page.click("button:text-is('백업 파일 저장')")]);
     assert.deepEqual(JSON.parse(readFileSync(await dl.path(), "utf8")).tips.map(x => x.id).filter(x => x.startsWith("lib-")).sort(), ["lib-a1", "lib-b2", ...wh.map(x => "lib-" + x)]); await a.close();

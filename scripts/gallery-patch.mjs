@@ -447,4 +447,41 @@ at("정렬 방 옮기기", "const l=PAGES[old].splice(0);", "const l=PAGES[old].
 at("정렬 알리기", "const room=rm,now=[...PAGES[room]],", "const room=rm,now=[...MAN[room]],");
 at("정렬 알리기 2", "added.push({id:p.id,blob:", "added.push({id:p.id,t:p.t||0,blob:");
 at("정렬 처음", " SLOT.forEach(l=>l.forEach(o=>o.was=o.m.material));", " SLOT.forEach(l=>l.forEach(o=>o.was=o.m.material));setTimeout(()=>srtUI(),0);");
+// ===== 짧은 동영상: 액자에 첫 장면을 걸고, 누르면 액자 안에서 틀어요 (clip.js) =====
+at("동영상 불러오기", '<script src="heic.js?v=1"></script>', '<script src="heic.js?v=1"></script><script src="clip.js?v=1"></script>');
+at("동영상 고르기", 'accept="image/*" multiple', 'accept="image/*,video/*" multiple');
+at("동영상 이름 1", "<span>사진 고르기</span>", "<span>사진 · 동영상 고르기</span>");
+at("동영상 이름 2", "사진 넣기 · 순서 바꾸기", "사진 · 동영상 넣기, 순서 바꾸기");
+at("동영상 모양", "</style></head><body>", `.pv{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-37px 0 0 -32px;border:0;border-radius:50%;background:none;cursor:pointer;touch-action:auto}#als video{border:6px solid #fff;box-shadow:0 2px 10px #4a351a66;display:block;background:#000;margin-bottom:10px;object-fit:contain}
+</style></head><body>`);
+at("동영상 틀기", " const hangAll=r=>", ` /* 재생 표시 */
+ const badge=(g,w,h)=>{const r=Math.min(w,h)*.11,x=w/2,y=h/2;g.save();g.fillStyle='rgba(20,30,48,.62)';g.strokeStyle='#fff';g.lineWidth=r*.12;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.moveTo(x-r*.32,y-r*.48);g.lineTo(x+r*.55,y);g.lineTo(x-r*.32,y+r*.48);g.closePath();g.fill();g.restore()},badgeOn=p=>{badge(p.cv.getContext('2d'),p.cv.width,p.cv.height);p.mat.map.needsUpdate=true};
+ let vp=null,clipping=0;const asks=new Map(),duck=v=>{if(AC&&master)master.gain.setTargetAtTime(v?(on?.07:0):(on?.55:0),AC.currentTime,.25)};
+ const clipOf=(p,r)=>p.v.blob?Promise.resolve(p.v.blob):!host?Promise.reject(0):new Promise((ok,no)=>{const q=asks.get(p.id)||[];q.push([ok,no]);asks.set(p.id,q);if(q.length==1)say('video',{id:p.id,room:r});setTimeout(()=>no(0),150000)}).then(b=>p.v.blob=b);
+ addEventListener('message',e=>{if(!host||e.source!==host||e.origin!==location.origin||e.data?.type!=='gallery:video')return;const q=asks.get(e.data.id)||[];asks.delete(e.data.id);q.forEach(([ok,no])=>e.data.blob?ok(e.data.blob):no(0))});
+ const stopV=()=>{if(!vp)return;const q=vp;vp=null;q.el.pause();q.el.removeAttribute('src');q.el.load();if(q.url)URL.revokeObjectURL(q.url);if(q.tx){if(q.p.mat.map==q.tx)q.p.mat.map=q.was;q.tx.dispose()}duck(0)};
+ const playV=async(i,quiet)=>{const p=PAGES[rm][i];if(!p?.v)return;stopV();const q=vp={p,i,el:document.createElement('video'),t:performance.now()},el=q.el;el.playsInline=true;el.muted=!on;
+  const slowT=setTimeout(()=>{if(vp==q&&!quiet)tourMsg('동영상을 불러오는 중이에요')},500);
+  try{const b=await clipOf(p,rm);if(vp!=q)return;el.src=q.url=URL.createObjectURL(b);try{await el.play()}catch{el.muted=true;await el.play()}if(vp!=q)return;
+   const[c,g]=cv(el.videoWidth,el.videoHeight);q.c=c;q.g=g;g.drawImage(el,0,0,c.width,c.height);q.was=p.mat.map;q.tx=p.mat.map=tex(c,{generateMipmaps:false,minFilter:T.LinearFilter});if(!el.muted)duck(1);el.onended=()=>{if(vp==q)stopV()}}
+  catch{if(vp==q){stopV();if(!quiet)tourMsg('동영상을 틀지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')}}finally{clearTimeout(slowT)}};
+ /* 액자 앞을 떠나면 멈춘다. 멀리서 눌렀을 때는 날아가는 동안 기다려 준다 */
+ const tickV=()=>{const q=vp;if(!q)return;if(PAGES[rm][q.i]!=q.p||(cur!=100+q.i&&performance.now()-q.t>2500)||dlg.open||alb.open)return stopV();if(q.tx&&q.el.readyState>1){q.g.drawImage(q.el,0,0,q.c.width,q.c.height);q.tx.needsUpdate=true}};
+ const hangAll=r=>`);
+at("동영상 넣기", "const t=await shotAt(f),p=await load(window.unHeic?await unHeic(f):f);p.t=t;", "let p,t;if(window.clipVideo&&isVideo(f)){clipping=1;try{const nm='동영상을 줄이는 중이에요. 화면을 켜 두세요',c=await clipVideo(f,x=>{const s=nm+' ('+Math.round(x*100)+'%)';if($('be').textContent!=s)$('be').textContent=s});p=await load(c.poster);p.v={blob:c.blob,d:c.d};badgeOn(p);cut+=c.cut?1:0;t=await videoShotAt(f)||await shotAt(new File([],f.name,{lastModified:f.lastModified}))}catch(e){vbad++;away=away||e.message=='away';continue}finally{clipping=0}}else{t=await shotAt(f);p=await load(window.unHeic?await unHeic(f):f)}p.t=t;");
+at("동영상 넣기 2", "let bad=0;$('be').textContent=fs.length?'사진을 꽂는 중이에요':'';", "let bad=0,vbad=0,cut=0,away=0;$('be').textContent=fs.length?'꽂는 중이에요':'';$('pick').disabled=$('bx').disabled=true;");
+at("동영상 넣기 3", "$('be').textContent=[bad?", "$('pick').disabled=$('bx').disabled=false;if(!dlg.open)dlg.dispatchEvent(new Event('close'));$('be').textContent=[cut?'동영상은 앞 15초까지만 넣었어요.':'',vbad?(away?'화면이 꺼지거나 다른 앱으로 가서 동영상을 줄이다 멈췄어요. 다시 골라 주세요.':`동영상 ${vbad}개는 이 휴대폰에서 줄이지 못해서 넣지 못했어요.`):'',bad?");
+at("동영상 목록", "+(srt=='t'&&p.t?' · '+DAY(p.t):'');", "+(srt=='t'&&p.t?' · '+DAY(p.t):'')+(p.v?' · 동영상':'');");
+at("동영상 받기", "p.at=+q.at||0;p.t=+q.t||0;", "p.at=+q.at||0;p.t=+q.t||0;if(q.v){p.v={d:+q.v.d||0};badgeOn(p)}");
+at("동영상 알리기", "added.push({id:p.id,t:p.t||0,", "added.push({id:p.id,t:p.t||0,...(p.v?{video:p.v.blob,d:p.v.d}:{}),");
+at("동영상 선명한 그림", "if(c.width<=p.cv.width)return;g.drawImage(im,0,0,c.width,c.height);p.lo=p.mat.map;", "if(c.width<=p.cv.width)return;if(vp?.p==p){p.hi=0;return}g.drawImage(im,0,0,c.width,c.height);if(p.v)badge(g,c.width,c.height);p.lo=p.mat.map;");
+at("동영상 그림 내리기", "loOf=p=>{if(p.lo){", "loOf=p=>{if(vp?.p==p)stopV();if(p.lo){");
+at("동영상 떼기", "const drop=p=>{p.hi=0;", "const drop=p=>{if(vp?.p==p)stopV();p.hi=0;");
+at("동영상 누르기", "if(cur!=100+i)go(100+i)}};", "if(cur!=100+i)go(100+i);if(PAGES[rm][i]?.v)vp?.p==PAGES[rm][i]?stopV():playV(i)}};");
+at("동영상 그리기", " ren.setAnimationLoop(ms=>{", " ren.setAnimationLoop(ms=>{if(clipping)return;tickV();");
+at("동영상 방 옮기기", "goRoom=(r,at0)=>{tourOff();", "goRoom=(r,at0)=>{if(clipping)return;tourOff();stopV();");
+at("동영상 줄이는 동안 닫지 않기", " $('bx').onclick=()=>dlg.close();", " dlg.addEventListener('cancel',e=>{if(clipping)e.preventDefault()});$('bx').onclick=()=>dlg.close();");
+at("동영상 둘러보기", "if(u>5.5){", "if(u>0&&tr.pv!=tr.i&&!tr.end){tr.pv=tr.i;playV(tr.o[tr.i],1)}if(u>5.5&&!(vp&&u<45)){");
+at("동영상 사진첩", "n.textContent=i;d.append(c,n)}return d};", `n.textContent=i;d.append(c,n);const P=L[i];if(P.v){const b=document.createElement('button');b.className='pv';b.setAttribute('aria-label',i+'번째 동영상 재생');for(const e of['pointerdown','pointerup'])b.addEventListener(e,q=>q.stopPropagation());b.onclick=async()=>{b.disabled=true;try{const u=URL.createObjectURL(await clipOf(P,rm)),v=document.createElement('video');v.playsInline=v.controls=true;v.style.cssText=c.style.cssText;v.src=u;for(const e of['pointerdown','pointerup'])v.addEventListener(e,q=>q.stopPropagation());v.onplay=()=>duck(1);v.onpause=()=>duck(0);if(!c.isConnected)return;c.replaceWith(v);b.remove();v.play().catch(()=>{})}catch{b.disabled=false}};d.append(b)}}return d};`);
+at("동영상 사진첩 그림", "im.onload=()=>g.drawImage(im,0,0,c.width,c.height);im.src=L[i].src", "im.onload=()=>{g.drawImage(im,0,0,c.width,c.height);if(L[i].v)badge(g,c.width,c.height)};im.src=L[i].src");
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
