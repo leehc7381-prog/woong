@@ -14,7 +14,7 @@
 <script src="vendor/firebase/firebase-firestore-compat.js"></script>
 <script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
-<script src="woong-data.js?v=202612291"></script>
+<script src="woong-data.js?v=202612301"></script>
 <script src="heic.js?v=1"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -839,7 +839,7 @@ label.gnotify, .recform label.gnotify { display: flex; flex-direction: row; gap:
 .noti { display: grid; gap: 10px; } .noti .banner { background: var(--surface-2); box-shadow: none; }
 .noti .banner.aldel { flex-wrap: wrap; } .noti .banner.aldel span { flex: 1 1 11em; }
 .noti h3 { font-size: .85rem; color: var(--muted); margin: 10px 0 0; font-weight: 700; }
-:is(#lateBar, #bookBar, #oweBar) ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
+:is(#lateBar, #bookBar, #fileBar, #oweBar) ul { list-style: none; margin: 4px 0 0; padding: 0; color: var(--muted); }
 #notiLog { list-style: none; margin: 0; padding: 0; }
 #notiLog li { display: flex; gap: 12px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
 #notiLog li:last-child { border-bottom: 0; } #notiLog time { flex: none; color: var(--muted); font-size: .8rem; } #notiLog .bad { color: var(--danger); } #notiLog .new { font-weight: 700; }
@@ -1928,6 +1928,7 @@ body { background-image: var(--tex); background-attachment: fixed; }
       <div class="banner aldel" id="todoCalBar" hidden></div>
       <div class="banner aldel" id="trashBar" role="status" hidden></div>
       <div class="banner aldel" id="gcalBar" hidden></div>
+      <div class="banner aldel" id="fileBar" hidden></div>
       <div class="banner aldel" id="oweBar" hidden></div>
       <div class="banner aldel" id="keepBar" role="status" hidden></div>
       <p class="note" id="notiNone" hidden>지금 챙길 것이 없어요.</p>
@@ -3048,7 +3049,8 @@ function settingsBody() {
   const parts = {
     home: () => [rows, pushBlock()],
     cal: () => [rows, gcalSettingsBlock()],
-    money: () => [rows],
+    money: () => [rows, el("div", { class: "blk" }, el("label", { class: "check", for: "fileChk" }, el("input", { type: "checkbox", id: "fileChk", checked: fileAsk(), onchange: async e => {
+      lsSet("yw.fileAsk", e.target.checked ? "1" : "0"); keepBarDraw(); try { if (pushOn()) await pushSubscribe(); } catch { setStatus("알림에 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.", true); } } }), el("span", { text: "월요일마다 넣을 파일 알려 주기 (이 휴대폰만)" })))],
     grow: () => [rows, gcalOn() ? el("div", { class: "blk" }, el("h4", { text: "접종·검진" }), gcalAutoToggle("noVax"), el("p", { class: "almsg", role: "status", id: "gcalMsg" }))
       : el("div", { class: "blk" }, el("p", { class: "note", text: "구글 캘린더를 연결하면 접종·검진 날을 구글 캘린더에도 넣을 수 있어요." }), el("button", { class: "btn ghost", type: "button", text: "구글 캘린더 연결하기", onclick: () => openSettings("cal") }))],
     tips: () => [
@@ -4400,7 +4402,7 @@ function readHouse(g) {
   for (const k of ["bud", "wDad", "wMom"]) if (+s[k] > 0 && wonOk(s[k])) hset[k] = Math.round(+s[k]);
   for (const k of ["pDad", "pMom"]) if (intIn(s[k], 1, 31)) hset[k] = intIn(s[k], 1, 31);
   for (const k of ["nDad", "nMom"]) if (str(s[k], 8)) hset[k] = str(s[k], 8);
-  if (ymdOk(s.led)) hset.led = s.led;   // 은행 내역 파일을 마지막으로 불러온 날
+  for (const k of ["led", "ledTo"]) if (ymdOk(s[k])) hset[k] = s[k];   // 은행 내역 파일을 마지막으로 불러온 날, 그때 들어 있던 마지막 내역 날
   if (s.full) hset.full = 1;
   { const w = {}; for (const k of ["sang", "onnu", "sangM", "onnuM"]) { const v = s.wal?.[k]; if (v && wonOk(v.a) && ymdOk(v.d)) w[k] = { a: Math.round(+v.a), d: v.d }; } if (Object.keys(w).length) hset.wal = w; }   // 상생카드·온누리 잔액
   { const b = {}; for (const [k, v] of ent(s.bal)) if (/^m\d{6}$/.test(k)) for (const c of ["toss", "nh"]) { const x = readBal(v?.[c], k); if (x) (b[k] ||= {})[c] = x; } if (Object.keys(b).length) hset.bal = b; }   // 통장 잔액: 달마다 마지막으로 본 것
@@ -5313,7 +5315,7 @@ function ledImport(j) {
   for (const v of Array.isArray(j.save) ? j.save.slice(0, 40) : []) { const x = readLsv(v), nm = x && ledSame(lsvName(x)); if (!x || !/^s[a-z0-9]{4,24}$/.test(v.id || "")) continue; const [id, old] = lsvAll().find(([id, y]) => id === v.id || [lsvName(y), y.t, ...(y.al || [])].some(t => ledSame(t) === nm || (x.al || []).some(z => ledSame(z) === ledSame(t)))) || [v.id], y = readLsv({ ...x, ...old, al: [...new Set([...(old?.al || []), ...(x.al || [])])] }); if (JSON.stringify(y) !== JSON.stringify(old)) ch[`lsv.${id}`] = y; }
   for (const [w, f] of [["dad", "nDad"], ["mom", "nMom"]]) if (str(j.names?.[w], 8) && !growth.hset?.[f]) ch[`hset.${f}`] = str(j.names[w], 8);
   if (+j.goal > 0 && wonOk(j.goal) && !growth.hset?.bud) ch["hset.bud"] = Math.round(+j.goal);
-  return { ch, up: rows.length > 0, sv: Object.keys(ch).filter(k => k.startsWith("lsv.")).length, n: rows.filter(r => !had.has(r[0]) && !drop.has(r[0])).length };
+  return { ch, up: rows.length > 0, to: [...rows.map(r => r[1]), ledLast()].sort().at(-1), sv: Object.keys(ch).filter(k => k.startsWith("lsv.")).length, n: rows.filter(r => !had.has(r[0]) && !drop.has(r[0])).length };
 }
 // 정리 파일 읽기. 받는 앱에 따라 앞뒤에 다른 글이 붙기도 해서 내역 부분만 찾아요
 function ledParse(text) {
@@ -5325,7 +5327,7 @@ function ledParse(text) {
 function ledPut(r) {
   if (fam && !booksReady) { alertBanner("가계부를 아직 다 불러오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 해 주세요."); return; }
   if (fam && famBytes + sumBy(bookPlan(r.ch)[""] || [], ([, v]) => docBytes(v)) > DOC_MAX - 60 * 1024) { alertBanner("가족 저장소에 남은 자리가 모자라서 넣지 않았어요."); return; }
-  alertBanner(""); monSel.house = null; const today = ymd(new Date()), news = Object.keys(r.ch).length, ch = r.up && growth.hset?.led !== today ? { ...r.ch, "hset.led": today } : r.ch;
+  alertBanner(""); monSel.house = null; const today = ymd(new Date()), news = Object.keys(r.ch).length, ch = r.up && (growth.hset?.led !== today || growth.hset.ledTo !== r.to) ? { ...r.ch, "hset.led": today, "hset.ledTo": r.to } : r.ch;
   if (news) ledSave(ch, r.n ? `새 내역 ${r.n.toLocaleString("ko-KR")}건을 넣었어요.` : r.sv ? `적금 통장 ${r.sv}개를 넣었어요.` : "고친 내역을 넣었어요."); else if (ch !== r.ch) ledSave(ch, "새로 넣을 내역이 없어요. 이미 다 들어 있어요."); else ledSay("새로 넣을 내역이 없어요. 이미 다 들어 있어요.");
   if (curView() === "money") renderMoney(); window.scrollTo(0, 0);
 }
@@ -5784,7 +5786,15 @@ function keepBarDraw() {
   if (due) kids = [el("span", { text: due[0] }), el("button", { type: "button", class: "btn sm", text: due[1], onclick: due[2] }),
     el("button", { type: "button", class: "btn sm ghost", text: "나중에", onclick: () => { lsSet(due[3], ymd(new Date())); keepBarDraw(); } })];
   fullBar.hidden = !full; fullBar.replaceChildren(...(full || []));
-  bar.hidden = !kids; bar.replaceChildren(...(kids || [])); oweBarDraw(); notiDraw();
+  bar.hidden = !kids; bar.replaceChildren(...(kids || [])); fileBarDraw(); oweBarDraw(); notiDraw();
+}
+// 월요일마다 넣을 은행 파일 (아빠 휴대폰만). 새 파일을 불러올 때까지 남아요. 아이폰(엄마)은 꺼 둔 채로 시작하고, 설정의 가계부에서 휴대폰마다 바꿔요
+const fileAsk = () => { const v = lsGet("yw.fileAsk"); return v ? v === "1" : !isIOS(); };
+const ledLast = () => { const k = Object.keys(growth.led || {}).sort().at(-1); return growth.hset?.ledTo || (k && ledMonth(k).map(r => r[1]).sort().at(-1)) || ""; };
+function fileBarDraw() {
+  const bar = $("#fileBar"), today = ymd(new Date()), n = fileAsk() && !houseFull() && ledLast() ? WOONG.ledFiles(growth.hset, today, ledLast()) : null, md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  bar.hidden = !n; bar.replaceChildren(...(n ? [el("span", {}, el("b", { text: "가계부 파일을 넣을 때예요" }), el("ul", {}, ...WOONG.LED_FILES.map(([a, b]) => el("li", { text: `${a}: ${b}` })), el("li", { text: `${md(n.from)}부터 ${md(today)}까지` }))),
+    el("button", { type: "button", class: "btn sm", text: "정리한 파일 넣기", onclick: () => { closeNoti(); location.hash = "#money"; ledImportPick(); } })] : []));
 }
 // 공동통장에 채워 넣을 돈: 쓴 달의 마지막 날부터 알림창에 뜨고, 채우거나 '이미 채웠어요'를 누를 때까지 달이 바뀌어도 남아요
 function oweBarDraw() {
@@ -7816,7 +7826,7 @@ function notiDraw() {
       el("ul", {}, ...need.map(b => el("li", { text: `${need.length > 1 ? b.title + " " : ""}${b.end === t1 ? "오늘까지예요" : `${mdDow(b.end)}까지예요`}` })))),
     el("button", { type: "button", class: "btn sm", text: "보러 가기", onclick: () => { closeNoti(); goTodo(); } })] : []));
   todoCalBar();
-  const bars = ["#lateBar", "#bookBar", "#todoCalBar", "#trashBar", "#gcalBar", "#oweBar", "#keepBar"].map(id => $(id)).filter(b => !b.hidden);
+  const bars = ["#lateBar", "#bookBar", "#todoCalBar", "#trashBar", "#gcalBar", "#fileBar", "#oweBar", "#keepBar"].map(id => $(id)).filter(b => !b.hidden);
   $("#notiNone").hidden = bars.length > 0;
   // 종의 숫자 = 지금 할 것 + 아직 안 본 소식. 저절로 되는 중인 것(data-auto)은 안 세요.
   const n = bars.filter(b => !b.dataset.auto).length + notes.filter(x => !x.q && x.t > noteSeen).length, b = $("#notiBtn b");
@@ -8571,10 +8581,10 @@ async function pushSubscribe() {
   else if (lastEp && sub.endpoint !== lastEp) why = "chg";
   sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushAppKey(key) });
   const j = sub.toJSON(), id = pushId() || "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const old = pushSubs[id], rec = { ...(old || {}), ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, dev: devName(), h: pushTime() };
+  const old = pushSubs[id], rec = { ...(old || {}), ep: j.endpoint, p: j.keys.p256dh, a: j.keys.auth, dev: devName(), h: pushTime(), fl: fileAsk() ? ledLast() || "1" : "" };
   // Field by field, so the morning job's "sent" mark on the same phone is never overwritten.
-  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h) {
-    const f = { ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, at: Date.now() };
+  if (!old || old.ep !== rec.ep || old.p !== rec.p || old.a !== rec.a || old.h !== rec.h || (old.fl || "") !== rec.fl) {
+    const f = { ep: rec.ep, p: rec.p, a: rec.a, dev: rec.dev, h: rec.h, fl: rec.fl, at: !old || old.ep !== rec.ep ? Date.now() : old.at || Date.now() };
     if (!old || old.ep !== rec.ep) f.why = (why || (old ? "srv" : "gone")) + (navigator.standalone || matchMedia("(display-mode: standalone)").matches ? ":app" : ":tab");
     await fam.update(Object.fromEntries(Object.entries(f).map(([k, v]) => [`events.push.${id}.${k}`, v])));
   }
@@ -8634,7 +8644,7 @@ async function pushCheck() {
 }
 // Exactly what the job will send (same woong-data.js digest), built from what this phone sees now.
 function pushPreview() {
-  return WOONG.digest({ events: { ...events, shift, todo: todos }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "" }, ymd(today0()));
+  return WOONG.digest({ events: { ...events, shift, todo: todos }, vax: vaxDone, birthDate: birthDate ? ymd(birthDate) : "", growth: { hset: growth.hset } }, ymd(today0()), fileAsk() ? ledLast() || "1" : "");
 }
 function pushBlock() {
   const st = el("p", { class: "note", id: "pushSt", role: "status" });

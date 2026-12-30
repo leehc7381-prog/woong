@@ -389,14 +389,24 @@ globalThis.WOONG = (() => {
     return out;
   }
 
+  // 매주 월요일: 가계부에 새로 넣을 은행 파일. 그 주 월요일 뒤로 아직 안 불러왔으면 { from: 어느 날부터 (마지막 내역 날. 그날 늦게 쓴 것이 빠지지 않게 그날부터) }, 불러왔으면 null
+  const LED_FILES = [["농협카드", "NH pay 이용내역"], ["농협 통장", "입출금 거래내역"], ["토스 모임통장", "거래내역"]];
+  function ledFiles(hset, today, last) {
+    const h = obj(hset), mon = addMD(today, 0, -((parse(today).getUTCDay() + 6) % 7));
+    return ymdOk(h.led) && h.led >= mon ? null : { from: ymdOk(h.ledTo) ? h.ledTo : ymdOk(last) ? last : "" };
+  }
+
   // 알림 한 장. doc 은 가족 문서 모양 그대로 ({ events: { <일정>, shift, todo }, vax, birthDate }).
   // 앱의 '미리 보기'와 알림 작업이 둘 다 이걸 불러요.
-  function digest(doc, today) {
+  // file: 그 휴대폰이 월요일 파일 안내를 켰으면 마지막 내역 날(모르면 "1"), 껐으면 빈 값
+  function digest(doc, today, file) {
     const ev = obj(doc.events), vax = obj(doc.vax), todo = obj(ev.todo);
     const birthSet = ymdOk(doc.birthDate), birth = birthSet ? doc.birthDate : DUE, t = parse(today), lines = [];
 
     const sl = shiftLabel(ev.shift, today);
     if (sl) lines.push(`👷 아빠 ${sl}`);
+    const need = file && t.getUTCDay() === 1 ? ledFiles(obj(doc.growth).hset, today, file) : null;
+    if (need) lines.push(`📂 가계부 파일 넣는 날: ${LED_FILES.map(x => x[0]).join(", ")}${need.from ? `, ${+need.from.slice(5, 7)}/${+need.from.slice(8)}부터` : ""}`);
 
     // 캘린더 일정 (오늘 걸친 것). 홈에서 이미 체크한 건 빼요.
     const mark = id => ("k" + today.replace(/-/g, "") + String(id).replace(/[^a-z0-9]/gi, "")).slice(0, 30);
@@ -459,7 +469,7 @@ globalThis.WOONG = (() => {
     };
   }
 
-  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, shiftLabel, addMD, dayDiff,
+  return { DUE, SHIFT_ANCHOR, SHIFT_CYCLE, VAC, VDOSES, CHECK_EV, BOOK_LEAD, bookings, SUP_DUE, SUP_WARN, SUP_LATE, digest, LED_FILES, ledFiles, shiftLabel, addMD, dayDiff,
     sayClock, sayKind, sayShort,
     GAPP_URL, gidOf, appIdOf, gHash, gEvBody, userEvents, vaxGroups, bookedEvents, linkGuess, planned, markId, todoEvs, todoDay, gcalAuto, gToApp, gcalPullPlan, GONE_MAX, TRASH_DAYS, trashOf, trashOld, backId, kstParts };
 })();
