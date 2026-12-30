@@ -234,6 +234,9 @@ at("붉은 말 부딪힘", "solid(x,z,a,4.7,2.6,MH+.8);solid(x,z,a,3.8,1.85,MH+2
 at("붉은 말 이름", "{n:'말 석상',t:'석상 앞 책을 펼치면 사진을 넣을 수 있어요'}", "{n:'붉은 말',t:'지한이가 태어난 해, 붉은 말이에요. 앞의 책을 펼치면 사진을 넣을 수 있어요'}");
 at("붉은 말 보는 자리", "{const d=tall?5.7/hf:19;return{e:V(-3.2,MH+(tall?4.4:6.2),-32.5+d),y:-.16,p:tall?.02:-.055,", "{const d=tall?9/hf:25;return{e:V(-4,MH+(tall?11.5:7),-34+d),y:-.16,p:tall?-.1:.0,");
 
+// ===== 카메라의 HEIC 사진: JPEG 로 바꿔서 꽂아요 (heic.js) =====
+at("HEIC 바꾸기", "push(await load(f))", "push(await load(window.unHeic?await unHeic(f):f))");
+at("HEIC 불러오기", '<script src="https://cdn.jsdelivr.net/npm/three@', '<script src="heic.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/three@');
 // ===== 방 두 개: 메인 홀 옆 고래의 방 =====
 // 방마다 장면(SC)·부딪히는 것(SO)·액자(SLOT)·사진(PAGES)·메뉴(STOPS)를 따로 두고, 들어가 있는 방(rm)의 것만 그리고 불러와요.
 at("방 번호", " const M=Math.min(innerWidth,innerHeight)<600, ren=", " let rm=0;const M=Math.min(innerWidth,innerHeight)<600, ren=");
