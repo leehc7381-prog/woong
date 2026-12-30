@@ -9107,11 +9107,20 @@ function openCloudGallery({ hero = null, load, onChange }) {
       btn ? el("button", { type: "button", text: btn, style: "flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:#22334a;color:#f8f3e8;font:inherit", onclick: () => { x.remove(); fn(); } }) : null);
     b.append(x); setTimeout(() => x.remove(), btn ? 15000 : 5000); return true;
   };
+  // 휴대폰에서는 게임처럼 시계 줄과 내비게이션 줄까지 전체 화면으로 써요. 누른 순간에만 켤 수 있고, 안 되는 휴대폰에서는 그냥 지나가요.
+  // 전체 화면에서 뒤로 가기는 먼저 전체 화면만 풀어요. 그 뒤에 전시관 안을 누르면 다시 켜요 (사진 고르기 같은 창 안에서는 빼고: 누른 것을 빼앗아서 고르기 창이 안 열려요)
+  const root = document.documentElement, touch = matchMedia("(pointer: coarse)").matches; let mine = false;
+  const full = () => { if (!touch || shut || document.fullscreenElement || !root.requestFullscreen) return; mine = true; try { root.requestFullscreen({ navigationUI: "hide" })?.then(() => { if (shut) unfull(); })?.catch(() => {}); } catch {} };
+  const unfull = () => { if (mine && document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  // 카메라 구멍 자리는 바깥 화면만 알 수 있어서, 재서 전시관에 알려 줘요
+  const safe = el("div", { style: "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)" });
+  const inset = () => { const h = inside("html"), c = getComputedStyle(safe); if (h) for (const k of ["Top", "Right", "Bottom", "Left"]) h.style.setProperty("--i" + k[0].toLowerCase(), c["padding" + k]); };
+  const sized = () => { inset(); setTimeout(inset, 400); };
   const close = () => { if (!closing) { closing = true; history.back(); } };   // 두 번 눌러도 한 칸만 돌아가게
   // 전시관의 돌아가기 버튼은 3D 가 켜져야 나와요. 켜지는 동안이나 못 켰을 때 갇히지 않게 앱이 하나 띄워 둬요.
   const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;left:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
   const ready = async () => {
-    out.remove(); pick(false); inside("#book")?.addEventListener("close", () => { bookAt = Date.now(); }); post({ hero, saves: false });
+    out.remove(); pick(false); inset(); f.contentDocument?.addEventListener("pointerup", e => { if (!e.target.closest?.("dialog, #out, #appSay")) full(); }, true); inside("#book")?.addEventListener("close", () => { bookAt = Date.now(); }); post({ hero, saves: false });
     hang(0, list);
   };
   // 방에 들어가면 그 방의 사진만 받아서 걸어요. 다 걸었다고(gallery:hung) 하면 '사진 고르기'를 풀어요
@@ -9133,7 +9142,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
   };
   const onPop = () => {
     if (history.state?.cloudGallery === token) return;
-    window.removeEventListener("popstate", onPop); document.documentElement.style.overflow = prev; out.remove(); shut = true;
+    window.removeEventListener("popstate", onPop); document.documentElement.style.overflow = prev; out.remove(); shut = true; unfull(); window.removeEventListener("resize", sized); safe.remove();
     // 책을 펴 둔 채 뒤로 가거나 책을 닫자마자 나가면 아직 넣은 사진을 못 받았어요. 안 보이게 해 두고 잠깐 기다렸다가 지워요
     const book = inside("#book"), open = !!book?.open;
     if (!saves[room] || !(open || Date.now() - bookAt < 4000)) return drop();
@@ -9144,7 +9153,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
   history.pushState({ ...history.state, cloudGallery: token }, "");
   window.addEventListener("popstate", onPop);
   document.documentElement.style.overflow = "hidden";
-  document.body.append(f, out); f.focus();
+  document.body.append(f, out, safe); f.focus(); window.addEventListener("resize", sized); full();
   return { say, photos: (photos, r) => { if (!shut && r === room) post({ room: r, photos }); } };
 }
 function homeAnnSheet() {

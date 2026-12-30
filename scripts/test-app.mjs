@@ -1694,6 +1694,16 @@ await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘�
   assert.match(readFileSync(join(ROOT, "gallery.html"), "utf8"), /앱에서 더한 것 \(scripts\/gallery-patch\.mjs\)/, "새 gallery.html 로 바꿨으면 node scripts/gallery-patch.mjs 를 돌려 주세요");
   await p.goBack(); await p.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await p.isVisible("#homeView"), true); await a.close();
 });
+await t("사진 도서관: 휴대폰에서는 전체 화면으로 열고, 나가면 풀고, 풀린 뒤에는 전시관을 눌러야 다시 켜요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page, on = () => p.evaluate(() => !!document.fullscreenElement), wait = v => p.waitForFunction(v => !!document.fullscreenElement === v, v);
+  await (await p.context().newCDPSession(p)).send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL }));
+  await pickPic(p, "#homePhoto", "#336699"); await p.click("#homePhoto"); assert.equal(await on(), false);
+  await galOpen(p); await wait(true); const g = p.frameLocator("#cloudGalleryFrame");
+  await p.evaluate(() => document.exitFullscreen()); await wait(false); assert.equal(await p.locator("#cloudGalleryFrame").count(), 1);
+  await p.mouse.click(200, 500); await wait(true);
+  await g.locator("#out").click(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); await wait(false); await a.close();
+});
 await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 방마다 50장까지예요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page; await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); 
   const tips = async () => { await p.evaluate(() => { location.hash = "#tips"; }); await p.waitForFunction(() => document.querySelectorAll("#list .tcard").length > 10); let n = -1; for (;;) { const c = await p.locator("#list .tcard").count(); if (c === n) break; n = c; await p.waitForTimeout(1500); } await p.click("#tabHome"); return n; }, before = await tips();   // 꿀팁 목록에는 안 섞여요
