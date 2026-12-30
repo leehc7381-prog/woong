@@ -95,6 +95,9 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .gw nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;max-width:none;overflow:visible}.low .gw nav{grid-template-columns:repeat(6,minmax(0,1fr))}.low #gd{width:min(660px,calc(var(--sw,100vw) - 24px))}
 .gw nav button{display:grid;gap:5px;justify-items:center;padding:12px 4px;font-size:15px;line-height:1.2;word-break:keep-all}.gw nav button span{padding:0;background:none;color:inherit}.gw nav svg{width:32px;height:32px}.gw nav button[aria-current=true]{border:2px solid #2f4a63;background:#e6edf2}
 .gw .sr{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center}
+body{--mt:var(--it,0px);--mr:var(--ir,0px);--mb:var(--ib,0px);--ml:var(--il,0px)}
+body.rot{--mt:var(--ir,0px);--mr:var(--ib,0px);--mb:var(--il,0px);--ml:var(--it,0px)}
+#top{margin:var(--mt) var(--mr) 0 0}#out{margin:var(--mt) 0 0 var(--ml)}header{margin:var(--mt) var(--mr) 0 var(--ml)}#ctl,footer{margin:0 var(--mr) var(--mb) var(--ml)}
 </style></head><body>
 <canvas id="c" aria-label="밤의 넓은 도서관 홀 3D 풍경"></canvas>
 <header><h1>구름 도서관 사진전</h1></header>

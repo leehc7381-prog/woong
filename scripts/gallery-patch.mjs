@@ -408,4 +408,9 @@ at("둘러보기", " cam.rotation.order='YXZ';", ` let tr=null,tmT=0,wl=null;con
 at("둘러보며 걷기", ";const L0=Math.hypot(ix,iz);", ";if(tr){const a=tourStep(dt);if(a)[ix,iz]=a}const L0=Math.hypot(ix,iz);");
 at("둘러보기는 천천히", "k=Math.min(1,k+dt/1.25);", "k=Math.min(1,k+dt/(tr?2.8:1.25));");
 at("둘러보기 화면 풀기", "off.multiplyScalar(Math.exp(-7*dt))", "off.multiplyScalar(Math.exp(-(tr?1.8:7)*dt))");
+// ===== 전체 화면: 카메라 구멍과 둥근 모서리 자리만큼 아이콘을 안쪽으로 (앱이 --it, --ir, --ib, --il 로 알려 줘요) =====
+at("구멍 자리", "</style></head><body>", `body{--mt:var(--it,0px);--mr:var(--ir,0px);--mb:var(--ib,0px);--ml:var(--il,0px)}
+body.rot{--mt:var(--ir,0px);--mr:var(--ib,0px);--mb:var(--il,0px);--ml:var(--it,0px)}
+#top{margin:var(--mt) var(--mr) 0 0}#out{margin:var(--mt) 0 0 var(--ml)}header{margin:var(--mt) var(--mr) 0 var(--ml)}#ctl,footer{margin:0 var(--mr) var(--mb) var(--ml)}
+</style></head><body>`);
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
