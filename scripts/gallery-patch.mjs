@@ -1,4 +1,4 @@
-// 받은 사진 도서관 파일(gallery.html)에 우리 앱에서 더한 것을 넣어요: 눈 오는 메인 홀, 액자 20개, 벽 책장의 사진첩, 휴대폰 줄무늬 고침.
+// 받은 사진 도서관 파일(gallery.html)에 우리 앱에서 더한 것을 넣어요: 눈 오는 메인 홀, 눈 언덕, 액자 20개와 번호판, 벽 책장의 사진첩, 휴대폰 줄무늬 고침.
 // gallery.html 은 다른 곳에서 만든 파일이라 새 버전이 오면 통째로 바꿔요. 그 뒤에 이것을 돌리면 더한 것이 돌아와요:
 //   node scripts/gallery-patch.mjs            (이미 들어 있으면 그대로 둬요)
 //   node scripts/gallery-patch.mjs --check    (들어 있는지만 확인)
@@ -14,19 +14,45 @@ const at = (what, find, put) => { const n = s.split(find).length - 1; if (n !== 
 // ===== 눈 =====
 // 1. 쌓인 눈: 위를 보는 면에 얼룩덜룩하게. 바닥은 길만 옅게 덮여서 길이 보여요. 아이 캐릭터(천·살)와 사진에는 안 쌓여요.
 at("쌓인 눈", "normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}`)}",
-  "normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}${SNOW[k]?`\\n{float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;vec4 s1=texture2D(uN,vW.xz*.021+.13),s2=texture2D(uN,vW.xz*.23);float sn=smoothstep(.5,.82,up+(s2.r-.5)*.25)*smoothstep(.12,.42,s1.r*.6+s2.r*.4+${F(SNOW[k]-1)});${k=='floor'?'sn*=1.-.78*inP;sn=max(sn,.3*jt*step(.3,s2.r));':''}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.78,.9)*(.9+.2*s2.b),sn*.94);roughnessFactor=mix(roughnessFactor,.85,sn);metalnessFactor*=1.-sn;}`:''}`)}");
+  "normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}${SNOW[k]?`\\n{float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;vec4 s1=texture2D(uN,vW.xz*.021+.13),s2=texture2D(uN,vW.xz*.23);float sn=smoothstep(.5,.82,up+(s2.r-.5)*.25)*smoothstep(.12,.42,s1.r*.6+s2.r*.4+${F(SNOW[k]-1)});${k=='floor'?'sn*=1.-.78*inP;sn=max(sn,.3*jt*step(.3,s2.r));sn=max(sn,smoothstep(44.,51.,vW.z)*(1.-.45*inP));':''}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.78,.9)*(.9+.2*s2.b),sn*.94);roughnessFactor=mix(roughnessFactor,.85,sn);metalnessFactor*=1.-sn;}`:''}`)}");
 at("쌓이는 재질", " const F=x=>{const s=String(", ` ${MARK}\n const SNOW={floor:1,stone:1.1,marble:1.1,leather:1.05,paper:1,wood:1,brass:1.05,iron:1.15};\n const F=x=>{const s=String(`);
 
 // 2. 내리는 눈: 보는 사람 둘레의 상자 안에서만 돌려써서 알갱이가 적어도 어디서나 내려요.
 at("내리는 눈", " /* 떠다니는 빛 알갱이 */", ` /* 내리는 눈 */
  {const n=M?2600:4200,p=[],s=[];for(let i=0;i<n;i++){p.push(rr(0,36),rr(0,20),rr(0,36));s.push(R())}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('s',new T.Float32BufferAttribute(s,1));
- const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:U,k:{value:1}},vertexShader:'attribute float s;uniform float uT,k;varying float a;void main(){vec3 B=vec3(36.,20.,36.),p=position;p.y-=uT*(.75+.75*s);p.x+=sin(uT*(.35+.4*s)+s*40.)*.7+uT*.22;p.z+=cos(uT*(.3+.3*s)+s*23.)*.6;vec3 c=cameraPosition+vec3(0.,2.,0.);p=mod(p-c+B*.5,B)+c-B*.5;vec4 v=modelViewMatrix*vec4(p,1.);float d=-v.z;a=smoothstep(1.5,4.,d)*(1.-smoothstep(12.,18.,length(p.xz-c.xz)))*(.55+.4*s);gl_PointSize=k*clamp((.055+.06*s)/max(d,.1),0.,.03);gl_Position=projectionMatrix*v;}',fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.9,.95,1.,(1.-smoothstep(.25,1.,d))*a);}'});
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,uniforms:{uT:U,k:{value:1}},vertexShader:'attribute float s;uniform float uT,k;varying float a;void main(){vec3 B=vec3(36.,20.,36.),p=position;p.y-=uT*(.75+.75*s);p.x+=sin(uT*(.35+.4*s)+s*40.)*.7+uT*.22;p.z+=cos(uT*(.3+.3*s)+s*23.)*.6;vec3 c=cameraPosition+vec3(0.,2.,0.);p=mod(p-c+B*.5,B)+c-B*.5;vec4 v=modelViewMatrix*vec4(p,1.);float d=-v.z;a=smoothstep(1.5,4.,d)*(1.-smoothstep(12.,18.,length(p.xz-c.xz)))*(.55+.4*s);float z=k*clamp((.06+.065*s)/max(d,.1),0.,.03);gl_PointSize=max(z,5.);a*=min(1.,z/5.*1.15);gl_Position=projectionMatrix*v;}',fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.9,.95,1.,max(0.,exp(-d*d*3.2)*1.08-.045)*a);}'});
  const o=new T.Points(g,m);o.frustumCulled=false;o.onBeforeRender=()=>{const h=ren.getRenderTarget()?.height||SH;m.uniforms.k.value=h/Math.tan(cam.fov*Math.PI/360)/2;m.uniformsNeedUpdate=true};S.add(o)}
  /* 떠다니는 빛 알갱이 */`);
 
 // 3. 겨울밤 빛: 달빛은 조금 더 차갑고 밝게, 먼 곳은 눈안개로 뿌옇게. 등불은 그대로 따뜻하게 둬요.
 at("겨울 하늘빛", "hemi.color.set('#7f95c4');hemi.groundColor.set('#2c2420');hemi.intensity=.62;", "hemi.color.set('#8fa9d8');hemi.groundColor.set('#39404f');hemi.intensity=.72;");
 at("눈안개", "S.fog.color.set('#141b29');S.fog.density=.0105;", "S.fog.color.set('#1c2740');S.fog.density=.0125;");
+
+// 4. 두툼하게 얹힌 눈: 액자 위와 가로등(갓, 굽은 팔, 기둥 끝)은 색만으로는 티가 안 나서 진짜 덩어리를 올려요.
+at("눈 덩어리", " const goldM=mat(", ` const snowM=mat('#e4edfb',{k:'plain',emissive:'#8ea6d0',emissiveIntensity:.3}),drift=(q,w,d,h)=>{const nx=36,na=10,P=[],I=[];for(let i=0;i<=nx;i++){const u=i/nx*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(u),7)),.5),n=.78+.2*Math.sin(u*5+q*2.1)+.13*Math.sin(u*13+q*4.7)+.07*Math.sin(u*29+q),dr=(.05+.1*Math.max(0,Math.sin(u*9+q*3)*Math.sin(u*4+q)))*e;for(let j=0;j<=na;j++){const a=j/na*Math.PI;P.push(u*w/2,j==0||j==na?-dr:Math.sin(a)*h*n*e+.012,Math.cos(a)*d*(.5+.04*Math.sin(u*17+q))*(.8+.2*e))}}for(let i=0;i<nx;i++)for(let j=0;j<na;j++){const a=i*(na+1)+j,b=a+na+1;I.push(a,a+1,b,b,a+1,b+1)}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setIndex(I);G.computeVertexNormals();return G};
+ const goldM=mat(`);
+at("가로등 눈", "add(h,cap,im);add(h,cup,im);", "add(h,cap,im);add(h,cup,im);no(add(h,capS,snowM,0,.012,0));no(add(g,armS,snowM));no(add(g,topS,snowM,0,3.2,0));no(add(g,ringS,snowM,0,.1,0));");
+at("가로등 눈 모양", " L.forEach(([x,z],i)=>{const g=new T.Group(),y=H(x,z),side", ` const capS=la([[.001,.39],[.035,.375],[.085,.325],[.15,.27],[.215,.205],[.25,.145],[.245,.1],[.2,.09]],18),armS=tub([[.1,2.79,0],[.2,2.925,0],[.4,3.04,0],[.58,2.985,0],[.665,2.87,0]],.036),topS=la([[.001,.1],[.05,.085],[.085,.04],[.08,-.01],[.03,-.03]],14),ringS=la([[.4,-.03],[.34,.05],[.25,.12],[.16,.17],[.12,.17]],18);
+ L.forEach(([x,z],i)=>{const g=new T.Group(),y=H(x,z),side`);
+
+// ===== 눈 언덕 =====
+// 입구 뒤로 홀을 12만큼 늘리고, 뒷벽 앞에 언덕을 쌓아요. 꼭대기에서는 안개를 걷어서 전시관이 끝까지 보여요.
+at("언덕 모양", "const H=(x,z)=>MH*(1-sm(14,25,Math.hypot(x,z-MZ))),", "const H=(x,z)=>MH*(1-sm(14,25,Math.hypot(x,z-MZ)))+9*(1-sm(2.5,16.5,Math.hypot(x*.75,Math.min(0,z-61)))),");
+at("언덕 바닥", "const W=68,L=124,Z0=60,G=new T.PlaneGeometry(W,L,68,124)", "const W=68,L=136,Z0=72,G=new T.PlaneGeometry(W,L,102,204)");
+at("늘린 벽 1", "ms=mk(120),", "ms=mk(132),");
+at("늘린 벽 2", "new T.PlaneGeometry(120,HT),ms,s*33,HT/2,0)", "new T.PlaneGeometry(132,HT),ms,s*33,HT/2,6)");
+at("뒷벽", "mb,0,HT/2,60)", "mb,0,HT/2,72)");
+at("늘린 기둥", "for(let z=60;z>=-60;z-=12)", "for(let z=72;z>=-60;z-=12)");
+at("늘린 선반 1", "bx(s*32.3,y,0,1.8,.5,120)", "bx(s*32.3,y,6,1.8,.5,132)");
+at("늘린 선반 2", "bx(s*32.6,y-.08,0,1.0,.16,120)", "bx(s*32.6,y-.08,6,1.0,.16,132)");
+at("늘린 책", "for(let z=-59;z<59;)", "for(let z=-59;z<71;)");
+at("언덕 가로등", "L.push([-5.2,-26],[5.2,-26],[-10.5,-32],[10.5,-32]);", "L.push([-5.2,-26],[5.2,-26],[-10.5,-32],[10.5,-32],[4.6,60.5]);");
+at("언덕 등불", "uL.value[i].set(w.x,w.y,w.z,5.2)", "uL.value[i>13?i+3:i].set(w.x,w.y,w.z,5.2)");
+at("걷는 끝", "Math.min(48,pos.z)", "Math.min(66,pos.z)");
+at("보는 끝", "Math.min(58.5,want.z)", "Math.min(70.5,want.z)");
+at("언덕 안개", "  if(first){me.visible=false;", "  {const u=sm(8,12.5,P.y)*sm(48,60,P.z);S.fog.density=.0125-.0075*u;hillF=46*u}\n  if(first){me.visible=false;");
+at("언덕 초점 1", " const draw=()=>{", " let hillF=0;const draw=()=>{");
+at("언덕 초점 2", "[cur]||14)-comp", "[cur]||14)+hillF-comp");
 
 // ===== 휴대폰 줄무늬 =====
 // 빗살무늬의 원인 둘: 그늘(AO)을 반 해상도에서 빗금 모양 잡음으로 계산한 것, 책 옆면의 촘촘한 종이 줄이 화면 점보다 가늘어서 생긴 물결무늬.
@@ -36,8 +62,8 @@ at("그늘 잡음", "float a=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.0
 at("그늘 평균", "vec2 q=px*1.6;float oc=(texture2D(o2,v+q*vec2(1.,.4)).r+texture2D(o2,v+q*vec2(-.4,1.)).r+texture2D(o2,v+q*vec2(-1.,-.4)).r+texture2D(o2,v+q*vec2(.4,-1.)).r)*.25;", "vec2 q=px*.5;float oc=(texture2D(o2,v+q*vec2(1.,1.)).r+texture2D(o2,v+q*vec2(-1.,1.)).r+texture2D(o2,v+q*vec2(-1.,-1.)).r+texture2D(o2,v+q*vec2(1.,-1.)).r)*.25;");
 at("휴대폰은 그늘 끄기", "fo:{value:9},on:{value:1}}", "fo:{value:9},on:{value:M?0:1}}");
 // 계단처럼 거친 가장자리: 그늘을 끈 만큼 해상도를 올리고, 밝기 차가 큰 가장자리만 부드럽게 이어요 (사진 안쪽은 건드리지 않아요)
-at("해상도 1", "ren.setPixelRatio(Math.min(devicePixelRatio,M?1.4:1.8));ren.shadowMap", "ren.setPixelRatio(Math.min(devicePixelRatio,M?1.75:1.8));ren.shadowMap");
-at("해상도 2", "slow=0,pr=Math.min(devicePixelRatio,M?1.4:1.8)", "slow=0,pr=Math.min(devicePixelRatio,M?1.75:1.8)");
+at("해상도 1", "ren.setPixelRatio(Math.min(devicePixelRatio,M?1.4:1.8));ren.shadowMap", "ren.setPixelRatio(Math.min(devicePixelRatio,M?2.1:1.8));ren.shadowMap");
+at("해상도 2", "slow=0,pr=Math.min(devicePixelRatio,M?1.4:1.8)", "slow=0,pr=Math.min(devicePixelRatio,M?2.1:1.8)");
 at("해상도 낮추기", "slow=Math.max(0,slow+(dt>.03?1:-1));", "slow=clock<5?0:Math.max(0,slow+(dt>.03?1:-1));");   // 처음 켜질 때 잠깐 느린 것은 세지 않아요
 at("해상도 바닥", "if(slow>50&&pr<=1&&pr>.75&&!comp.uniforms.on.value){pr=.75;ren.setPixelRatio(pr);fit();slow=0}", "");
 at("가장자리", "void main(){vec4 o=texture2D(t,v);vec3 c=o.rgb,g=texture2D(b,v).rgb;", `vec3 tm(vec2 p){vec3 q=max(texture2D(t,p).rgb,0.);return q/(1.+q);}float lu(vec3 q){return dot(q,vec3(.3,.55,.15));} vec3 aa(vec2 p,vec3 c0){vec2 e=px*.5;vec3 m=c0/(1.+c0);float a=lu(tm(p+e*vec2(-1.,1.))),b2=lu(tm(p+e)),c2=lu(tm(p-e)),d=lu(tm(p+e*vec2(1.,-1.))),l=lu(m),lo=min(l,min(min(a,b2),min(c2,d))),hi=max(l,max(max(a,b2),max(c2,d)));if(hi-lo<max(.02,hi*.1))return c0; vec2 r=vec2((c2+d)-(a+b2),(a+c2)-(b2+d));r=clamp(r/(min(abs(r.x),abs(r.y))+max((a+b2+c2+d)*.03,.004)),-6.,6.)*e;vec3 A=.5*(tm(p-r*.1667)+tm(p+r*.1667)),B=A*.5+.25*(tm(p-r*.5)+tm(p+r*.5));float h=lu(B);A=h<lo||h>hi?A:B;return A/max(1.-A,.02);} void main(){vec4 o=texture2D(t,v);vec3 c=o.a>.98?aa(v,max(o.rgb,0.)):o.rgb,g=texture2D(b,v).rgb;`);
@@ -47,21 +73,34 @@ at("가장자리", "void main(){vec4 o=texture2D(t,v);vec3 c=o.rgb,g=texture2D(b
 at("액자 자리", "const PH=[];for(let i=0;i<8;i++){const s=i%2?1:-1,z=25-i*6.6,x=px(z)+s*9.2,a=Math.atan2(-s*.78,.62),", `const jg=L=>{const P=[],N=[],I=[];for(const[a,b,c,x,y,z]of L){const g=box(a,b,c,Math.min(.03,Math.min(a,b,c)*.3)),p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){P.push(p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z);N.push(n.getX(i),n.getY(i),n.getZ(i))}for(const i of g.index.array)I.push(i+o);g.dispose()}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setIndex(I);return G};
  const PH=[];for(let i=0;i<20;i++){const s=i%2?1:-1,far=i>7,z=far?33-((i-8)>>1)*10:25-i*6.6,x=far?s*27:px(z)+s*9.2,a=far?Math.atan2(-s*.86,.5):Math.atan2(-s*.78,.62),`);
 at("액자 테두리", "br=[0,1,2,3].map(()=>add(f,box(1,1,1),goldM)),bi=[0,1,2,3].map(()=>no(add(f,box(1,1,1),ironM))),tp=no(", "br=add(f,box(1,1,1),goldM),bi=no(add(f,box(1,1,1),ironM)),tp=far?null:no(");   // 네 조각을 한 덩어리로 그려서 액자가 늘어도 느려지지 않게
+at("액자 위 눈", "const re=(o,a,b,c,x,y,z)", "const sc=no(add(f,drift(i,1,.42,.3),snowM));add(g,box(1.5,.78,.1),goldM,0,.78,.31);const re=(o,a,b,c,x,y,z)");
+// 번호판: 액자 아래 받침돌에 1~20번. 전시 책의 쪽 번호와 같아요. 스무 개를 그림 한 장, 한 덩어리로 그려요
+at("번호판", " /* 큰 책 더미: 올라서서", ` {const[c,k]=cv(1024,512),paint=()=>{k.fillStyle='#2b1f17';k.fillRect(0,0,1024,512);k.textAlign='center';k.textBaseline='middle';for(let i=0;i<20;i++){const x=i%5*204.8,y=(i/5|0)*128;k.strokeStyle='#d9b06a';k.lineWidth=4;k.strokeRect(x+11,y+10,182.8,108);k.fillStyle='#ffe9bd';k.font='700 92px "Gowun Batang",serif';k.fillText(i+1,x+102.4,y+69)}};paint();const t=tex(c),P=[],U=[],I=[];
+ PH.forEach((p,i)=>{const cs=Math.cos(p.a),sn=Math.sin(p.a),y=H(p.x,p.z)+.78,u=i%5/5,v=1-(i/5|0)/4;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*.7,lz=.365;P.push(p.x+lx*cs+lz*sn,y+b*.34,p.z-lx*sn+lz*cs);U.push(u+(a+1)/10,v-(1-b)/8)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);const o=new T.Mesh(G,new T.MeshBasicMaterial({map:t,color:'#e6dccb'}));o.frustumCulled=false;S.add(o);document.fonts?.load('700 92px "Gowun Batang"','0123456789').then(()=>{paint();t.needsUpdate=true}).catch(()=>{})}
+ /* 큰 책 더미: 올라서서`);
 at("액자 등", "tb=[-1,1].map(()=>no(add(f,cyl(.014", "tb=far?[]:[-1,1].map(()=>no(add(f,cyl(.014");
 at("액자 맞추기", "re(br[0],w+.92,.24,.26,0,Y,.03);re(br[1],w+.92,.24,.26,0,-Y,.03);re(br[2],.24,h+.46,.26,-X,0,.03);re(br[3],.24,h+.46,.26,X,0,.03);re(bi[0],w+.5,.05,.12,0,Y-.14,.05);re(bi[1],w+.5,.05,.12,0,-Y+.14,.05);re(bi[2],.05,h+.5,.12,-X+.14,0,.05);re(bi[3],.05,h+.5,.12,X-.14,0,.05);tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52);",
-  "br.geometry.dispose();br.geometry=jg([[w+.92,.24,.26,0,Y,.03],[w+.92,.24,.26,0,-Y,.03],[.24,h+.46,.26,-X,0,.03],[.24,h+.46,.26,X,0,.03]]);bi.geometry.dispose();bi.geometry=jg([[w+.5,.05,.12,0,Y-.14,.05],[w+.5,.05,.12,0,-Y+.14,.05],[.05,h+.5,.12,-X+.14,0,.05],[.05,h+.5,.12,X-.14,0,.05]]);if(tp){tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52)}");
+  "br.geometry.dispose();br.geometry=jg([[w+.92,.24,.26,0,Y,.03],[w+.92,.24,.26,0,-Y,.03],[.24,h+.46,.26,-X,0,.03],[.24,h+.46,.26,X,0,.03]]);bi.geometry.dispose();bi.geometry=jg([[w+.5,.05,.12,0,Y-.14,.05],[w+.5,.05,.12,0,-Y+.14,.05],[.05,h+.5,.12,-X+.14,0,.05],[.05,h+.5,.12,X-.14,0,.05]]);sc.scale.x=w+.96;sc.position.set(0,Y+.115,.03);if(tp){tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52)}");
 at("작은 책 더미", "PH.forEach((p,i)=>{const n=[Math.sin(p.a),Math.cos(p.a)],s=i%2?1:-1,x=p.x", "PH.forEach((p,i)=>{if(i>7)return;const n=[Math.sin(p.a),Math.cos(p.a)],s=i%2?1:-1,x=p.x");
 at("큰 책 더미", "[[-23,34,[1.3,1.2,1]],[24,20,[1.2,1.3]],[-24,-2,[1.4,1,1.1]],[24,-14,[1.3,1.2,1,.9]],[-22,-24,[1.2,1.2]]]", "[[-27.5,43,[1.3,1.2,1]],[27.5,43,[1.2,1.3]],[-28,8,[1.1,.9]],[28,-12,[1.2,1]],[-24,-26,[1.2,1.2]]]");
-at("둘러볼 곳", "떠다니는 책에도 올라설 수 있어요'}]];", "떠다니는 책에도 올라설 수 있어요'},{n:'왼쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'오른쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'사진첩',o:7,t:'빛나는 책을 누르면 사진첩이 펼쳐져요'}]];");
+at("둘러볼 곳", "떠다니는 책에도 올라설 수 있어요'}]];", "떠다니는 책에도 올라설 수 있어요'},{n:'왼쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'오른쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'사진첩',o:7,t:'벽 위 발판이에요. 빛나는 책을 누르면 사진첩이 펼쳐져요'},{n:'눈 언덕',o:1,t:'언덕 위에서 전시관이 한눈에 보여요'}]];");
 at("둘러볼 차례", "`<button id=\"s${i}\"><span>", "`<button id=\"s${i}\" style=\"order:${s.o??i*2}\"><span>");
-at("보는 자리", "const p=PH[i-4],s=(i-4)%2?1:-1,", "if(i==10){const b=ALB[1];return{e:V(b.x-8.4,3.3,b.z+1.2),y:-1.44,p:-.04,me:[27.6,b.z+1.7,-1.75]}}\n  const p=PH[i>7?i:i-4],s=i%2?1:-1,");
-at("초점", "[14,26,20,0,9,9,9,14][cur]", "[14,26,20,0,9,9,9,14,9,9,8][cur]");
+at("보는 자리", "const p=PH[i-4],s=(i-4)%2?1:-1,", "if(i==11)return{e:V(-1.5,14.6,70.2),y:0,p:-.17,me:[-.4,58.6,0]};if(i==10){const b=albAt||albNear()||ALB[1],s=b.s;return{e:V(b.x-s*8.4,b.y+1.6,b.z+1.2),y:-s*1.44,p:-.1,me:[s*29,b.z+3.1,-s*1.75,10.25]}}\n  const p=PH[i>7?i:i-4],s=i%2?1:-1,");
+at("초점", "[14,26,20,0,9,9,9,14][cur]", "[14,26,20,0,9,9,9,14,9,9,8,16][cur]");
+
+at("빛 알갱이 섞기", "transparent:true,depthWrite:false,uniforms:{uT:U},vertexShader:'uniform float uT;varying float a;void main(){vec3 p=position;p.x+=sin(uT*.3", "transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor,uniforms:{uT:U},vertexShader:'uniform float uT;varying float a;void main(){vec3 p=position;p.x+=sin(uT*.3");   // 작은 점은 가장자리 다듬기에서 빼요 (다듬으면 x자로 보여요)
+at("사진 보는 거리", "(p.h+(tall?2.6:1.7))/2", "(p.h+(tall?3.2:2.9))/2");   // 아래 번호판까지 보이게
+at("사진 보는 높이", "e:V(p.x+n[0]*d,p.y+.1,p.z+n[1]*d)", "e:V(p.x+n[0]*d,p.y-.45,p.z+n[1]*d)");
+at("빛 알갱이", "gl_PointSize=min(12.,46./-v.z);", "float z=min(12.,46./-v.z);gl_PointSize=max(z,5.);a*=min(1.,z/5.*1.2);");
 
 // ===== 벽 책장의 사진첩 =====
-// 책장에 꽂힌 빛나는 책(ALB) 네 권. 가까이 가면 버튼이 나오고, 누르면 책이 빠져나오며 사진첩 창이 열려요. 전시 책에 넣은 사진(PAGES)을 그대로 써요.
+// 액자에 가리지 않게 양쪽 벽 높은 곳(10.25)에 나무 발판을 달고, 그 앞 책장에 빛나는 책(ALB)을 한 권씩 꽂아요. 떠 있는 책 계단으로 걸어 올라가요. 가까이 가면 버튼이 나오고, 누르면 둘레의 책들이 새처럼 날아 나와 맴돌고,
+// 사진첩이 빙 돌며 앞으로 와서 펼쳐진 다음 창이 열려요. 움직이는 동안 화면을 한 번 더 누르면 바로 열려요. 닫으면 거꾸로 돌아가 꽂혀요. 전시 책에 넣은 사진(PAGES)을 그대로 써요.
 at("사진첩 모양", "</style></head><body>", `#alb{border:0;padding:0;margin:auto;max-width:none;max-height:none;background:none;color:#4a3a26;overflow:visible;-webkit-user-select:none;user-select:none;touch-action:none}
 #alb::backdrop{background:#0b111dd9}
 body.rot #alb{position:fixed;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
+@media (prefers-reduced-motion:no-preference){#alb[open] #alw{animation:albin .5s cubic-bezier(.2,.8,.3,1) both}#alb[open]::backdrop{animation:albbg .5s both}@keyframes albin{from{opacity:0;transform:scale(.55)}}@keyframes albbg{from{opacity:0}}}
 #alw{display:grid;gap:10px;justify-items:center}
 #als{position:relative;display:flex;perspective:1800px;border-radius:8px;background:#6d2f27;padding:9px;box-shadow:0 18px 60px #000a}
 #als .pg{position:relative;width:var(--pw);height:var(--ph);background:linear-gradient(90deg,#efe3c8,#faf3e2 18%,#faf3e2 82%,#efe3c8);display:grid;place-items:center;overflow:hidden}
@@ -80,8 +119,28 @@ body.rot #alb{position:fixed;left:50%;top:50%;margin:0;transform:translate(-50%,
 </style></head><body>`);
 at("사진첩 버튼", '<footer><button id="open" hidden>책 펼치기</button>', '<footer><button id="open" hidden>책 펼치기</button><button id="albb" hidden>사진첩 꺼내기</button>');
 at("사진첩 창", '<dialog id="book"', '<dialog id="alb" aria-label="지한이 사진첩"><div id="alw"><div id="als"></div><div id="ala"><button id="alp">이전</button><span id="aln" role="status"></span><button id="alx">다음</button><button id="alc">닫기</button></div></div></dialog>\n<dialog id="book"');
-at("책장의 빛나는 책", " BOOKS.forEach(b=>b.q.userData.dyn=1);", ` const ALB=[[-31.95,18],[31.95,18],[-31.95,-5],[31.95,-5]].map(([x,z])=>{const g=new T.Group(),s=Math.sign(x),cm=leather('#8c3228'),y=2.95;g.position.set(x,y,z);g.userData.dyn=1;S.add(g);add(g,box(.9,1.78,.5,.05),cm);for(const e of[-.62,-.3,.3,.62])no(add(g,box(.92,.05,.52),brassM,0,e,0));no(add(g,box(.02,.34,.3),brassM,-s*.455,0,0));
-  const gl=new T.Sprite(new T.SpriteMaterial({map:warmT,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending,fog:false}));gl.position.set(-s*1.1,0,0);gl.scale.setScalar(3.4);g.add(gl);const h=new T.Mesh(new T.BoxGeometry(2.6,3.4,2.6),new T.MeshBasicMaterial({visible:false}));g.add(h);h.userData.alb=1;return{g,gl,h,x,y,z,s,k:0,to:0}});
+at("발판", " /* 대표사진: 거대한 책 더미", ` /* 벽 발판과 책 계단, 발판 앞의 진짜 책장 */
+ for(const s of[-1,1]){const Y=10.25,Z=6,wd=mat('#6b4a30',{k:'wood'});for(let i=0;i<6;i++)add(S,box(.86,.2,9.4),wd,s*(27.08+i*.88),Y-.1,Z);add(S,box(.3,.42,9.6),shelfM,s*26.6,Y-.25,Z);solid(s*29.3,Z,0,2.75,4.75,Y,Y-.5);
+  for(const z of[-3.9,3.9]){add(S,box(5.6,.3,.34),shelfM,s*29.4,Y-.36,Z+z);const b=add(S,box(6.2,.28,.3),shelfM,s*29.3,Y-2.5,Z+z);b.rotation.z=s*-.75}
+  const ps=[-4.6,-2.3,0,1.05,3.05,4.6].map(z=>[26.7,Z+z]).concat([[29.2,Z-4.6],[29.2,Z+4.6]]);for(const[x,z]of ps){add(S,cyl(.06,.075,1.1,10),shelfM,s*x,Y+.55,z);no(add(S,new T.SphereGeometry(.1,12,8),brassM,s*x,Y+1.16,z));no(add(S,new T.SphereGeometry(.13,12,8),snowM,s*x,Y+1.22,z)).scale.y=.5}
+  for(const[a,b]of[[-4.6,1.05],[3.05,4.6]])for(const y of[.55,1])no(add(S,box(.07,.07,b-a),brassM,s*26.7,Y+y,Z+(a+b)/2));for(const z of[-4.6,4.6])for(const y of[.55,1])no(add(S,box(4.6,.07,.07),brassM,s*29,Y+y,Z+z));
+  for(const y of[12.42,14.54])add(S,box(1.25,.14,10.4),shelfM,s*32.4,y,Z);for(const z of[-5.1,5.1])add(S,box(1.25,4.4,.16),shelfM,s*32.4,Y+2.15,Z+z);
+  for(let j=0;j<2;j++)for(let z=-4.95;z<4.85;){const w=rr(.13,.3),h=rr(1.3,1.85);z+=w;if(!j&&z>-.42&&z<.55)continue;if(z>4.95)break;no(add(S,raw(.66,h,w*.95),leather(pick(COL)),s*(32.4+rr(-.05,.05)),Y+(j?2.25:0)+h/2,Z+z-w/2))}
+  for(let i=0;i<11;i++){const x=s*(17.2+i*.92),y=.92*(i+1);add(S,box(1.25,.2,2.1),leather(COL[(i*3+(s>0?1:0))%12]),x,y-.1,Z+2.05,0,s*(i%2?.08:-.06));no(add(S,box(1.15,.1,1.95),cream,x,y-.24,Z+2.05))}
+  const q=new T.Sprite(new T.SpriteMaterial({map:warmT,transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending,fog:false}));q.position.set(s*30.6,Y+3.1,Z);q.scale.setScalar(7);S.add(q);uL.value[s<0?18:19].set(s*28.6,Y+3,Z+.6,15)}
+ /* 대표사진: 거대한 책 더미`);
+at("발판 빛", " const NL=18,", " const NL=20,");
+at("발판 위 걷기", "pos.x=Math.max(-28,Math.min(28,pos.x));", "{const xl=pos.y>9.9&&Math.abs(pos.z-6)<4.8?30.9:28;pos.x=Math.max(-xl,Math.min(xl,pos.x))}");
+at("책 계단 걷기", "const floor=(x,y,z)=>{let h=H(x,z);", "const floor=(x,y,z)=>{let h=H(x,z);{const u=Math.min(10.25,Math.abs(x)-16.28);if(u>.1&&Math.abs(x)<26.8&&Math.abs(z-8.05)<1.1&&y>u-1.3)h=Math.max(h,u)}");   // 계단은 비탈로 셈해서 걷기만 해도 올라가요
+at("내리막", "vel.y<=0&&pos.y-g<.3)pos.y=g", "vel.y<=0&&pos.y-g<.6)pos.y=g");
+at("발판 앞 떠다니는 책", "y=rr(8.6,15),g=new", "y=rr(8.6,15)+(i==3?9:0),g=new");
+at("책장의 빛나는 책", " BOOKS.forEach(b=>b.q.userData.dyn=1);", ` const pageM=mat('#e2d0a8',{k:'paper',emissive:'#ffd9a0',emissiveIntensity:.32}),hinge=(g,s,d,h,w,cm,pm=cream)=>{const H2=[];for(const e of[-1,1]){const q=new T.Group();q.position.x=-s*d/2;g.add(q);no(add(q,box(d,h,w*.12,.02),cm,s*d/2,0,e*w*.44));no(add(q,box(d*.94,h*.95,w*.38),pm,s*d*.47,0,e*w*.2));H2.push([q,-s*e])}no(add(g,box(w*.1,h,w),cm,-s*d/2,0,0));return a=>H2.forEach(([q,k])=>q.rotation.y=k*a)};
+ const ALB=[[-31.95,6],[31.95,6]].map(([x,z])=>{const g=new T.Group(),s=Math.sign(x),y=11.17;g.position.set(x,y,z);g.userData.dyn=1;S.add(g);const open=hinge(g,s,.9,1.78,.5,leather('#8c3228'),pageM);for(const e of[-.62,-.3,.3,.62])no(add(g,box(.03,.05,.52),brassM,-s*.475,e,0));no(add(g,box(.02,.34,.3),brassM,-s*.48,0,0));
+  const gl=new T.Sprite(new T.SpriteMaterial({map:warmT,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending,fog:false}));gl.position.set(-s*1.1,0,0);gl.scale.setScalar(3.4);g.add(gl);const h=new T.Mesh(new T.BoxGeometry(2.6,3.4,2.6),new T.MeshBasicMaterial({visible:false}));g.add(h);
+  /* 같이 날아 나오는 책 열네 권 */
+  const fx=new T.Group();fx.visible=false;fx.userData.dyn=1;S.add(fx);const fr=Array.from({length:14},(_,i)=>{const q=new T.Group(),row=y+[0,2.12][(i>>1)%2],dz=(i%2?1:-1)*(.75+(i>>1)*.55);fx.add(q);return{q,op:hinge(q,s,.62,1.25,.24,leather(COL[i%12])),y:row,z:z+dz,d:.35+i*.085,a:i*2.4,r:1.9+(i%5)*.34,x:(i%3-1)*.55}});
+  const pn=M?34:54,pg=new T.InstancedMesh(new T.PlaneGeometry(.3,.4),new T.MeshBasicMaterial({color:'#ffe9c4',side:T.DoubleSide,transparent:true,opacity:.95,fog:false}),pn);pg.frustumCulled=false;fx.add(pg);
+  const dn=M?90:150,dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(new Float32Array(dn*3),3));const du=new T.Points(dg,new T.PointsMaterial({map:warmT,color:'#ffd9a0',size:.42,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));du.frustumCulled=false;fx.add(du);return{g,gl,h,open,fx,fr,pg,du,x,y,z,s,T:0,to:0}});
  BOOKS.forEach(b=>b.q.userData.dyn=1);`);
 at("사진첩 열기", " $('open').onclick=openB;", ` $('open').onclick=openB;
  const alb=$('alb'),als=$('als');let sp=0,flip=0,albAt=null,albT=0;
@@ -95,12 +154,22 @@ at("사진첩 열기", " $('open').onclick=openB;", ` $('open').onclick=openB;
  const turn=d=>{const q=sp+d;if(flip||q<0||q>spMax())return;note(d>0?79:76,.05,0,.7);const n=per(),old=sp;sp=q;if(still||!als.animate){albDraw();return}flip=1;const lo=Math.min(old,q),hi=lo+1,f=document.createElement('div');f.id='alf';const w=als.style.getPropertyValue('--pw');f.style.cssText=\`width:\${w};height:var(--ph);left:calc(9px + \${n==2?w:'0px'});transform-origin:0 50%\`;
   const A=page(lo*n+n-1),B=n==2?page(hi*n):document.createElement('div');B.classList.add('pg','bk');f.append(A,B);const base=document.createElement('div');base.style.display='flex';base.className=n==2?'two':'one';if(n==2)base.append(page(lo*2),page(hi*2+1));else base.append(page(hi));als.replaceChildren(base,f);albNum();
   const an=f.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-180deg)'}],{duration:620,easing:'cubic-bezier(.45,.05,.35,1)',direction:d>0?'normal':'reverse',fill:'both'}),end=()=>{if(!flip)return;flip=0;if(alb.open)albDraw()};an.onfinish=an.oncancel=end;setTimeout(end,900)};
- const openAlb=b=>{if(albAt||dlg.open||alb.open)return;albAt=b;b.to=1;stick.x=stick.y=0;setFly(false);for(const q in keys)keys[q]=0;[62,69,74,78,81].forEach((m,i)=>setTimeout(()=>note(m,.08,b.s*.4,2),i*110));clearTimeout(albT);albT=setTimeout(()=>{sp=0;flip=0;alb.showModal?alb.showModal():alb.setAttribute('open','');albDraw()},still?0:750)};
+ const albShow=()=>{clearTimeout(albT);if(!albAt||alb.open)return;sp=0;flip=0;alb.showModal?alb.showModal():alb.setAttribute('open','');albDraw()};
+ const openAlb=b=>{if(albAt||dlg.open||alb.open)return;albAt=b;b.to=1;$('albb').hidden=true;stick.x=stick.y=0;setFly(false);for(const q in keys)keys[q]=0;if(cur!=10||hop||Math.abs(ty)+Math.abs(tp)>.1||zf!=1)go(10);[57,62,64,66,69,71,74,76,78,81,83,86].forEach((m,i)=>setTimeout(()=>note(m,.05+i*.003,b.s*(.6-i*.1),1.8),250+i*150));[62,69,74,78].forEach(m=>setTimeout(()=>note(m,.07,0,3),2250));clearTimeout(albT);albT=setTimeout(albShow,still?0:3000)};
  alb.addEventListener('close',()=>{if(albAt)albAt.to=0;albAt=null;flip=0;als.replaceChildren()});addEventListener('resize',()=>{if(alb.open){flip=0;albDraw()}});
  $('alp').onclick=()=>turn(-1);$('alx').onclick=()=>turn(1);$('alc').onclick=()=>alb.close();$('albb').onclick=()=>{const b=albNear();if(b)openAlb(b)};
  alb.addEventListener('keydown',e=>{e.stopPropagation();if(e.code=='ArrowRight')turn(1);if(e.code=='ArrowLeft')turn(-1)});
  {let x0=null;als.addEventListener('pointerdown',e=>{x0=sx(e);try{als.setPointerCapture(e.pointerId)}catch{}});als.addEventListener('pointerup',e=>{if(x0==null)return;const d=sx(e)-x0,r=als.getBoundingClientRect(),m=rot?r.top+r.height/2:r.left+r.width/2;x0=null;turn(Math.abs(d)>24?(d<0?1:-1):sx(e)>m?1:-1)});als.addEventListener('pointercancel',()=>{x0=null})}
- const albNear=()=>ALB.find(b=>Math.hypot(pos.x-b.x,pos.z-b.z)<7.5&&pos.y<7),albTick=(t,dt)=>{const n=albNear();if($('albb').hidden!=!n)$('albb').hidden=!n;for(const b of ALB){b.k=ease(b.k,b.to,still?99:4.5,dt);b.g.position.x=b.x-b.s*b.k*1.5;b.g.rotation.y=b.s*b.k*.5;b.g.position.y=b.y+b.k*.25;b.gl.material.opacity=(b==n?.62:.36)+(still?0:Math.sin(t*2.2+b.z)*.12)+b.k*.35;b.gl.scale.setScalar(b==n?4.2:3.4)}};`);
-at("사진첩 누르기", "if(h.length&&h[0].distance<34)openB()};", "if(h.length&&h[0].distance<34){openB();return}const q=ray.intersectObjects(ALB.map(b=>b.h),false)[0];if(q&&q.distance<30&&ALB.length)openAlb(ALB.find(b=>b.h==q.object))};");
+ const albNear=()=>ALB.find(b=>Math.hypot(pos.x-b.x,pos.z-b.z)<7.5&&Math.abs(pos.y-10.25)<4),sg=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*x*(x*(x*6-15)+10)},albTick=(t,dt)=>{const n=albAt?null:albNear();if($('albb').hidden!=!n)$('albb').hidden=!n;
+  for(const b of ALB){const s=b.s;b.T=still?b.to*3:Math.max(0,Math.min(3,b.T+(b.to?dt:-dt*1.7)));const T0=b.T,g=b.g,w1=sg(.25,1.05,T0),w2=sg(1.15,2.3,T0),op=sg(1.9,2.9,T0),sk=T0>0&&T0<.6?Math.sin(T0*70)*.05*(1-w1):0,tx=b.x-s*5,ty0=b.y+1.22,tz=b.z+.72;
+   /* 사진첩: 들썩이다가 빠져나와, 한 바퀴 반 돌며 크게 앞으로 와서 펼쳐진다 */
+   const x1=b.x-s*w1*1.9;g.position.set(x1+(tx-x1)*w2,b.y+w1*.35+(ty0-b.y-.35)*w2+Math.sin(w2*Math.PI)*1.1+(w2>0?Math.sin(t*1.7)*.04:0),b.z+sk+(tz-b.z)*w2);g.rotation.set(sk*1.5,s*(w2*(Math.PI*3-.13)+w1*.35*(1-w2)),Math.sin(w2*Math.PI)*.35);g.scale.setScalar(1-w2*.08);b.open(op*1.38);
+   b.gl.material.opacity=(b==n?.55:.36)+(still?0:Math.sin(t*2.2+b.z)*.12)+Math.sin(Math.min(1,T0/3)*Math.PI)*.45-op*.2;b.gl.scale.setScalar((b==n?4.2:3.6)+w2*3.2);
+   if(b.fx.visible!=T0>.01)b.fx.visible=T0>.01;if(!b.fx.visible)continue;const cx=b.x-s*3.6,cy=b.y+1.2,cz=b.z+.5;
+   b.fr.forEach((f,i)=>{const w=sg(f.d,f.d+1.25,T0),e=Math.min(1,w*3),a=f.a+t*(.75+i%3*.12)*(i%2?1:.85),R1=f.r*(1.25-.25*w),ox=cx+f.x+Math.sin(a*2+i)*.35,oy=cy+Math.sin(a)*R1*.78,oz=cz+Math.cos(a)*R1*1.45,sx0=b.x+s*.45;f.q.visible=w>.002;f.q.position.set(sx0-s*e*1.1+(ox-sx0+s*1.1)*w,f.y+(oy-f.y)*w+Math.sin(w*Math.PI)*.7,f.z+(oz-f.z)*w);
+    f.q.rotation.set(Math.sin(a)*.5*w,s*w*(Math.PI+Math.sin(a*.7)*.8),-Math.cos(a)*.45*w);f.op(w*(1.05+.42*Math.sin(t*9+i*1.9)));f.q.scale.setScalar(.92)});
+   {const w=sg(1.3,2.1,T0),n0=b.pg.count;for(let i=0;i<n0;i++){const f=(t*.33+i*.618)%1,a=i*1.13+f*5+t*.3,R1=.5+f*4.2;D.position.set(tx+s*(.35+f*1.6),ty0+Math.sin(a)*R1*.7+f*.5,tz+Math.cos(a)*R1*1.2);D.rotation.set(t*1.3+i,a,t*.9+i*2);D.scale.setScalar(Math.max(.001,w*Math.sin(f*Math.PI)));D.updateMatrix();b.pg.setMatrixAt(i,D.matrix)}b.pg.instanceMatrix.needsUpdate=true}
+   {const w=sg(.1,1.1,T0),q=b.du.geometry.attributes.position;for(let i=0;i<q.count;i++){const f=(t*.4+i*.618)%1,a=i*1.13+f*7,R1=(.3+f*2.6)*w;q.setXYZ(i,g.position.x-s*.3+s*(1-f)*(1-w2)*1.2,g.position.y+Math.sin(a)*R1,g.position.z+Math.cos(a)*R1*1.3)}q.needsUpdate=true;b.du.material.opacity=w*.75}}};`);
+at("사진첩 누르기", "if(h.length&&h[0].distance<34)openB()};", "if(h.length&&h[0].distance<34){openB();return}if(albAt){albShow();return}const q=ray.intersectObjects(ALB.map(b=>b.h),false)[0];if(q&&q.distance<30&&ALB.length)openAlb(ALB.find(b=>b.h==q.object))};");
 at("사진첩 빛", "  {const b=BOOKS[rm],nr=Math.hypot(", "  albTick(t,dt);\n  {const b=BOOKS[rm],nr=Math.hypot(");
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
