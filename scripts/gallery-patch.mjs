@@ -316,4 +316,96 @@ at("방마다 걸기", "if(Array.isArray(d.photos)){const l=[];for(const q of d.
 at("방마다 알리기 1", "const now=[...PAGES[0]],order=now.map", "const room=rm,now=[...PAGES[room]],order=now.map");
 at("방마다 알리기 2", "blob:await new Promise(k=>p.cv.toBlob(k,'image/jpeg',.86))})", "blob:p.blob||await fetch(p.src).then(r=>r.blob())})");
 at("방마다 알리기 3", "say('change',{order,added,removed})", "say('change',{room,order,added,removed})");
+// ===== 오른쪽 위 아이콘: 자동안내 · 가로세로 바꾸기 · 설정 =====
+// 화면 아래에 늘어놓던 바로 가기를 없애고, 모바일 게임처럼 아이콘만 둬요. 돌아가기는 왼쪽 위 화살표예요. 이름은 aria-label 에 남겨요.
+const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  back: ic('<path d="M15 4.5 7.5 12l7.5 7.5"/>'),
+  guide: ic('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><path d="M10.300 7.300v5.400l4.400-2.700z" fill="currentColor"/>'),
+  rot: ic('<rect x="3" y="3" width="8.500" height="14" rx="1.800"/><path d="M14.500 12.500H19a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H9.500a2 2 0 0 1-2-1.500"/><path d="M15 3.500a5 5 0 0 1 5 5m-2.200-1.800L20 8.800l2-2.200"/>'),
+  set: ic('<circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/><circle cx="12" cy="12" r="6.600"/>'),
+  move: ic('<path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/>'),
+  fly: ic('<path d="M3 19c1-8 7-14 18-15-1 3-2.500 4.500-5 5.500 1 .3 2 .2 3 0-1.500 2.500-3.500 3.500-6 3.500.8.500 1.600.6 2.500.5C13 16 9 16.500 6.500 15.500 5 16.500 4 17.500 3 19z"/>'),
+  walk: ic('<circle cx="13" cy="4.500" r="1.900"/><path d="m13 8.500-1 6 3.500 3V21M12 14.500 9 21M12.800 9 8.500 11.500V14M13 9.500l2.500 2.700 2.800.8"/>'),
+  hall: ic('<path d="M4 21V11a8 8 0 0 1 16 0v10zM9 21v-6a3 3 0 0 1 6 0v6"/>'),
+  whale: ic('<path d="M3 13c0-3 3-5 7-5 5 0 6 4 11 1-.500 6-4 9-9 9-5.500 0-9-2-9-5z"/><path d="M21 9c.5-1.500.3-3-.5-4M21 9c-1-.200-2.200-1-2.700-2.300M8 5.500C8 4 7 3.500 6 3.500M8 5.500C8 4 9 3.500 10 3.500"/><circle cx="7" cy="12.300" r=".7" fill="currentColor"/>'),
+  horse: ic('<path d="M7 21c0-4 1-6 3-8-1.500.8-3.500 1.200-4.500.500L4 12l5-6 .5-3L12 5c5 1 7.500 6 7 16z"/><circle cx="10.500" cy="8.500" r=".7" fill="currentColor"/>'),
+  album: ic('<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zm0 0v14"/>'),
+  hill: ic('<path d="M2 20c4 0 6-9 10-9s6 9 10 9z"/><path d="M12 2.500v5M9.800 3.700l4.400 2.600M14.200 3.700 9.800 6.300"/>'),
+  ride: ic('<circle cx="10" cy="3.800" r="1.800"/><path d="M10 6v4M7.500 8h5"/><path d="M3 16c0-2.500 3-4.500 7-4.500 5 0 6 3 11 0-.500 5.500-4 8.500-9 8.500-5.500 0-9-1.500-9-4z"/><circle cx="7" cy="15.300" r=".7" fill="currentColor"/>'),
+  snd: ic('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
+  book: ic('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8.500v7M8.500 12h7"/>'),
+};
+at("위 아이콘", '<button id="out" hidden>돌아가기</button><button id="rot" hidden></button><button id="snd" aria-pressed="true">소리 끄기</button></div>',
+  `<button id="gdb" aria-haspopup="dialog" aria-label="자동안내">${I.guide}</button><button id="rot" hidden>${I.rot}</button><button id="setb" aria-haspopup="dialog" aria-label="설정">${I.set}</button></div><button id="out" hidden aria-label="돌아가기">${I.back}</button>`);
+at("이동 아이콘", "<i>이동</i>", `<i>${I.move}</i>`);
+at("날기 아이콘", '<button id="fly">날기</button>', `<button id="fly" aria-label="날기">${I.fly}</button>`);
+at("안내 창", '<nav id="nav" aria-label="둘러볼 곳"></nav></footer>', `<p id="tm" role="status" hidden></p></footer>
+<dialog id="gd" class="gw" aria-labelledby="gdt"><section><div class="sh"><h2 id="gdt">자동안내</h2><button class="gx" aria-label="닫기">${ic('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div><button id="tour">${I.walk}<span><b>자동으로 둘러보기</b><small>천천히 걸으며 사진을 차례로 감상해요</small></span></button><nav id="nav" aria-label="바로 가기"></nav></section></dialog>
+<dialog id="set" class="gw" aria-labelledby="sett"><section><div class="sh"><h2 id="sett">설정</h2><button class="gx" aria-label="닫기">${ic('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div><div class="sr">${I.snd}<button id="snd" aria-pressed="true">소리 끄기</button></div><div class="sr">${I.book}<button id="setp">사진 넣기 · 순서 바꾸기</button></div></section></dialog>`);
+at("아이콘 모양", "</style></head><body>", `svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+#top{gap:10px}#top>*,.low #top>*,.xnar #top>*,#out{width:50px;height:50px;min-height:0;padding:0;border-radius:50%;border:2px solid #f3dfae;background:radial-gradient(circle at 50% 30%,#3c5877e6,#182740e6);color:#fff3d2;display:grid;place-items:center;box-shadow:0 3px 10px #0a1220aa;cursor:pointer}
+#top>*:active,#out:active,#fly:active{transform:scale(.93)}
+#out{position:absolute;left:16px;top:16px;z-index:1}.low #out{left:20px;top:10px}.emb header{padding-left:80px;padding-top:27px}.low.emb header{padding:22px 24px 0 84px}
+.joy i svg{width:34px;height:34px}#fly{display:grid;place-items:center}#fly svg{width:44px;height:44px}
+#ctl{bottom:26px;transition:opacity .4s}.low #ctl{bottom:18px}.low #open,.low #albb{bottom:16px}
+.tour #ctl{opacity:0}.tour #open,.tour #albb{display:none}
+#tm{margin:0;padding:8px 16px;border-radius:20px;background:#182740d9;color:#fff3d2;font-size:15px;text-align:center;word-break:keep-all;transition:opacity .8s}
+.gw{border:0;padding:0;max-width:none;width:min(520px,calc(var(--sw,100vw) - 24px));max-height:calc(var(--sh,100vh) - 20px);border-radius:16px;background:#fbf5e7;color:#22334a;box-shadow:0 18px 60px #0c1626aa;overflow:auto;-webkit-user-select:none;user-select:none}
+.gw::backdrop{background:#16243899}body.rot .gw{position:fixed;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(90deg)}
+.gw section{padding:16px 18px 20px;display:grid;gap:12px}.gw .sh{display:flex;justify-content:space-between;align-items:center}.gw h2{font:700 21px/1.25 "Gowun Batang",serif;margin:0}
+.gw button{border:1px solid #22334a55;border-radius:12px;background:#fffdf6;color:#22334a;font:inherit;font-size:16px;min-height:50px;padding:0 14px;cursor:pointer}
+.gw .gx{width:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center}
+.gw #tour{display:flex;gap:14px;align-items:center;text-align:left;background:#2f4a63;color:#fff3d2;padding:10px 16px}#tour svg{width:36px;height:36px}#tour b,#tour small{display:block;line-height:1.35}#tour b{font-size:17px}#tour small{font-size:14px}
+.gw nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;max-width:none;overflow:visible}.low .gw nav{grid-template-columns:repeat(6,minmax(0,1fr))}.low #gd{width:min(660px,calc(var(--sw,100vw) - 24px))}
+.gw nav button{display:grid;gap:5px;justify-items:center;padding:12px 4px;font-size:15px;line-height:1.2;word-break:keep-all}.gw nav button span{padding:0;background:none;color:inherit}.gw nav svg{width:32px;height:32px}.gw nav button[aria-current=true]{border:2px solid #2f4a63;background:#e6edf2}
+.gw .sr{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center}
+</style></head><body>`);
+// 목록은 두 방에서 같아요. 방이 더 생기면 여기에 한 줄을 더해요: [이름, 방 번호, 그 방에서 설 자리(STOPS 차례), 그림]
+at("안내 목록", s.slice(s.indexOf("const mark=()=>"), s.indexOf("mark()};nav();") + 14), `const GUIDE=[['메인 홀',0,0,'${I.hall}'],['눈 언덕',0,11,'${I.hill}'],['붉은 말',0,2,'${I.horse}'],['사진첩',0,10,'${I.album}'],['고래의 방',1,0,'${I.whale}'],['고래 위',1,'w','${I.ride}']];let here=0,tour=()=>{},tourOff=()=>{};
+const mark=()=>GUIDE.forEach((g,i)=>$('g'+i).setAttribute('aria-current',g[1]==here&&g[2]==cur));
+$('nav').innerHTML=GUIDE.map((g,i)=>\`<button id="g\${i}">\${g[3]}<span>\${g[0]}</span></button>\`).join('');GUIDE.forEach((g,i)=>$('g'+i).onclick=()=>{$('gd').close();g[1]==here?g[2]=='w'?rideW():go(g[2]):goRoom(g[1],g[2])});mark();
+for(const[b,d]of[['gdb','gd'],['setb','set']]){const w=$(d);$(b).onclick=()=>{tourOff();w.showModal();w.scrollTop=0};w.querySelector('.gx').onclick=()=>w.close();w.addEventListener('click',e=>{if(e.target==w)w.close()})}
+$('tour').onclick=()=>{$('gd').close();tour()};$('setp').onclick=()=>{$('set').close();$('open').onclick?.()};`);
+at("방향 이름", "$('rot').textContent=wantP?'가로로':'세로로'", "$('rot').setAttribute('aria-label',wantP?'가로로 보기':'세로로 보기')");
+at("안내 목록 끌기 빼기", "{const n=$('nav'),s=$('s'+i);if(s)n.scrollLeft=s.offsetLeft-n.offsetLeft-(n.clientWidth-s.offsetWidth)/2}", "");
+at("방 옮겨 설 자리", "goRoom=r=>{if(moving||", "goRoom=(r,at0)=>{tourOff();if(moving||");
+at("방 옮겨 설 자리 2", "stops=STOPS[r];cur=0;nav();", "stops=STOPS[r];cur=0;here=r;mark();");
+at("방 옮겨 설 자리 3", "if(r){const v=view(0);from=null;jump(0,v,0,1);hop=null;pos.set(v.me[0],H(v.me[0],v.me[1]),v.me[1]);", "if(r||at0!=null){const v=view(at0||0);from=null;jump(at0||0,v,0,1);hop=null;pos.set(v.me[0],v.me[3]??H(v.me[0],v.me[1]),v.me[1]);");
+at("고래 위로", "moving=1;$('open').hidden=$('albb').hidden=true;", "moving=1;rideGo=at0=='w';if(rideGo)at0=0;$('open').hidden=$('albb').hidden=true;");
+at("고래 위로 2", " let moving=0;const veil", " let moving=0,rideGo=false;const veil");
+at("고래 위로 3", " rideW=()=>veil('',()=>{const w=WH[0]", " rideW=()=>{if(!moving)veil('',onWhale)};const onWhale=()=>{const w=WH[0]");
+at("고래 위로 4", "조이스틱을 움직이면 내려올 수 있어요'});", "조이스틱을 움직이면 내려올 수 있어요'};");
+at("고래 위로 5", "sea(still?0:t,dt)}", "sea(still?0:t,dt);if(rideGo&&!moving&&WH[0].p){rideGo=false;onWhale()}}");
+at("창이 열리면 글쇠 쉬기", "addEventListener('keydown',e=>{if(dlg.open)return;", "addEventListener('keydown',e=>{if(dlg.open||e.target.closest?.('dialog'))return;tourOff();");
+at("건드리면 멈추기", " pad($('joy'),stick);", " addEventListener('pointerdown',e=>{if(!e.target.closest?.('dialog'))tourOff()},true);\n pad($('joy'),stick);");
+at("둘러보며 문 지나가기", "const door=()=>{if(!free||", "const door=()=>{if(tr||!free||");
+// ===== 자동으로 둘러보기 =====
+// 책 순서대로 사진 앞까지 천천히 걸어가서, 잠시 바라보고, 다음 사진으로 가요. 길은 바닥을 칸으로 나눠 찾아서 액자나 책 더미를 돌아가요.
+at("둘러보기", " cam.rotation.order='YXZ';", ` let tr=null,tmT=0,wl=null;const tourN=[0,0];
+ const CELL=.75,GZ=168,Z0=-56,grid=()=>{const x0=rm?-49.5:-31.5,n=rm?133:85,b=new Uint8Array(n*GZ);for(let j=0;j<GZ;j++)for(let i=0;i<n;i++){const x=x0+i*CELL,z=Z0+j*CELL;if(rm?Math.hypot(x,z)>46.5||(z>44&&Math.abs(x)<3):Math.abs(x)>27.6||z<-52||z>65||(x>25&&Math.abs(z-42)<3))b[j*n+i]=1}
+  for(const o of solids){const h=H(o.x,o.z);if(o.bot>h+2||o.top<h+.5)continue;const r=Math.hypot(o.hw,o.hd)+.8,c=v=>Math.round(v/CELL);for(let j=Math.max(0,c(o.z-r-Z0));j<=Math.min(GZ-1,c(o.z+r-Z0));j++)for(let i=Math.max(0,c(o.x-r-x0));i<=Math.min(n-1,c(o.x+r-x0));i++){const[a,q]=local(o,x0+i*CELL,Z0+j*CELL);if(Math.abs(a)<o.hw+.75&&Math.abs(q)<o.hd+.75)b[j*n+i]=1}}
+  return{b,n,x0}};
+ /* 가까운 빈 칸끼리 가장 짧은 길. 없으면 null */
+ const route=(G,ax,az,bx,bz)=>{const{b,n,x0}=G,at=(x,z)=>{const i=Math.round((x-x0)/CELL),j=Math.round((z-Z0)/CELL);let m=1e9,r=-1;for(let q=-5;q<=5;q++)for(let p=-5;p<=5;p++){const u=i+p,v=j+q;if(u<0||v<0||u>=n||v>=GZ||b[v*n+u])continue;const d=p*p+q*q;if(d<m){m=d;r=v*n+u}}return r},s=at(ax,az),e=at(bx,bz);if(s<0||e<0)return null;
+  const D=new Int32Array(n*GZ).fill(1e9),F=new Int32Array(n*GZ).fill(-1),Q=[[e]];D[e]=0;for(let d=0;d<Q.length&&d<9000;d++){const L=Q[d];if(!L)continue;for(const c of L){if(D[c]!=d)continue;if(c==s){d=1e9;break}const i=c%n,j=c/n|0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const u=i+p,v=j+q;if(!p&&!q||u<0||v<0||u>=n||v>=GZ)continue;const k=v*n+u,w=d+(p&&q?14:10);if(b[k]||(p&&q&&(b[j*n+u]||b[v*n+i]))||w>=D[k])continue;D[k]=w;F[k]=c;(Q[w]=Q[w]||[]).push(k)}}}
+  if(D[s]>=1e9)return null;const L=[];for(let c=s;c>=0;c=F[c])L.push([x0+c%n*CELL,Z0+(c/n|0)*CELL]);
+  const free1=(p,q)=>{const m=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.3);for(let i=1;i<m;i++){const x=p[0]+(q[0]-p[0])*i/m,z=p[1]+(q[1]-p[1])*i/m;if(b[Math.round((z-Z0)/CELL)*n+Math.round((x-x0)/CELL)])return false}return true},O=[];let i=0;while(i<L.length-1){let j=L.length-1;while(j>i+1&&!free1(L[i],L[j]))j--;O.push(L[j]);i=j}O.len=O.reduce((a,p,i)=>a+Math.hypot(p[0]-(i?O[i-1][0]:L[0][0]),p[1]-(i?O[i-1][1]:L[0][1])),0);return O};
+ const tourMsg=t=>{const m=$('tm');m.textContent=t;m.hidden=false;m.style.opacity=1;clearTimeout(tmT);tmT=setTimeout(()=>{m.style.opacity=0;tmT=setTimeout(()=>m.hidden=true,900)},4500)};
+ /* 도는 차례: 메인 홀은 등불 길의 여덟 장을 먼저 보고, 나머지는 가까운 사진부터. 번호가 좌우로 번갈아 있어서 번호대로면 매번 홀을 가로지른다 */
+ const order=()=>{const n=PAGES[rm].length||SLOT[rm].length,a=[...Array(n).keys()];if(rm||n<9)return a;const O=a.splice(0,8);while(a.length){const p=PH[O[O.length-1]];let b=0,m=1e9;a.forEach((i,j)=>{const q=PH[i],d=Math.hypot(q.x-p.x,q.z-p.z)-Math.abs(q.z)*.12;if(d<m){m=d;b=j}});O.push(a.splice(b,1)[0])}return O},look1=()=>{const v=view(100+tr.o[tr.i]);tr.m='look';tr.t=0;jump(100+tr.o[tr.i],v,look.y+yaw,still?1:0);tourN[rm]=tr.i};
+ const leg=()=>{const v=view(100+tr.o[tr.i]),p=still?null:route(tr.G,pos.x,pos.z,v.me[0],v.me[1]);if(!p)return look1();toFree();zm=.62;tr.m='walk';tr.p=p;tr.t=0;tr.ck=.6;tr.at=null;tr.v=Math.max(2.4,Math.min(4.2,p.len/7))};
+ tourOff=done=>{if(!tr)return;tr=null;document.body.classList.remove('tour');zm=1;stick.x=stick.y=0;wl?.release?.().catch(()=>{});wl=null;tourMsg(done===1?'둘러보기를 마쳤어요':'둘러보기를 멈췄어요')};
+ tour=()=>{if(moving||hop&&k<.2||albAt)return;const o=order(),i=Math.max(0,cur>99?o.indexOf(cur-100):tourN[rm]<o.length-1?tourN[rm]:0);setFly(false);tr={i,o,m:'wait',t:0,G:grid()};document.body.classList.add('tour');tourMsg('천천히 둘러볼게요. 화면을 건드리면 멈춰요');navigator.wakeLock?.request('screen').then(w=>{if(tr)wl=w;else w.release()}).catch(()=>{});
+  if(cur<100&&!i&&Math.hypot(pos.x,pos.z-36)>12){go(0);tr.w=2.6}else tr.w=.3};
+ /* 한 걸음: 걸을 때는 갈 방향을 조이스틱 값처럼 돌려준다 */
+ const tourStep=dt=>{tr.t+=dt;if(tr.m=='wait'){if(tr.t>tr.w&&!hop)leg();return null}
+  if(tr.m=='look'){const u=Math.max(0,tr.t-2.8);if(!still)zf=1+.09*Math.min(1,u/6);if(u>5.5){if(tr.end)return tourOff(1),null;if(tr.i>=tr.o.length-1){tourN[rm]=0;if(rm)return tourOff(1),null;tr.end=1;tr.t=0;go(1);return null}tr.i++;leg()}return null}
+  let p=tr.p[0],d=Math.hypot(p[0]-pos.x,p[1]-pos.z);if(d<.7){tr.p.shift();if(!tr.p.length){look1();return null}p=tr.p[0];d=Math.hypot(p[0]-pos.x,p[1]-pos.z)}
+  /* 좁은 틈에 걸리면 기다리지 않고 날아서 간다 */if(tr.t>tr.ck){if(tr.at&&Math.hypot(pos.x-tr.at[0],pos.z-tr.at[1])<.5){look1();return null}tr.ck=tr.t+1;tr.at=[pos.x,pos.z]}
+  const x=(p[0]-pos.x)/d,z=(p[1]-pos.z)/d,a=Math.atan2(-x,-z);fy+=wrap(a-fy)*(1-Math.exp(-1.1*dt));fp+=(-.1-fp)*(1-Math.exp(-1.5*dt));const s=tr.v/9.5,q=Math.sin(fy),c=Math.cos(fy);return[(x*c-z*q)*s,(x*q+z*c)*s]};
+ cam.rotation.order='YXZ';`);
+at("둘러보며 걷기", ";const L0=Math.hypot(ix,iz);", ";if(tr){const a=tourStep(dt);if(a)[ix,iz]=a}const L0=Math.hypot(ix,iz);");
+at("둘러보기는 천천히", "k=Math.min(1,k+dt/1.25);", "k=Math.min(1,k+dt/(tr?2.8:1.25));");
+at("둘러보기 화면 풀기", "off.multiplyScalar(Math.exp(-7*dt))", "off.multiplyScalar(Math.exp(-(tr?1.8:7)*dt))");
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
