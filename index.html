@@ -9011,7 +9011,7 @@ function homePhotoSheet() {
   draw(); openSheet("대표 사진", box);
 }
 // ---------- 지한이 사진 도서관 (3D) ----------
-// 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자. 고래의 방 사진은 lib 대신 whale), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때 }.
+// 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자. 고래의 방 사진은 lib 대신 whale), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때, t: 찍은 때 (모르면 없음) }.
 // 가족 문서(1MB)와 섞이지 않고 규칙도 그대로예요. createdAt 이 없어서 꿀팁 목록에는 안 나오고, 도서관을 열 때만 lib 이 있는 문서를 받아요.
 // 목록 문서가 따로 없어서, 장수(LIB_MAX)를 늘리거나 img 를 다른 저장소 주소로 바꿔도 이미 넣은 사진은 그대로 써요.
 const LIB_ID = "lib-", LIB_MAX = 50, LIB_IMG_MAX = 400000, LIB_WAIT = 30000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
@@ -9031,7 +9031,7 @@ async function libList(room, server) {
     }
   } else docs = (await dumpCol("tips")).map(d => ({ id: d.id, ...d.data }));
   return docs.filter(d => d.id.startsWith(LIB_ID) && typeof d[f] === "number" && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(d.img || ""))
-    .map(d => ({ id: d.id.slice(LIB_ID.length), n: d[f], img: d.img, at: d.at || 0 })).sort((a, b) => a.n - b.n || a.at - b.at);
+    .map(d => ({ id: d.id.slice(LIB_ID.length), n: d[f], img: d.img, at: d.at || 0, t: +d.t || 0 })).sort((a, b) => a.n - b.n || a.at - b.at);
 }
 async function libShrink(blob) {
   const u = URL.createObjectURL(blob), im = new Image();
@@ -9054,10 +9054,10 @@ async function libWrite(sets, dels) {   // sets = [[id, 바꿀 것, 새 문서�
 }
 // 책을 닫았을 때 바뀐 것만 저장해요. 다른 휴대폰이 그새 넣은 사진은 뒤에 이어 두고, 지우는 것은 사용자가 뺀 것(rem)뿐이에요.
 async function libSave(room, { order, add, rem }) {
-  const { f } = LIB_ROOMS[room], now = await libList(room, true), have = new Map(now.map(p => [p.id, p])), gone = now.filter(p => rem.has(p.id));
+  const { f } = LIB_ROOMS[room], now = await libList(room, true), have = new Map(now.map(p => [p.id, p])), gone = []; now.reduce((k, p, i) => rem.has(p.id) ? (gone.push({ ...p, n: k + i / 1000 }), k) : k + 1, 0);   // 되돌릴 때 설 자리: 앞에 남은 장수
   const kept = now.filter(p => !rem.has(p.id)).length, fresh = order.filter(id => add.has(id) && !have.has(id)), fit = new Set(fresh.slice(0, Math.max(0, LIB_MAX - kept)));
   const list = order.filter(id => (have.has(id) && !rem.has(id)) || fit.has(id)); for (const p of now) if (!rem.has(p.id) && !list.includes(p.id)) list.push(p.id);
-  const sets = []; for (const [i, id] of list.entries()) { if (fit.has(id)) sets.push([id, { [f]: i, img: await libShrink(add.get(id)), at: Date.now() }, true]); else if (have.get(id).n !== i) sets.push([id, { [f]: i }, false]); }
+  const sets = [], t0 = Date.now(); for (const [i, id] of list.entries()) { if (fit.has(id)) { const { blob, t } = add.get(id); sets.push([id, { [f]: i, img: await libShrink(blob), at: t0 + i, ...(t ? { t } : {}) }, true]); } else if (have.get(id).n !== i) sets.push([id, { [f]: i }, false]); }
   if (sets.length || gone.length) await libWrite(sets, gone.map(p => p.id));
   return { added: fit.size, over: fresh.length - fit.size, gone };
 }
@@ -9066,8 +9066,8 @@ function libOpen() {
   const waits = LIB_ROOMS.map(() => ({ order: [], add: new Map(), rem: new Set() })), kept = []; let g = null;
   const tell = (msg, bad, btn, fn) => { if (!g.say(msg, btn, fn)) bad ? alertBanner(msg) : doneNote(msg); };
   // 한 번 받은 방은 전시관을 닫을 때까지 들고 있다가, 다시 들어가면 바로 걸어요. 저장하면 새로 받아요
-  const load = room => { if (!kept[room]) { const p = kept[room] = libLine.then(() => libList(room)).then(l => l.map(p => ({ id: p.id, src: p.img }))); p.catch(() => { if (kept[room] === p) kept[room] = null; }); } return kept[room]; };
-  const again = async room => { kept[room] = null; const l = (await libList(room)).map(p => ({ id: p.id, src: p.img })); kept[room] = Promise.resolve(l); g.photos(l, room); };
+  const load = room => { if (!kept[room]) { const p = kept[room] = libLine.then(() => libList(room)).then(l => l.map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t }))); p.catch(() => { if (kept[room] === p) kept[room] = null; }); } return kept[room]; };
+  const again = async room => { kept[room] = null; const l = (await libList(room)).map(p => ({ id: p.id, src: p.img, at: p.at, t: p.t })); kept[room] = Promise.resolve(l); g.photos(l, room); };
   const save = async room => {
     const wait = waits[room]; kept[room] = null;
     try {
@@ -9075,7 +9075,7 @@ function libOpen() {
       const msg = r.over ? `${name} 사진은 ${LIB_MAX}장까지 저장돼서 ${r.over}장은 넣지 못했어요.` : r.gone.length ? `사진 ${r.gone.length}장을 뺐어요.` : r.added ? `사진 ${r.added}장을 저장했어요.` : "바뀐 차례를 저장했어요.";
       if (r.over) await again(room);
       if (r.gone.length) tell(msg, r.over, "되돌리기", async () => {
-        try { await libWrite(r.gone.map(p => [p.id, { [f]: p.n - .5, img: p.img, at: p.at }, true]), []); await again(room); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+        try { await libWrite(r.gone.map(p => [p.id, { [f]: p.n - .5, img: p.img, at: p.at, ...(p.t ? { t: p.t } : {}) }, true]), []); await again(room); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
       }); else tell(msg, r.over);
     } catch (e) {
       console.warn("사진 도서관 저장 실패", e);
@@ -9084,12 +9084,12 @@ function libOpen() {
   };
   g = openCloudGallery({ hero: homeData.img || null, load, onChange: d => {
     const wait = waits[d.room]; kept[d.room] = null;
-    libLine = libLine.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), a.blob); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(d.room); });
+    libLine = libLine.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), { blob: a.blob, t: Number.isFinite(a.t) && a.t > 0 ? a.t : 0 }); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(d.room); });
   } });
 }
 // gallery.html 은 이 함수를 부를 때만 iframe 으로 불러오고, 닫으면 지워서 메모리도 비워요.
 // 대표 사진 창 위를 덮어요. 뒤로 가기 한 칸을 따로 쓰고 pop 값은 그대로 두어서, 닫으면 아래 창은 열린 채로 남아요 (POPUPS 에 넣지 않아요).
-// load(방 번호) = 그 방에 걸어 둘 사진 [{ id, src }] 을 받아 오는 함수, onChange({ room, order, added: [{ id, blob }], removed }) = 책을 닫았을 때 바뀐 것
+// load(방 번호) = 그 방에 걸어 둘 사진 [{ id, src, at: 넣은 때, t: 찍은 때 }] 을 받아 오는 함수, onChange({ room, order, added: [{ id, blob, t }], removed }) = 책을 닫았을 때 바뀐 것
 function openCloudGallery({ hero = null, load, onChange }) {
   if ($("#cloudGalleryFrame")) return null;
   const f = el("iframe", { id: "cloudGalleryFrame", title: "지한이 사진 도서관", src: "gallery.html", style: "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b111d" });
