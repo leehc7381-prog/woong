@@ -1681,18 +1681,19 @@ await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘�
   stub = false; await p.click("#homeGallery"); const real = p.frameLocator("#cloudGalleryFrame"); await real.locator("#msg:has-text('열지 못했어요')").waitFor();
   for (const q of ["#pick", "#add span", "dialog#book", "#snd[aria-pressed]"]) assert.equal(await real.locator(q).count(), 1, q);
   await p.click("#cloudGalleryOut"); await sheetOn();
+  assert.match(readFileSync(join(ROOT, "gallery.html"), "utf8"), /앱에서 더한 것 \(scripts\/gallery-patch\.mjs\)/, "새 gallery.html 로 바꿨으면 node scripts/gallery-patch.mjs 를 돌려 주세요");
   await p.goBack(); await p.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await p.isVisible("#homeView"), true); await a.close();
 });
-await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 8장까지예요", async () => {
+await t("사진 도서관: 책에 넣은 사진은 다시 열어도 있고, 빼면 지우고 되돌릴 수 있고, 20장까지예요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page; await p.route("**/gallery.html", r => r.fulfill({ contentType: "text/html", body: GAL })); 
   const tips = async () => { await p.evaluate(() => { location.hash = "#tips"; }); await p.waitForFunction(() => document.querySelectorAll("#list .tcard").length > 10); let n = -1; for (;;) { const c = await p.locator("#list .tcard").count(); if (c === n) break; n = c; await p.waitForTimeout(1500); } await p.click("#tabHome"); return n; }, before = await tips();   // 꿀팁 목록에는 안 섞여요
   await pickPic(p, "#homePhoto", "#336699"); let g = await galOpen(p); await g.put(["a", "b"], [["a", "#a33"], ["b", "#3a3"]], []); await g.said("2장을 저장했어요"); await galOut(p);
   g = await galOpen(p); assert.deepEqual(await g.ids(), ["a", "b"]); assert.match(await g.f.evaluate(() => got.at(-1).photos[0].src), /^data:image\/jpeg/);
   await g.put(["b", "a"], [], []); await g.said("차례를 저장했어요"); await g.put(["a"], [], ["b"]); await g.said("1장을 뺐어요"); await g.f.click("#appSay button"); await g.said("되돌렸어요"); assert.deepEqual(await g.ids(), ["b", "a"]);
   await g.put(["b"], [], ["a"]); await g.said("1장을 뺐어요"); await galOut(p); g = await galOpen(p); assert.deepEqual(await g.ids(), ["b"]);
-  const more = Array.from({ length: 9 }, (_, i) => ["c" + i, "#333"]); await g.put(["b", ...more.map(x => x[0])], more, []); await g.said("8장까지 저장돼서 2장은"); await g.f.waitForFunction(() => got.at(-1).photos?.length === 8);
+  const more = Array.from({ length: 21 }, (_, i) => ["c" + i, "#333"]); await g.put(["b", ...more.map(x => x[0])], more, []); await g.said("20장까지 저장돼서 2장은"); await g.f.waitForFunction(() => got.at(-1).photos?.length === 20);
   // 책을 펴 둔 채 뒤로 가도 넣은 사진을 저장해요
-  await g.f.evaluate(() => { const b = document.querySelector("#book"); b.showModal(); b.addEventListener("close", () => put(["b"], [], ["c0", "c1", "c2", "c3", "c4", "c5", "c6"])); }); await p.goBack(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); await p.waitForTimeout(500);
+  await g.f.evaluate(() => { const b = document.querySelector("#book"); b.showModal(); b.addEventListener("close", () => put(["b"], [], Array.from({ length: 19 }, (_, i) => "c" + i))); }); await p.goBack(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); await p.waitForTimeout(500);
   assert.equal(await p.locator("iframe").count(), 0); g = await galOpen(p); assert.deepEqual(await g.ids(), ["b"]); await galOut(p);
   await p.goBack(); assert.equal(await tips(), before); await a.close();
 });

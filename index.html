@@ -9003,7 +9003,7 @@ function homePhotoSheet() {
 // 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때 }.
 // 가족 문서(1MB)와 섞이지 않고 규칙도 그대로예요. createdAt 이 없어서 꿀팁 목록에는 안 나오고, 도서관을 열 때만 lib 이 있는 문서를 받아요.
 // 목록 문서가 따로 없어서, 장수(LIB_MAX)를 늘리거나 img 를 다른 저장소 주소로 바꿔도 이미 넣은 사진은 그대로 써요.
-const LIB_ID = "lib-", LIB_MAX = 8, LIB_IMG_MAX = 400000, LIB_WAIT = 12000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
+const LIB_ID = "lib-", LIB_MAX = 20, LIB_IMG_MAX = 400000, LIB_WAIT = 30000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
 const libWait = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), LIB_WAIT))]);
 // server = 저장하기 전에는 꼭 지금 것과 견줘요 (인터넷이 없으면 실패)
 async function libList(server) {
@@ -9031,8 +9031,9 @@ async function libShrink(blob) {
 async function libWrite(sets, dels) {   // sets = [[id, 바꿀 것, 새 문서인지]]
   const col = db.collection("tips"), ref = id => col.doc(LIB_ID + id);
   if (!fam) { for (const [id, v, isNew] of sets) await (isNew ? ref(id).set(v) : ref(id).update(v)); for (const id of dels) await ref(id).delete(); return; }
-  const b = firebase.firestore().batch(); for (const [id, v, isNew] of sets) isNew ? b.set(ref(id), v) : b.update(ref(id), v); for (const id of dels) b.delete(ref(id));
-  await libWait(b.commit());
+  // 한 번에 보낼 수 있는 크기(10MB)를 넘지 않고, 느린 인터넷에서도 끊긴 데까지는 남게 나눠서 보내요. 지우기는 맨 뒤
+  const ops = [...sets.map(([id, v, isNew]) => b => isNew ? b.set(ref(id), v) : b.update(ref(id), v)), ...dels.map(id => b => b.delete(ref(id)))];
+  for (let i = 0; i < ops.length; i += 4) { const b = firebase.firestore().batch(); ops.slice(i, i + 4).forEach(f => f(b)); await libWait(b.commit()); }
 }
 // 책을 닫았을 때 바뀐 것만 저장해요. 다른 휴대폰이 그새 넣은 사진은 뒤에 이어 두고, 지우는 것은 사용자가 뺀 것(rem)뿐이에요.
 async function libSave({ order, add, rem }) {
