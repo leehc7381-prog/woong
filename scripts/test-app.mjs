@@ -1668,6 +1668,16 @@ const galOpen = async p => {
   return { f, ids: () => f.evaluate(() => got.filter(d => d.photos).at(-1).photos.map(x => x.id)), put: (...a) => f.evaluate(a => put(...a), a), room: async r => { await f.evaluate(r => { got.length = 0; say("room", { room: r }); }, r); await f.waitForFunction(r => got.some(d => d.photos && d.room === r), r); }, said: t => f.locator("#appSay", { hasText: t }).waitFor() };
 };
 const galOut = async p => { await p.frameLocator("#cloudGalleryFrame").locator("#out").click(); await p.locator("#cloudGalleryFrame").waitFor({ state: "detached" }); };
+// cam.heic 은 만들어 낸 네 색 그림이에요. 옆으로 누운 채 '돌려서 보라'는 표시가 있어서, 바로 세우면 왼쪽 위부터 파랑·빨강·노랑·초록이에요
+await t("카메라의 HEIC 사진: 바로 선 JPEG 로 들어가고, 다른 사진을 고를 때는 푸는 코드를 안 받아요", async () => {
+  const a = await open("2026-12-22T14:30"), p = a.page, heic = join(ROOT, "scripts/fixtures/cam.heic"); let lib = 0; p.context().on("request", r => { if (/libheif|heic-worker/.test(r.url())) lib++; });
+  await pickPic(p, "#homePhoto", "#336699"); assert.equal(lib, 0);
+  const see = (sel, pts) => p.evaluate(async ([sel, pts]) => { const im = document.querySelector(sel); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext("2d"); g.drawImage(im, 0, 0); return [c.width, c.height, ...pts.map(([x, y]) => { const [r, gr, b] = g.getImageData(x * c.width, y * c.height, 1, 1).data; return r > 180 && gr > 150 ? "노랑" : r > 150 ? "빨강" : gr > 130 ? "초록" : b > 150 ? "파랑" : "?"; })]; }, [sel, pts]), four = [[.2, .2], [.8, .2], [.2, .8], [.8, .8]], up = [240, 320, "파랑", "빨강", "노랑", "초록"];
+  await p.click("#homePhoto"); const [c] = await Promise.all([p.waitForEvent("filechooser"), p.click("text=다른 사진으로 바꾸기")]); await c.setFiles(heic); await p.waitForSelector("#homePhotoSave"); assert.deepEqual(await see(".hcrop img", four), up); assert.ok(lib > 0);
+  await p.click("#homePhotoSave"); await p.waitForSelector("#homePhoto img");
+  assert.deepEqual(await p.evaluate(async () => { const b = await (await fetch("scripts/fixtures/cam.heic")).blob(), f = await unHeic(new File([b], "20261230_1.heic", { type: "" })), j = new File(["x".repeat(99)], "a.jpg", { type: "image/jpeg" }); return [f.name, f.type, await unHeic(j) === j]; }), ["20261230_1.jpg", "image/jpeg", true]);
+  await a.close();
+});
 await t("사진 도서관: 대표 사진 창에서 열고, 대표 사진을 넘기고, 돌아가기·뒤로 가기는 전시관만 닫아요", async () => {
   const a = await open("2026-12-22T14:30"), p = a.page, frame = p.locator("#cloudGalleryFrame"); let stub = true, loads = 0;
   await p.route("**/gallery.html", r => { loads++; return stub ? r.fulfill({ contentType: "text/html", body: GAL }) : r.continue(); });

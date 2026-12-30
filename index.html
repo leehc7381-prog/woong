@@ -15,6 +15,7 @@
 <script>if (!(window.firebase && firebase.firestore && firebase.auth)) ["app", "auth", "firestore"].forEach(n => document.write(`<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js"><\/script>`));</script>
 <script src="firebase-config.js"></script>
 <script src="woong-data.js?v=202612291"></script>
+<script src="heic.js?v=1"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -2348,7 +2349,7 @@ function openAdd() {
   const thumbs = el("div", { class: "thumbs", id: "thumbs" });
   const status = el("div", { class: "status", id: "aiStatus", hidden: true });
   const vidStatus = el("p", { class: "hint", id: "vidStatus", hidden: true });
-  const fileIn = el("input", { type: "file", id: "imgIn", accept: "image/*", multiple: true, hidden: true, onchange: e => { addImages(e.target.files); e.target.value = ""; } });
+  const fileIn = el("input", { type: "file", id: "imgIn", accept: "image/*", multiple: true, hidden: true, onchange: e => { addPics([...e.target.files]); e.target.value = ""; } });
   const vidIn = el("input", { type: "file", id: "vidIn", accept: "video/*", hidden: true, onchange: e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) addVideo(f); } });
   const hasKey = !!getKey();
 
@@ -2387,6 +2388,8 @@ function openAdd() {
   addImages([]); linkHint();
 }
 
+// 카메라의 HEIC 사진은 JPEG 로 바꿔서 넣어요 (heic.js)
+async function addPics(files) { const out = []; for (const f of files) out.push(await unHeic(f)); addImages(out); }
 function addImages(files) {
   const max = 8;
   for (const f of files || []) {
@@ -5462,7 +5465,7 @@ function fixSheet(id, pre) {
   const bAdd = () => { const n = payKey(bNew.value); if (!n) { bNew.focus(); return; } bNew.value = ""; st[isPay(n) ? "py" : "b"] = n; bEdit = false; houseSave({ [`pays.${payId(n)}.n`]: n, [`pays.${payId(n)}.x`]: null }); drawB(); };
   bNew.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (!e.isComposing) bAdd(); } });
   bPic.addEventListener("change", async () => { const file = bPic.files[0], n = bPic.dataset.n; bPic.value = ""; if (!file) return;
-    try { const im = await createImageBitmap(file), c = el("canvas", { width: 96, height: 96 }), k = Math.max(96 / im.width, 96 / im.height), x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 96, 96); x.drawImage(im, (96 - im.width * k) / 2, (96 - im.height * k) / 2, im.width * k, im.height * k);
+    try { const im = await createImageBitmap(await unHeic(file)), c = el("canvas", { width: 96, height: 96 }), k = Math.max(96 / im.width, 96 / im.height), x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 96, 96); x.drawImage(im, (96 - im.width * k) / 2, (96 - im.height * k) / 2, im.width * k, im.height * k);
       const g = c.toDataURL("image/jpeg", .8); if (g.length >= 12000) throw 0; houseSave({ [`pays.${payId(n)}.n`]: n, [`pays.${payId(n)}.g`]: g }); drawB(); } catch { alertBanner("이 그림은 넣지 못했어요. 로고만 보이게 자른 캡처로 다시 해 보세요."); } });
   const bBar = el("div", {}), bWrap = el("div", { class: "hbank" }, bTx, bTiles, bBar, bPic);
   const drawB = () => { bWrap.hidden = !bOpen; bRow.setAttribute("aria-expanded", String(bOpen)); bRow.replaceChildren(el("span", { text: "은행·카드·페이" }), el("span", { class: "hv" }, st.b ? payBadge(st.b) : null, st.py ? payBadge(st.py) : null, el("b", { text: [st.b, st.py].filter(Boolean).join(" · ") || "고르기" }), el("i", { class: "hchev", text: "›" })));
@@ -6733,6 +6736,7 @@ function renderMedPresets(ms) {
 }
 // Phone photos are big. A 1600px JPEG is plenty to read a bag and much quicker to send.
 async function shrinkPhoto(f, max = 1600) {
+  f = await unHeic(f);
   try {
     const b = await createImageBitmap(f), r = Math.min(1, max / Math.max(b.width, b.height));
     const c = document.createElement("canvas"); c.width = Math.round(b.width * r); c.height = Math.round(b.height * r);
@@ -8976,7 +8980,8 @@ function homePickPhoto() {
 }
 // 고른 사진을 끌고 키워서 카드에 보일 자리를 맞춰요. 저장할 때 새로 그리니 촬영 장소 같은 사진 정보는 남지 않아요.
 async function homeCrop(file) {
-  const url = URL.createObjectURL(await shrinkPhoto(file, 2000)), im = el("img", { alt: "" });
+  const OPENING = "사진을 여는 중이에요. 잠깐만 기다려 주세요.", slow = setTimeout(() => alertBanner(OPENING), 700), small = await shrinkPhoto(file, 2000); clearTimeout(slow); if (bannerAlert === OPENING) alertBanner("");
+  const url = URL.createObjectURL(small), im = el("img", { alt: "" });
   try { im.src = url; await im.decode(); } catch { URL.revokeObjectURL(url); alertBanner("이 사진은 열지 못했어요. 다른 사진을 고르거나, 화면을 캡처해서 넣어 주세요."); return; }
   const w = im.naturalWidth, h = im.naturalHeight, box = el("div", { class: "hcrop", role: "img", "aria-label": "카드에 보일 모습" }, im);
   const zoom = el("input", { type: "range", min: "1", max: "3", step: "0.01", value: "1", "aria-label": "사진 크기" });
@@ -9695,7 +9700,8 @@ function aiFileOk(next) {
       el("button", { type: "button", class: "btn", text: "알겠어요, 올릴게요", onclick: () => { lsSet("yw.fileNote", "1"); closeSheet(); next(); } }))));
 }
 const BOT_FILE_MAX = 15 * 1048576;
-function botAttach(f) {
+async function botAttach(f) {
+  f = await unHeic(f);
   if (!/^image\/|^application\/pdf$|^text\/plain$/.test(f.type || "")) { alertBanner("사진, PDF, 글(txt) 파일만 올릴 수 있어요."); return; }
   if (f.size > BOT_FILE_MAX) { alertBanner("파일이 너무 커요. 15MB 아래 파일로 올려 주세요."); return; }
   aiFileOk(() => { botAtt = f; drawBotAtt(); $("#botIn").focus(); $("#botBtn").classList.add("lit"); });
@@ -9951,7 +9957,7 @@ async function maybeHandleShare() {
   if (rest && rest !== link) $("#txtIn").value = rest;
   linkHint();
   const vids = files.filter(f => f.type.startsWith("video/")), pics = files.filter(f => f.type.startsWith("image/"));
-  if (pics.length) addImages(pics);
+  if (pics.length) await addPics(pics);
   if (vids.length) await addVideo(vids[0]);
   // Start right away when there is something Gemini can analyze.
   if (getKey() && (videoFile || ytUrl(link) || pics.length)) runAI();
