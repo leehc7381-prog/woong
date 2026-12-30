@@ -3183,7 +3183,7 @@ async function exportBackup() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   const d = new Date(); a.download = `지한이노트-백업-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  setStatus("백업 파일을 저장했어요.");
+  setStatus("백업 파일을 저장했어요."); if (data.tips.partial) alertBanner("인터넷이 느려서 사진 도서관 사진이 백업에서 빠졌을 수 있어요. 연결이 좋을 때 한 번 더 저장해 주세요.");
   backupAt = Date.now(); keepBarDraw();
   if (fam) fam.update({ "events.bk": backupAt }).catch(() => {}); else lsSet("yw.bkAt", String(backupAt));
   noteAdd("백업 파일을 저장했어요. 휴대폰이 고장 나도 찾을 수 있게 이메일이나 드라이브에도 하나 두면 좋아요.", { quiet: curView() === "set" });
@@ -3286,9 +3286,15 @@ const EXAMPLES = [{"id": "example-birth-report", "data": {"category": "docs", "c
 
 async function dumpCol(name) {
   // 사진 도서관 사진처럼 평소에 안 받아 두는 문서도 백업에 들어가게 서버에서 받아요. 안 되면 휴대폰에 있는 것으로
-  if (fam) try { return (await libWait(db.collection(name).get({ source: "server" }))).docs.map(d => ({ id: d.id, data: d.data() })); } catch {}
+  // 사진이 많으면 한 번에 못 받을 수 있어서 스무 개씩 이어 받아요. 끝까지 못 받았으면 partial 로 알려요
+  if (fam) try {
+    const out = []; for (let last = null; ;) {
+      let q = db.collection(name).orderBy(firebase.firestore.FieldPath.documentId()).limit(20); if (last) q = q.startAfter(last);
+      const s = await libWait(q.get({ source: "server" })); out.push(...s.docs.map(d => ({ id: d.id, data: d.data() }))); if (s.size < 20) return out; last = s.docs[s.size - 1];
+    }
+  } catch {}
   const snap = await new Promise(res => { const un = db.collection(name).onSnapshot(s => { res(s); try { un && un(); } catch {} }); });
-  return snap.docs.map(d => ({ id: d.id, data: d.data() }));
+  return Object.assign(snap.docs.map(d => ({ id: d.id, data: d.data() })), { partial: !!fam });
 }
 
 // ---------- Family sync (Firebase) ----------
@@ -9000,21 +9006,27 @@ function homePhotoSheet() {
   draw(); openSheet("대표 사진", box);
 }
 // ---------- 지한이 사진 도서관 (3D) ----------
-// 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때 }.
+// 책에 넣은 사진: 한 장에 문서 하나, tips/lib-<사진 id> = { lib: 차례(숫자. 고래의 방 사진은 lib 대신 whale), img: "data:image/jpeg…"(줄인 사진), at: 넣은 때 }.
 // 가족 문서(1MB)와 섞이지 않고 규칙도 그대로예요. createdAt 이 없어서 꿀팁 목록에는 안 나오고, 도서관을 열 때만 lib 이 있는 문서를 받아요.
 // 목록 문서가 따로 없어서, 장수(LIB_MAX)를 늘리거나 img 를 다른 저장소 주소로 바꿔도 이미 넣은 사진은 그대로 써요.
-const LIB_ID = "lib-", LIB_MAX = 20, LIB_IMG_MAX = 400000, LIB_WAIT = 30000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
+const LIB_ID = "lib-", LIB_MAX = 50, LIB_IMG_MAX = 400000, LIB_WAIT = 30000;   // LIB_IMG_MAX 는 글자 수 (문서 하나는 1MiB 까지)
+// 방 번호(전시관과 같음) → 차례를 적는 칸. 방마다 칸 이름이 달라서 들어간 방의 사진만 받을 수 있고, 옛 앱은 모르는 칸이라 고래의 방 사진을 건드리지 않아요
+const LIB_ROOMS = [{ f: "lib", name: "메인 홀" }, { f: "whale", name: "고래의 방" }], LIB_PAGE = 10;
 const libWait = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), LIB_WAIT))]);
 // server = 저장하기 전에는 꼭 지금 것과 견줘요 (인터넷이 없으면 실패)
-async function libList(server) {
-  let docs;
+async function libList(room, server) {
+  const { f } = LIB_ROOMS[room]; let docs;
   if (fam) {
-    const s = await libWait(db.collection("tips").orderBy("lib").get(server ? { source: "server" } : {}));
-    if (s.empty && s.metadata.fromCache) throw new Error("offline");   // 없는 게 아니라 못 받아 온 것
-    docs = s.docs.map(d => ({ id: d.id, ...d.data() }));
+    // 50장을 한꺼번에 받으면 느린 인터넷에서 시간이 넘을 수 있어서 열 장씩 이어 받아요
+    docs = []; for (let last = null, off; ;) {
+      let q = db.collection("tips").orderBy(f).limit(LIB_PAGE); if (last) q = q.startAfter(last);
+      const s = await libWait(q.get(server ? { source: "server" } : {}));
+      if (!last) off = s.metadata.fromCache; if (s.metadata.fromCache && (last ? !off : s.empty)) throw new Error("offline");   // 없는 게 아니라 못 받아 온 것 (받다가 끊긴 것도)
+      docs.push(...s.docs.map(d => ({ id: d.id, ...d.data() }))); if (s.size < LIB_PAGE) break; last = s.docs[s.size - 1];
+    }
   } else docs = (await dumpCol("tips")).map(d => ({ id: d.id, ...d.data }));
-  return docs.filter(d => d.id.startsWith(LIB_ID) && typeof d.lib === "number" && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(d.img || ""))
-    .map(({ id, lib, img, at }) => ({ id: id.slice(LIB_ID.length), lib, img, at: at || 0 })).sort((a, b) => a.lib - b.lib || a.at - b.at);
+  return docs.filter(d => d.id.startsWith(LIB_ID) && typeof d[f] === "number" && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/.test(d.img || ""))
+    .map(d => ({ id: d.id.slice(LIB_ID.length), n: d[f], img: d.img, at: d.at || 0 })).sort((a, b) => a.n - b.n || a.at - b.at);
 }
 async function libShrink(blob) {
   const u = URL.createObjectURL(blob), im = new Image();
@@ -9036,43 +9048,48 @@ async function libWrite(sets, dels) {   // sets = [[id, 바꿀 것, 새 문서�
   for (let i = 0; i < ops.length; i += 4) { const b = firebase.firestore().batch(); ops.slice(i, i + 4).forEach(f => f(b)); await libWait(b.commit()); }
 }
 // 책을 닫았을 때 바뀐 것만 저장해요. 다른 휴대폰이 그새 넣은 사진은 뒤에 이어 두고, 지우는 것은 사용자가 뺀 것(rem)뿐이에요.
-async function libSave({ order, add, rem }) {
-  const now = await libList(true), have = new Map(now.map(p => [p.id, p])), gone = now.filter(p => rem.has(p.id));
+async function libSave(room, { order, add, rem }) {
+  const { f } = LIB_ROOMS[room], now = await libList(room, true), have = new Map(now.map(p => [p.id, p])), gone = now.filter(p => rem.has(p.id));
   const kept = now.filter(p => !rem.has(p.id)).length, fresh = order.filter(id => add.has(id) && !have.has(id)), fit = new Set(fresh.slice(0, Math.max(0, LIB_MAX - kept)));
   const list = order.filter(id => (have.has(id) && !rem.has(id)) || fit.has(id)); for (const p of now) if (!rem.has(p.id) && !list.includes(p.id)) list.push(p.id);
-  const sets = []; for (const [i, id] of list.entries()) { if (fit.has(id)) sets.push([id, { lib: i, img: await libShrink(add.get(id)), at: Date.now() }, true]); else if (have.get(id).lib !== i) sets.push([id, { lib: i }, false]); }
+  const sets = []; for (const [i, id] of list.entries()) { if (fit.has(id)) sets.push([id, { [f]: i, img: await libShrink(add.get(id)), at: Date.now() }, true]); else if (have.get(id).n !== i) sets.push([id, { [f]: i }, false]); }
   if (sets.length || gone.length) await libWrite(sets, gone.map(p => p.id));
   return { added: fit.size, over: fresh.length - fit.size, gone };
 }
+let libLine = Promise.resolve();   // 저장은 한 줄로. 나갔다가 바로 다시 열어도 앞의 저장이 끝난 뒤에 받아요
 function libOpen() {
-  const wait = { order: [], add: new Map(), rem: new Set() }; let line = Promise.resolve(), g = null;
+  const waits = LIB_ROOMS.map(() => ({ order: [], add: new Map(), rem: new Set() })), kept = []; let g = null;
   const tell = (msg, bad, btn, fn) => { if (!g.say(msg, btn, fn)) bad ? alertBanner(msg) : doneNote(msg); };
-  const load = async () => (await libList()).map(p => ({ id: p.id, src: p.img }));
-  const save = async () => {
+  // 한 번 받은 방은 전시관을 닫을 때까지 들고 있다가, 다시 들어가면 바로 걸어요. 저장하면 새로 받아요
+  const load = room => { if (!kept[room]) { const p = kept[room] = libLine.then(() => libList(room)).then(l => l.map(p => ({ id: p.id, src: p.img }))); p.catch(() => { if (kept[room] === p) kept[room] = null; }); } return kept[room]; };
+  const again = async room => { kept[room] = null; const l = (await libList(room)).map(p => ({ id: p.id, src: p.img })); kept[room] = Promise.resolve(l); g.photos(l, room); };
+  const save = async room => {
+    const wait = waits[room]; kept[room] = null;
     try {
-      const r = await libSave(wait); wait.add.clear(); wait.rem.clear();
-      const msg = r.over ? `사진은 ${LIB_MAX}장까지 저장돼서 ${r.over}장은 넣지 못했어요.` : r.gone.length ? `사진 ${r.gone.length}장을 뺐어요.` : r.added ? `사진 ${r.added}장을 저장했어요.` : "바뀐 차례를 저장했어요.";
-      if (r.over) g.photos(await load());
+      const r = await libSave(room, wait), { f, name } = LIB_ROOMS[room]; wait.add.clear(); wait.rem.clear();
+      const msg = r.over ? `${name} 사진은 ${LIB_MAX}장까지 저장돼서 ${r.over}장은 넣지 못했어요.` : r.gone.length ? `사진 ${r.gone.length}장을 뺐어요.` : r.added ? `사진 ${r.added}장을 저장했어요.` : "바뀐 차례를 저장했어요.";
+      if (r.over) await again(room);
       if (r.gone.length) tell(msg, r.over, "되돌리기", async () => {
-        try { await libWrite(r.gone.map(p => [p.id, { lib: p.lib - .5, img: p.img, at: p.at }, true]), []); g.photos(await load()); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
+        try { await libWrite(r.gone.map(p => [p.id, { [f]: p.n - .5, img: p.img, at: p.at }, true]), []); await again(room); tell("뺀 사진을 되돌렸어요."); } catch { tell("되돌리지 못했어요. 인터넷 연결을 확인해 주세요.", true); }
       }); else tell(msg, r.over);
     } catch (e) {
       console.warn("사진 도서관 저장 실패", e);
-      tell("사진을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true, "다시 저장", () => { line = line.then(save); });
+      tell("사진을 저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", true, "다시 저장", () => { libLine = libLine.then(() => save(room)); });
     }
   };
   g = openCloudGallery({ hero: homeData.img || null, load, onChange: d => {
-    line = line.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), a.blob); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(); });
+    const wait = waits[d.room]; kept[d.room] = null;
+    libLine = libLine.then(() => { wait.order = d.order.map(String); for (const a of d.added) wait.add.set(String(a.id), a.blob); for (const id of d.removed.map(String)) { wait.add.delete(id); wait.rem.add(id); } return save(d.room); });
   } });
 }
 // gallery.html 은 이 함수를 부를 때만 iframe 으로 불러오고, 닫으면 지워서 메모리도 비워요.
 // 대표 사진 창 위를 덮어요. 뒤로 가기 한 칸을 따로 쓰고 pop 값은 그대로 두어서, 닫으면 아래 창은 열린 채로 남아요 (POPUPS 에 넣지 않아요).
-// load = 걸어 둘 사진 [{ id, src }] 을 받아 오는 함수, onChange({ order, added: [{ id, blob }], removed }) = 책을 닫았을 때 바뀐 것
+// load(방 번호) = 그 방에 걸어 둘 사진 [{ id, src }] 을 받아 오는 함수, onChange({ room, order, added: [{ id, blob }], removed }) = 책을 닫았을 때 바뀐 것
 function openCloudGallery({ hero = null, load, onChange }) {
   if ($("#cloudGalleryFrame")) return null;
   const f = el("iframe", { id: "cloudGalleryFrame", title: "지한이 사진 도서관", src: "gallery.html", style: "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b111d" });
-  const token = "gallery" + Date.now(), prev = document.documentElement.style.overflow, list = load(); list.catch(() => {});
-  let closing = false, shut = false, saves = false, bookAt = 0;
+  const token = "gallery" + Date.now(), prev = document.documentElement.style.overflow, list = load(0); list.catch(() => {});
+  let closing = false, shut = false, bookAt = 0, room = 0, turn = 0, pickAt = 0; const saves = [];   // saves[방] = 사진을 다 받아서 저장해도 되는 방
   const inside = q => { try { return f.contentDocument?.querySelector(q) || null; } catch { return null; } };
   const post = d => f.contentWindow?.postMessage({ type: "gallery:set", ...d }, location.origin);
   // 받아 온 사진을 거는 동안 새로 넣으면 덮이니까, 다 걸릴 때까지 '사진 고르기'를 잠가 둬요
@@ -9090,8 +9107,13 @@ function openCloudGallery({ hero = null, load, onChange }) {
   const out = el("button", { type: "button", id: "cloudGalleryOut", text: "돌아가기", onclick: close, style: "position:fixed;top:16px;right:16px;z-index:2147483001;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#f8f3e8;color:#22334a;font-size:15px" });
   const ready = async () => {
     out.remove(); pick(false); inside("#book")?.addEventListener("close", () => { bookAt = Date.now(); }); post({ hero, saves: false });
-    try { const photos = await list; saves = true; post({ photos, saves: true }); setTimeout(() => pick(true), photos.length ? 1500 : 0); }
-    catch { pick(true); say("저장된 사진을 불러오지 못했어요. 지금 넣는 사진은 저장되지 않아요."); }
+    hang(0, list);
+  };
+  // 방에 들어가면 그 방의 사진만 받아서 걸어요. 다 걸었다고(gallery:hung) 하면 '사진 고르기'를 풀어요
+  const hang = async (r, l) => {
+    const my = ++turn; room = r; clearTimeout(pickAt); pick(false);
+    try { const photos = await l; if (my !== turn) return; saves[r] = true; post({ room: r, photos, saves: true }); pickAt = setTimeout(() => pick(true), photos.length ? 20000 : 0); }
+    catch { if (my !== turn) return; saves[r] = false; pick(true); post({ saves: false }); say("저장된 사진을 불러오지 못했어요. 지금 넣는 사진은 저장되지 않아요. 나갔다가 다시 들어와 주세요."); }
   };
   const drop = () => { window.removeEventListener("message", onMsg); f.remove(); };
   const onMsg = e => {
@@ -9099,7 +9121,9 @@ function openCloudGallery({ hero = null, load, onChange }) {
     const d = e.data || {};
     if (d.type === "gallery:ready") ready();
     if (d.type === "gallery:close") close();
-    if (d.type === "gallery:change" && saves) { onChange({ order: d.order || [], added: d.added || [], removed: d.removed || [] }); if (shut) drop(); }
+    if (d.type === "gallery:room" && LIB_ROOMS[d.room] && !shut) hang(d.room, load(d.room));
+    if (d.type === "gallery:hung" && d.room === room) { clearTimeout(pickAt); pick(true); }
+    if (d.type === "gallery:change" && saves[d.room || 0]) { onChange({ room: d.room || 0, order: d.order || [], added: d.added || [], removed: d.removed || [] }); if (shut) drop(); }
     if (d.type === "gallery:failed") console.warn("전시관에서 열지 못한 사진", d.ids);
   };
   const onPop = () => {
@@ -9107,7 +9131,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
     window.removeEventListener("popstate", onPop); document.documentElement.style.overflow = prev; out.remove(); shut = true;
     // 책을 펴 둔 채 뒤로 가거나 책을 닫자마자 나가면 아직 넣은 사진을 못 받았어요. 안 보이게 해 두고 잠깐 기다렸다가 지워요
     const book = inside("#book"), open = !!book?.open;
-    if (!saves || !(open || Date.now() - bookAt < 4000)) return drop();
+    if (!saves[room] || !(open || Date.now() - bookAt < 4000)) return drop();
     f.id = ""; f.style.visibility = "hidden"; f.style.pointerEvents = "none"; const snd = inside("#snd"); if (snd?.getAttribute("aria-pressed") === "true") snd.click();
     if (open) book.close(); setTimeout(drop, 5000);
   };
@@ -9116,7 +9140,7 @@ function openCloudGallery({ hero = null, load, onChange }) {
   window.addEventListener("popstate", onPop);
   document.documentElement.style.overflow = "hidden";
   document.body.append(f, out); f.focus();
-  return { say, photos: photos => { if (!shut) post({ photos }); } };
+  return { say, photos: (photos, r) => { if (!shut && r === room) post({ room: r, photos }); } };
 }
 function homeAnnSheet() {
   const day = (id, v) => el("input", { type: "date", id, value: v || "", min: "1950-01-01", max: ymd(new Date()) }), met = day("annMet", homeData.met), wed = day("annWed", homeData.wed);

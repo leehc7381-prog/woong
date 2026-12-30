@@ -1,4 +1,4 @@
-// 받은 사진 도서관 파일(gallery.html)에 우리 앱에서 더한 것을 넣어요: 눈 오는 메인 홀, 눈 언덕, 액자 20개와 번호판, 벽 책장의 사진첩, 휴대폰 줄무늬 고침.
+// 받은 사진 도서관 파일(gallery.html)에 우리 앱에서 더한 것을 넣어요: 눈 오는 메인 홀, 눈 언덕, 액자 50개와 번호판, 옆의 고래의 방(액자 50개, scripts/gallery-whale.js), 벽 책장의 사진첩, 휴대폰 줄무늬 고침.
 // gallery.html 은 다른 곳에서 만든 파일이라 새 버전이 오면 통째로 바꿔요. 그 뒤에 이것을 돌리면 더한 것이 돌아와요:
 //   node scripts/gallery-patch.mjs            (이미 들어 있으면 그대로 둬요)
 //   node scripts/gallery-patch.mjs --check    (들어 있는지만 확인)
@@ -68,22 +68,24 @@ at("해상도 낮추기", "slow=Math.max(0,slow+(dt>.03?1:-1));", "slow=clock<5?
 at("해상도 바닥", "if(slow>50&&pr<=1&&pr>.75&&!comp.uniforms.on.value){pr=.75;ren.setPixelRatio(pr);fit();slow=0}", "");
 at("가장자리", "void main(){vec4 o=texture2D(t,v);vec3 c=o.rgb,g=texture2D(b,v).rgb;", `vec3 tm(vec2 p){vec3 q=max(texture2D(t,p).rgb,0.);return q/(1.+q);}float lu(vec3 q){return dot(q,vec3(.3,.55,.15));} vec3 aa(vec2 p,vec3 c0){vec2 e=px*.5;vec3 m=c0/(1.+c0);float a=lu(tm(p+e*vec2(-1.,1.))),b2=lu(tm(p+e)),c2=lu(tm(p-e)),d=lu(tm(p+e*vec2(1.,-1.))),l=lu(m),lo=min(l,min(min(a,b2),min(c2,d))),hi=max(l,max(max(a,b2),max(c2,d)));if(hi-lo<max(.02,hi*.1))return c0; vec2 r=vec2((c2+d)-(a+b2),(a+c2)-(b2+d));r=clamp(r/(min(abs(r.x),abs(r.y))+max((a+b2+c2+d)*.03,.004)),-6.,6.)*e;vec3 A=.5*(tm(p-r*.1667)+tm(p+r*.1667)),B=A*.5+.25*(tm(p-r*.5)+tm(p+r*.5));float h=lu(B);A=h<lo||h>hi?A:B;return A/max(1.-A,.02);} void main(){vec4 o=texture2D(t,v);vec3 c=o.a>.98?aa(v,max(o.rgb,0.)):o.rgb,g=texture2D(b,v).rgb;`);
 
-// ===== 액자 20개 =====
+// ===== 액자 50개 =====
 // 앞의 8개는 길가 자리 그대로라 이미 넣은 사진의 자리가 바뀌지 않아요. 9번째부터 양쪽 책장 앞에 한 줄씩 서요.
 at("액자 자리", "const PH=[];for(let i=0;i<8;i++){const s=i%2?1:-1,z=25-i*6.6,x=px(z)+s*9.2,a=Math.atan2(-s*.78,.62),", `const jg=L=>{const P=[],N=[],I=[];for(const[a,b,c,x,y,z]of L){const g=box(a,b,c,Math.min(.03,Math.min(a,b,c)*.3)),p=g.attributes.position,n=g.attributes.normal,o=P.length/3;for(let i=0;i<p.count;i++){P.push(p.getX(i)+x,p.getY(i)+y,p.getZ(i)+z);N.push(n.getX(i),n.getY(i),n.getZ(i))}for(const i of g.index.array)I.push(i+o);g.dispose()}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setIndex(I);return G};
- const PH=[];for(let i=0;i<20;i++){const s=i%2?1:-1,far=i>7,z=far?33-((i-8)>>1)*10:25-i*6.6,x=far?s*27:px(z)+s*9.2,a=far?Math.atan2(-s*.86,.5):Math.atan2(-s*.78,.62),`);
+ const PH=[];for(let i=0;i<50;i++){const s=i%2?1:-1,far=i>7,wall=i>29,n2=(i-8)>>1,z=wall?[30,18,-6,-18,-30,-42,-54,42,54,66][(i-30)>>1]:far?(n2<9?33-n2*10:[51,61][n2-9]):25-i*6.6,x=wall?s*30.9:far?s*27:px(z)+s*9.2,a=wall?-s*Math.PI/2:far?Math.atan2(-s*.86,.5):Math.atan2(-s*.78,.62),`);
 at("액자 테두리", "br=[0,1,2,3].map(()=>add(f,box(1,1,1),goldM)),bi=[0,1,2,3].map(()=>no(add(f,box(1,1,1),ironM))),tp=no(", "br=add(f,box(1,1,1),goldM),bi=no(add(f,box(1,1,1),ironM)),tp=far?null:no(");   // 네 조각을 한 덩어리로 그려서 액자가 늘어도 느려지지 않게
 at("액자 위 눈", "const re=(o,a,b,c,x,y,z)", "const sc=no(add(f,drift(i,1,.42,.3),snowM));add(g,box(1.5,.78,.1),goldM,0,.78,.31);const re=(o,a,b,c,x,y,z)");
 // 번호판: 액자 아래 받침돌에 1~20번. 전시 책의 쪽 번호와 같아요. 스무 개를 그림 한 장, 한 덩어리로 그려요
-at("번호판", " /* 큰 책 더미: 올라서서", ` {const[c,k]=cv(1024,512),paint=()=>{k.fillStyle='#2b1f17';k.fillRect(0,0,1024,512);k.textAlign='center';k.textBaseline='middle';for(let i=0;i<20;i++){const x=i%5*204.8,y=(i/5|0)*128;k.strokeStyle='#d9b06a';k.lineWidth=4;k.strokeRect(x+11,y+10,182.8,108);k.fillStyle='#ffe9bd';k.font='700 92px "Gowun Batang",serif';k.fillText(i+1,x+102.4,y+69)}};paint();const t=tex(c),P=[],U=[],I=[];
- PH.forEach((p,i)=>{const cs=Math.cos(p.a),sn=Math.sin(p.a),y=H(p.x,p.z)+.78,u=i%5/5,v=1-(i/5|0)/4;for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*.7,lz=.365;P.push(p.x+lx*cs+lz*sn,y+b*.34,p.z-lx*sn+lz*cs);U.push(u+(a+1)/10,v-(1-b)/8)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
- const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);const o=new T.Mesh(G,new T.MeshBasicMaterial({map:t,color:'#e6dccb'}));o.frustumCulled=false;S.add(o);document.fonts?.load('700 92px "Gowun Batang"','0123456789').then(()=>{paint();t.needsUpdate=true}).catch(()=>{})}
+at("번호판", " /* 큰 책 더미: 올라서서", ` /* [x, y, z, 방향, 앞으로 나온 만큼, 번호] */
+ const plates=L=>{const nc=10,nl=Math.ceil(L.length/nc),W=160,HH=100,[c,k]=cv(nc*W,nl*HH),paint=()=>{k.fillStyle='#2b1f17';k.fillRect(0,0,c.width,c.height);k.textAlign='center';k.textBaseline='middle';L.forEach((l,i)=>{const x=i%nc*W,y=(i/nc|0)*HH;k.strokeStyle='#d9b06a';k.lineWidth=4;k.strokeRect(x+9,y+9,W-18,HH-18);k.fillStyle='#ffe9bd';k.font='700 72px "Gowun Batang",serif';k.fillText(l[5],x+W/2,y+HH/2+5)})};paint();const t=tex(c),P=[],U=[],I=[];
+ L.forEach(([x,y,z,a,d],i)=>{const cs=Math.cos(a),sn=Math.sin(a),u=i%nc/nc,v=1-(i/nc|0)/nl;for(const[p,q]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=p*.7;P.push(x+lx*cs+d*sn,y+q*.34,z-lx*sn+d*cs);U.push(u+(p+1)/2/nc,v-(1-q)/2/nl)}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});
+ const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);const o=new T.Mesh(G,new T.MeshBasicMaterial({map:t,color:'#e6dccb'}));o.frustumCulled=false;S.add(o);document.fonts?.load('700 72px "Gowun Batang"','0123456789').then(()=>{paint();t.needsUpdate=true}).catch(()=>{})};
+ plates(PH.map((p,i)=>i>29?[p.x,7.05,p.z,p.a,.2,i+1]:[p.x,H(p.x,p.z)+.78,p.z,p.a,.365,i+1]));
  /* 큰 책 더미: 올라서서`);
 at("액자 등", "tb=[-1,1].map(()=>no(add(f,cyl(.014", "tb=far?[]:[-1,1].map(()=>no(add(f,cyl(.014");
 at("액자 맞추기", "re(br[0],w+.92,.24,.26,0,Y,.03);re(br[1],w+.92,.24,.26,0,-Y,.03);re(br[2],.24,h+.46,.26,-X,0,.03);re(br[3],.24,h+.46,.26,X,0,.03);re(bi[0],w+.5,.05,.12,0,Y-.14,.05);re(bi[1],w+.5,.05,.12,0,-Y+.14,.05);re(bi[2],.05,h+.5,.12,-X+.14,0,.05);re(bi[3],.05,h+.5,.12,X-.14,0,.05);tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52);",
-  "br.geometry.dispose();br.geometry=jg([[w+.92,.24,.26,0,Y,.03],[w+.92,.24,.26,0,-Y,.03],[.24,h+.46,.26,-X,0,.03],[.24,h+.46,.26,X,0,.03]]);bi.geometry.dispose();bi.geometry=jg([[w+.5,.05,.12,0,Y-.14,.05],[w+.5,.05,.12,0,-Y+.14,.05],[.05,h+.5,.12,-X+.14,0,.05],[.05,h+.5,.12,X-.14,0,.05]]);sc.scale.x=w+.96;sc.position.set(0,Y+.115,.03);if(tp){tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52)}");
+  "br.geometry.dispose();br.geometry=jg([[w+.92,.24,.26,0,Y,.03],[w+.92,.24,.26,0,-Y,.03],[.24,h+.46,.26,-X,0,.03],[.24,h+.46,.26,X,0,.03]]);bi.geometry.dispose();bi.geometry=jg([[w+.5,.05,.12,0,Y-.14,.05],[w+.5,.05,.12,0,-Y+.14,.05],[.05,h+.5,.12,-X+.14,0,.05],[.05,h+.5,.12,X-.14,0,.05]]);sc.scale.x=w+.96;if(wall)f.position.y=c;sc.position.set(0,Y+.115,.03);if(tp){tp.scale.y=Math.max(.5,w*.45);tp.position.set(0,h/2+.62,.52)}");
 at("작은 책 더미", "PH.forEach((p,i)=>{const n=[Math.sin(p.a),Math.cos(p.a)],s=i%2?1:-1,x=p.x", "PH.forEach((p,i)=>{if(i>7)return;const n=[Math.sin(p.a),Math.cos(p.a)],s=i%2?1:-1,x=p.x");
-at("큰 책 더미", "[[-23,34,[1.3,1.2,1]],[24,20,[1.2,1.3]],[-24,-2,[1.4,1,1.1]],[24,-14,[1.3,1.2,1,.9]],[-22,-24,[1.2,1.2]]]", "[[-27.5,43,[1.3,1.2,1]],[27.5,43,[1.2,1.3]],[-28,8,[1.1,.9]],[28,-12,[1.2,1]],[-24,-26,[1.2,1.2]]]");
+at("큰 책 더미", "[[-23,34,[1.3,1.2,1]],[24,20,[1.2,1.3]],[-24,-2,[1.4,1,1.1]],[24,-14,[1.3,1.2,1,.9]],[-22,-24,[1.2,1.2]]]", "[[-27.5,42,[1.3,1.2,1]],[-28,8,[1.1,.9]],[28,-12,[1.2,1]]]");
 at("둘러볼 곳", "떠다니는 책에도 올라설 수 있어요'}]];", "떠다니는 책에도 올라설 수 있어요'},{n:'왼쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'오른쪽 책장 앞',t:'책장 앞에도 사진이 한 줄로 서 있어요'},{n:'사진첩',o:7,t:'벽 위 발판이에요. 빛나는 책을 누르면 사진첩이 펼쳐져요'},{n:'눈 언덕',o:1,t:'언덕 위에서 전시관이 한눈에 보여요'}]];");
 at("둘러볼 차례", "`<button id=\"s${i}\"><span>", "`<button id=\"s${i}\" style=\"order:${s.o??i*2}\"><span>");
 at("보는 자리", "const p=PH[i-4],s=(i-4)%2?1:-1,", "if(i==11)return{e:V(-1.5,14.6,70.2),y:0,p:-.17,me:[-.4,58.6,0]};if(i==10){const b=albAt||albNear()||ALB[1],s=b.s;return{e:V(b.x-s*8.4,b.y+1.6,b.z+1.2),y:-s*1.44,p:-.1,me:[s*29,b.z+3.1,-s*1.75,10.25]}}\n  const p=PH[i>7?i:i-4],s=i%2?1:-1,");
@@ -93,6 +95,19 @@ at("빛 알갱이 섞기", "transparent:true,depthWrite:false,uniforms:{uT:U},ve
 at("사진 보는 거리", "(p.h+(tall?2.6:1.7))/2", "(p.h+(tall?3.2:2.9))/2");   // 아래 번호판까지 보이게
 at("사진 보는 높이", "e:V(p.x+n[0]*d,p.y+.1,p.z+n[1]*d)", "e:V(p.x+n[0]*d,p.y-.45,p.z+n[1]*d)");
 at("빛 알갱이", "gl_PointSize=min(12.,46./-v.z);", "float z=min(12.,46./-v.z);gl_PointSize=max(z,5.);a*=min(1.,z/5.*1.2);");
+
+// 9번째 액자부터는 가볍게: 받침대는 바닥과 함께 합치고, 뒤판은 테두리와 한 덩어리로. 31번째부터는 벽에 걸려요(받침 없음)
+at("액자 받침", "add(g,box(5.6,.35,1.5),stone2,0,.17,0);const bs=add(g,box(1,1.0,.7),stoneM,0,.85,-.05),f=new T.Group();bs.userData.dyn=f.userData.dyn=1;", "if(!wall)add(g,box(5.6,.35,1.5),stone2,0,.17,0);const bs=wall?null:add(g,box(far?3.4:1,1.0,.7),stoneM,0,.85,-.05),f=new T.Group();f.userData.dyn=1;if(!far)bs.userData.dyn=1;");
+at("액자 뒤판", "gd=add(f,box(1,1,.12),shelfM,0,0,-.09),", "gd=far?null:add(f,box(1,1,.12),shelfM,0,0,-.09),");
+at("액자 안쪽 테", "bi=no(add(f,box(1,1,1),ironM)),", "bi=far?null:no(add(f,box(1,1,1),ironM)),");
+at("번호판 자리", "add(g,box(1.5,.78,.1),goldM,0,.78,.31);", "wall?add(g,box(1.5,.78,.1),goldM,0,7.05,.145):add(g,box(1.5,.78,.1),goldM,0,.78,.31);");
+at("액자 빛", "q.position.set(0,3.5,-.5);q.scale.setScalar(12);g.add(q);const o=", "q.position.set(0,3.5,-.5);q.scale.setScalar(12);if(!far)g.add(q);const o=");
+at("액자 부딪힘", "solid(x,z,a,2.8,.75,y+.35);solid(x,z,a,2.8,.3,y+5.8);const so=solids[solids.length-1];", "if(!wall){solid(x,z,a,2.8,.75,y+.35);solid(x,z,a,2.8,.3,y+5.8)}const so=wall?{}:solids[solids.length-1];");
+at("액자 맞춤 1", "const fitTo=ar=>{let w", "const fitTo=ar=>{if(o.ar===ar)return;o.ar=ar;let w");
+at("액자 맞춤 2", "const c=1.7+h/2;f.position.y=c;", "const c=wall?7.95+h/2:1.7+h/2;f.position.y=c;");
+at("액자 맞춤 3", "gd.scale.set(w+.8,h+.8,1);", "if(gd)gd.scale.set(w+.8,h+.8,1);");
+at("액자 맞춤 4", "[.24,h+.46,.26,X,0,.03]]);bi.geometry.dispose();bi.geometry=jg(", "[.24,h+.46,.26,X,0,.03],...(far?[[w+.8,h+.8,.1,0,0,-.09]]:[])]);if(bi)bi.geometry.dispose();if(bi)bi.geometry=jg(");
+at("액자 맞춤 5", "re(bs,Math.max(1.5,w*.86),1,.7,0,.85,-.05);", "if(!far)re(bs,Math.max(1.5,w*.86),1,.7,0,.85,-.05);");
 
 // ===== 벽 책장의 사진첩 =====
 // 액자에 가리지 않게 양쪽 벽 높은 곳(10.25)에 나무 발판을 달고, 그 앞 책장에 빛나는 책(ALB)을 한 권씩 꽂아요. 떠 있는 책 계단으로 걸어 올라가요. 가까이 가면 버튼이 나오고, 누르면 둘레의 책들이 새처럼 날아 나와 맴돌고,
@@ -146,7 +161,7 @@ at("사진첩 열기", " $('open').onclick=openB;", ` $('open').onclick=openB;
  const alb=$('alb'),als=$('als');let sp=0,flip=0,albAt=null,albT=0;
  const albPages=()=>{const L=[null,...PAGES[rm]];return L},per=()=>SW>SH?2:1,spMax=()=>Math.ceil(albPages().length/per())-1;
  const page=i=>{const L=albPages(),d=document.createElement('div');d.className='pg';if(i==0){d.classList.add('cv');const b=document.createElement('b'),p=document.createElement('p');b.textContent='지한이 사진첩';p.textContent=L.length>1?\`사진 \${L.length-1}장이 들어 있어요\`:'아직 사진이 없어요. 전시 책에 사진을 넣으면 여기서 한 장씩 넘겨 볼 수 있어요';d.append(b,p)}
-  else if(L[i]){const s=L[i].cv,k=Math.min(1,900/Math.max(s.width,s.height)),[c,g]=cv(s.width*k|0,s.height*k|0);g.imageSmoothingQuality='high';g.drawImage(s,0,0,c.width,c.height);const q=v=>parseFloat(als.style.getPropertyValue(v))||300,z=Math.min((q('--pw')-40)/s.width,(q('--ph')-56)/s.height);c.style.cssText=\`width:\${s.width*z+12|0}px;height:\${s.height*z+12|0}px;margin-bottom:10px\`;c.setAttribute('role','img');c.setAttribute('aria-label',\`\${i}번째 사진\`);const n=document.createElement('small');n.textContent=i;d.append(c,n)}return d};
+  else if(L[i]){const s=L[i].cv,k=1000/Math.max(s.width,s.height),[c,g]=cv(s.width*k|0,s.height*k|0);g.imageSmoothingQuality='high';g.drawImage(s,0,0,c.width,c.height);if(L[i].src){const im=new Image();im.onload=()=>g.drawImage(im,0,0,c.width,c.height);im.src=L[i].src}const q=v=>parseFloat(als.style.getPropertyValue(v))||300,z=Math.min((q('--pw')-40)/s.width,(q('--ph')-56)/s.height);c.style.cssText=\`width:\${s.width*z+12|0}px;height:\${s.height*z+12|0}px;margin-bottom:10px\`;c.setAttribute('role','img');c.setAttribute('aria-label',\`\${i}번째 사진\`);const n=document.createElement('small');n.textContent=i;d.append(c,n)}return d};
  const spread=q=>{const n=per(),b=document.createElement('div');b.className=n==2?'two':'one';b.style.display='flex';for(let j=0;j<n;j++)b.append(page(q*n+j));return b};
  const albDraw=()=>{const n=per(),ph=Math.min(SH-(SH<480?92:150),n==2?(SW-60)/2*1.05:(SW-44)*1.3),pw=Math.min((SW-60)/n,ph*(n==2?1.15:.8));als.style.setProperty('--pw',Math.floor(pw)+'px');als.style.setProperty('--ph',Math.floor(ph)+'px');sp=Math.max(0,Math.min(spMax(),sp));als.replaceChildren(spread(sp));albNum()};
  const albNum=()=>{const n=per(),t=albPages().length-1,a=Math.max(1,sp*n),b=Math.min(t,sp*n+n-1);$('aln').textContent=t?(b>a?\`\${a}–\${b}\`:Math.min(a,t))+' / '+t:'';$('alp').disabled=sp<=0;$('alx').disabled=sp>=spMax()};
@@ -172,4 +187,67 @@ at("사진첩 열기", " $('open').onclick=openB;", ` $('open').onclick=openB;
    {const w=sg(.1,1.1,T0),q=b.du.geometry.attributes.position;for(let i=0;i<q.count;i++){const f=(t*.4+i*.618)%1,a=i*1.13+f*7,R1=(.3+f*2.6)*w;q.setXYZ(i,g.position.x-s*.3+s*(1-f)*(1-w2)*1.2,g.position.y+Math.sin(a)*R1,g.position.z+Math.cos(a)*R1*1.3)}q.needsUpdate=true;b.du.material.opacity=w*.75}}};`);
 at("사진첩 누르기", "if(h.length&&h[0].distance<34)openB()};", "if(h.length&&h[0].distance<34){openB();return}if(albAt){albShow();return}const q=ray.intersectObjects(ALB.map(b=>b.h),false)[0];if(q&&q.distance<30&&ALB.length)openAlb(ALB.find(b=>b.h==q.object))};");
 at("사진첩 빛", "  {const b=BOOKS[rm],nr=Math.hypot(", "  albTick(t,dt);\n  {const b=BOOKS[rm],nr=Math.hypot(");
+
+// ===== 방 두 개: 메인 홀 옆 고래의 방 =====
+// 방마다 장면(SC)·부딪히는 것(SO)·액자(SLOT)·사진(PAGES)·메뉴(STOPS)를 따로 두고, 들어가 있는 방(rm)의 것만 그리고 불러와요.
+at("방 번호", " const M=Math.min(innerWidth,innerHeight)<600, ren=", " let rm=0;const M=Math.min(innerWidth,innerHeight)<600, ren=");
+at("방 장면", " const S=new T.Scene(),cam=", " const S0=new T.Scene();let S=S0;const SC=[S0],SO=[],uR={value:0},cam=");
+at("방 번호 2", " const rm=0,busy=false;", " const busy=false;");
+at("바닥 높이", "const H=(x,z)=>MH*(", "const HW=(x,z)=>{const r=Math.hypot(x,z);return 6.4*sm(31.6,37.5,r)*(z>0?sm(3.6,8.8,Math.abs(x)):1)+11*sm(51.5,66,r)*(.8+.25*Math.sin(Math.atan2(x,z)*7))},H=(x,z)=>rm?HW(x,z):MH*(");
+at("재질 더", "floor:{sc:[.3,.3],al:.36", "sand:{sc:[.35,.35],al:.2,bu:.02,r:.95},coral:{sc:[3,3],al:.25,bu:.01,r:.7,rim:1},whale:{sc:[.3,.3],al:.16,ve:.06,bu:.006,r:.5,rv:.2,rim:1},floor:{sc:[.3,.3],al:.36");
+at("물결 빛 1", "Object.assign(s.uniforms,{uN,uL,uC});", "Object.assign(s.uniforms,{uN,uL,uC,uR,uT:U});");
+at("물결 빛 2", "let f='varying vec3 vO,vQ,vW;uniform sampler2D uN;", "let f='varying vec3 vO,vQ,vW;uniform sampler2D uN;uniform float uR,uT;");
+at("물결 빛 3", "}outgoingLight+=material.diffuseColor*df+", "}if(uR>.5){float ca=min(texture2D(uN,vW.xz*.045+vW.y*.02+uT*vec2(.009,.006)).g,texture2D(uN,vW.xz*.057-vW.y*.015+.37-uT*vec2(.007,.011)).g);outgoingLight+=material.diffuseColor*vec3(.55,1.25,1.4)*(ca*ca*3.6+ca*.5)*(.35+.65*max(nW.y,0.));}outgoingLight+=material.diffuseColor*df+");
+at("바다에는 눈 없음", "sn*.94);roughness", "sn*.94*(1.-uR));roughness");
+at("바다에는 눈 없음 2", "metalnessFactor*=1.-sn;", "metalnessFactor*=1.-sn*(1.-uR);");
+at("바다에는 눈 없음 3", ".85,sn);", ".85,sn*(1.-uR));");
+at("문", " /* 대표사진: 거대한 책 더미", ` /* 옆방으로 가는 문. 물결이 일렁이는 아치 */
+ const pearlT=(()=>{const[c,g]=cv(128,128),G=g.createRadialGradient(64,64,2,64,64,63);[[0,'#ffffffff'],[.2,'#ffffff99'],[.5,'#ffffff30'],[1,'#ffffff00']].forEach(q=>G.addColorStop(...q));g.fillStyle=G;g.fillRect(0,0,128,128);return tex(c)})();
+ const portal=(x,y,z,a,label,c1,c2)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=a;S.add(g);const ar=(w,h,K)=>{const s=new K();s.moveTo(-w,0);s.lineTo(-w,h);s.absarc(0,h,w,Math.PI,0,true);s.lineTo(w,0);s.lineTo(-w,0);return s},o=ar(2.85,3,T.Shape);o.holes.push(ar(2.25,3,T.Path));add(g,new T.ExtrudeGeometry(o,{depth:.7,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:2,curveSegments:28}),mat('#a9b4b2',{k:'marble'}),0,0,-.35);
+  for(const s of[-1,1]){add(g,box(1,.5,1.2),stoneM,s*2.55,.22,0);const b=add(g,new T.SphereGeometry(.34,18,12),goldM,s*2.55,3.2,.42);b.scale.z=.6}add(g,new T.TorusGeometry(2.55,.07,8,40,Math.PI),goldM,0,3,.42);
+  const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{uT:U,uN,a:{value:new T.Vector3(...c1)},b:{value:new T.Vector3(...c2)}},vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform float uT;uniform sampler2D uN;uniform vec3 a,b;void main(){vec2 q=p-vec2(0.,2.6);float r=length(q),n=texture2D(uN,p*.05+vec2(uT*.012,uT*.02)).r,w=min(texture2D(uN,p*.09+uT*.015).g,texture2D(uN,p*.11-uT*.012+.3).g),k=.5+.5*sin(r*4.-uT*1.6+n*5.);gl_FragColor=vec4(mix(b,a,clamp(n*.75+k*.22+(1.-r*.2)*.25,0.,1.))*1.15+w*w*vec3(1.6),1.);}'});const wt=new T.Mesh(new T.ShapeGeometry(ar(2.27,3,T.Shape),28),m);wt.position.z=.02;g.add(wt);
+  const[c,k]=cv(512,112),paint=()=>{k.fillStyle='#2b1f17';k.fillRect(0,0,512,112);k.strokeStyle='#d9b06a';k.lineWidth=5;k.strokeRect(9,9,494,94);k.fillStyle='#ffe9bd';k.textAlign='center';k.textBaseline='middle';k.font='700 60px "Gowun Batang",serif';k.fillText(label,256,60)};paint();const t=tex(c),sg=new T.Mesh(new T.PlaneGeometry(3.1,.68),new T.MeshBasicMaterial({map:t,color:'#eee4d2'}));sg.position.set(0,6.02,.5);g.add(sg);add(g,box(3.25,.8,.12),goldM,0,6.02,.42);document.fonts?.load('700 60px "Gowun Batang"',label).then(()=>{paint();t.needsUpdate=true}).catch(()=>{});
+  const q=new T.Sprite(new T.SpriteMaterial({map:pearlT,color:new T.Color(...c1),transparent:true,opacity:.3,depthWrite:false,blending:T.AdditiveBlending,fog:false}));q.position.set(0,3,.9);q.scale.setScalar(10);g.add(q)};
+ portal(30.4,0,42,-Math.PI/2,'고래의 방',[.25,.95,1],[.02,.2,.36]);
+ /* 대표사진: 거대한 책 더미`);
+at("책 만들기 1", " const BOOKS=[],bookHit=[];", " const BOOKS=[],bookHit=[];let openBook,stand1;");
+at("책 만들기 2", " const openBook=(g,x,y,z,cover)=>{", " openBook=(g,x,y,z,cover)=>{");
+at("책 만들기 3", ",stand1=(g,pts,m,z)=>{", ";stand1=(g,pts,m,z)=>{");
+at("액자 묶음", "SLOT=[[]];let solids=[];", "SLOT=[[],[]];let solids=SO[0]=[];");
+at("사진 묶음", "const PAGES=[[]],NAME=['메인 홀'],", "const PAGES=[[],[]],NAME=['메인 홀','고래의 방'],TITLE=document.querySelector('h1').textContent,");
+at("메뉴", "전시관이 한눈에 보여요'}]];", "전시관이 한눈에 보여요'},{n:'고래의 방',o:1,room:1}],\n[{n:'입구',t:'고래의 방이에요. 메인 홀 쪽 문으로 걸어가면 돌아갈 수 있어요'},{n:'고래 아래',t:'머리 위로 어미 고래와 아기 고래가 지나가요'},{n:'전시 책',book:1},{n:'첫 사진',t:'입구 왼쪽부터 시계 방향으로 돌아요'},{n:'언덕 위 사진',t:'23번부터는 산호 언덕 위에 있어요'},{n:'산호 언덕',t:'고래의 방이 한눈에 보여요'},{n:'고래 등에 타기',ride:1},{n:'메인 홀로',room:0}]];");
+at("메뉴 누르기", "s.book?$('open').onclick():go(i))", "s.book?$('open').onclick():s.ride?rideW():s.room!=null?goRoom(s.room):go(i))");
+at("바깥에서 부르기", "let stops=STOPS[0],cur=0,go=()=>{};", "let stops=STOPS[0],cur=0,go=()=>{},goRoom=()=>{},rideW=()=>{};");
+at("고래의 방", " function view(i){", readFileSync(new URL("./gallery-whale.js", import.meta.url), "utf8").replace(" const goRoom=r=>", " goRoom=r=>").replace(" const rideW=()=>", " rideW=()=>") + " function view(i){");
+at("방마다 보는 자리", "tall=cam.aspect<.8;\n  if(i==0)", "tall=cam.aspect<.8;if(rm&&i<100)return viewSea(i);\n  if(i==0&&!rm)");
+at("사진 보는 자리", "const p=PH[i>7?i:i-4],s=i%2?1:-1,", "const p=i>99?(rm?PW:PH)[i-100]:PH[i>7?i:i-4],s=i%2?1:-1,");
+at("사진 앞 글", "$('cap').textContent=stops[i].t;from=", "$('cap').textContent=stops[i]?.t||`${i-99}번 사진`;from=");
+at("사진 앞 메뉴", "s=$('s'+i);n.scrollLeft=", "s=$('s'+i);if(s)n.scrollLeft=");
+at("방마다 초점", "[14,26,20,0,9,9,9,14,9,9,8,16][cur]||14)", "(cur>99?9:rm?24:[14,26,20,0,9,9,9,14,9,9,8,16][cur])||14)");
+at("계단은 메인 홀만", "if(u>.1&&Math.abs(x)<26.8", "if(!rm&&u>.1&&Math.abs(x)<26.8");
+at("고래의 방 걷는 끝", "{const xl=pos.y>9.9", "if(rm){const r=Math.hypot(pos.x,pos.z);if(r>47.4){pos.x*=47.4/r;pos.z*=47.4/r}}else{const xl=pos.y>9.9");
+at("고래의 방 보는 끝", "want.x=Math.max(-30.5,Math.min(30.5,want.x));", "if(rm){const r=Math.hypot(want.x,want.z);if(r>48.6){want.x*=48.6/r;want.z*=48.6/r}}else want.x=Math.max(-30.5,Math.min(30.5,want.x));");
+at("가까운 액자", "Math.min(...PH.map(p=>", "Math.min(...(rm?PW:PH).map(p=>");
+at("언덕 안개는 메인 홀만", "  {const u=sm(8,12.5,P.y)", "  door();if(!rm){const u=sm(8,12.5,P.y)");
+at("방마다 움직임", "if(!still)leaves(t);if(!still){floaty", "if(rm){hillF=0;sea(still?0:t,dt)}if(!still&&!rm)leaves(t);if(!still&&!rm){floaty");
+at("사진첩은 메인 홀만", "const n=albAt?null:albNear();if($('albb').hidden!=!n)$('albb').hidden=!n;", "const n=albAt||rm?null:albNear();if($('albb').hidden!=!n)$('albb').hidden=!n;if(rm)return;");
+at("사진 누르면 다가가기", "if(albAt){albShow();return}const q=ray.intersectObjects(ALB.map(b=>b.h),false)[0];if(q&&q.distance<30&&ALB.length)openAlb(ALB.find(b=>b.h==q.object))};", "if(albAt){albShow();return}const q=rm?null:ray.intersectObjects(ALB.map(b=>b.h),false)[0],f=ray.intersectObjects(SLOT[rm].map(o=>o.m),false)[0];if(q&&q.distance<30&&!(f&&f.distance<q.distance)){openAlb(ALB.find(b=>b.h==q.object));return}if(f&&f.distance<60){const i=SLOT[rm].findIndex(o=>o.m==f.object);if(cur!=100+i)go(100+i)}};");
+at("가림막 글", "#fade{", "#fade{display:grid;place-items:center;color:#eaf6fb;font-size:17px;");
+at("가림막 세기", "transition:opacity .16s}", "transition:opacity .2s}");
+
+// ===== 사진이 많아도 가볍게 =====
+// 걸어 둔 사진은 작게(휴대폰 704, 그 밖 1024) 들고 있고, 앞에 선 사진 세 장만 원래 크기(1280)로 바꿔 끼워요.
+at("사진 받기 1", "const load=f=>new Promise((ok,no)=>{const own=typeof f=='string',", "const LO=M?704:1024,small=(c,n)=>{const k=n/Math.max(c.width,c.height);if(k>=1)return c;const[d,g]=cv(Math.max(1,Math.round(c.width*k)),Math.max(1,Math.round(c.height*k)));g.imageSmoothingQuality='high';g.drawImage(c,0,0,d.width,d.height);c.width=c.height=1;return d};\n const load=(f,full)=>new Promise((ok,no)=>{const own=typeof f=='string',");
+at("사진 받기 2", "im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1280/Math.max(w,h)),[c,g]=", "im.onload=async()=>{try{const w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1280/Math.max(w,h));let[c,g]=");
+at("사진 받기 3", "own||URL.revokeObjectURL(u);ok({id:", "own||URL.revokeObjectURL(u);const ar=c.width/c.height,blob=own?null:await new Promise(k=>c.toBlob(k,'image/jpeg',.86));if(!full)c=small(c,LO);ok({src:own?f:URL.createObjectURL(blob),blob,id:");
+at("사진 받기 4", "ar:c.width/c.height,cv:c,mat:real(new T.MeshBasicMaterial({map:tex(c)}))})};", "ar,cv:c,mat:real(new T.MeshBasicMaterial({map:tex(c)}))})}catch{no()}};");
+at("사진 버리기", "const drop=p=>{p.mat.map.dispose();p.mat.dispose()};", "const drop=p=>{p.hi=0;p.lo?.dispose();p.mat.map.dispose();p.mat.dispose();if(/^blob:/.test(p.src))URL.revokeObjectURL(p.src)};\n const his=[],loOf=p=>{if(p.lo){p.mat.map.dispose();p.mat.map=p.lo;p.lo=null}p.hi=0},hiOff=()=>{his.splice(0).forEach(loOf)};let hiAt=0;\n const hiTick=t=>{if(t<hiAt)return;hiAt=t+.4;let i=cur>99?cur-100:-1;if(i<0){const L=rm?PW:PH,v=free?pos:P;let b=free?11:14;L.forEach((p,j)=>{const d=Math.hypot(v.x-p.x,v.z-p.z)+(free?Math.max(0,p.y-v.y-4):0);if(d<b){b=d;i=j}})}const p=PAGES[rm][i];if(!p||p.hi||!p.src||moving)return;p.hi=1;const im=new Image();im.onload=()=>{if(!p.hi||!PAGES[rm].includes(p))return;const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),[c,g]=cv(im.naturalWidth*k|0,im.naturalHeight*k|0);if(c.width<=p.cv.width)return;g.drawImage(im,0,0,c.width,c.height);p.lo=p.mat.map;p.mat.map=tex(c);his.push(p);if(his.length>3)loOf(his.shift())};if(/^https?:/.test(p.src))im.crossOrigin='anonymous';im.src=p.src};");
+at("대표 사진 1", "const p=await load(src),[c,g]=cv(1050,1203)", "const p=await load(src,1),[c,g]=cv(1050,1203)");
+at("대표 사진 2", "const hero=S.userData.hero,old=hero.map;", "const hero=S0.userData.hero,old=hero.map;");
+at("큰 사진 바꾸기", "  door();if(!rm){", "  door();hiTick(t);if(!rm){");
+at("방마다 걸기", "if(Array.isArray(d.photos)){const l=[];for(const q of d.photos.slice(0,SLOT[0].length))try{const p=await load(q.src);if(q.id!=null)p.id=String(q.id);l.push(p)}catch{failed.push(String(q.id))}const old=PAGES[0].splice(0,PAGES[0].length,...l);undo=null;hangAll(0);old.forEach(drop);base=l.map(p=>p.id);if(dlg.open)list()}",
+  "const r=d.room||0;if(Array.isArray(d.photos)&&r==rm){const l=[];for(const q of d.photos.slice(0,SLOT[r].length)){if(r!=rm)break;try{const p=await load(q.src);if(q.id!=null)p.id=String(q.id);ren.initTexture(p.mat.map);l.push(p)}catch{failed.push(String(q.id))}}if(r!=rm)l.forEach(drop);else{hiOff();const old=PAGES[r].splice(0,PAGES[r].length,...l);undo=null;hangAll(r);old.forEach(drop);base=l.map(p=>p.id);if(dlg.open)list();say('hung',{room:r})}}");
+at("방마다 알리기 1", "const now=[...PAGES[0]],order=now.map", "const room=rm,now=[...PAGES[room]],order=now.map");
+at("방마다 알리기 2", "blob:await new Promise(k=>p.cv.toBlob(k,'image/jpeg',.86))})", "blob:p.blob||await fetch(p.src).then(r=>r.blob())})");
+at("방마다 알리기 3", "say('change',{order,added,removed})", "say('change',{room,order,added,removed})");
 writeFileSync(file, s); console.log("gallery.html 에 넣었어요.");
