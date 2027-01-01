@@ -37,4 +37,5 @@ jobs:
           STEP=2 FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-rules.mjs
           STEP=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8098 node scripts/test-rules.mjs
           FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-apps-script.mjs
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-ledger-put.mjs
           FIRESTORE_EMULATOR_HOST=127.0.0.1:8099 node scripts/test-app.mjs
